@@ -20,13 +20,15 @@
   //  · Cloudflare Workers (<worker>.<cuenta>.workers.dev) → <worker>.<cuenta>.workers.dev
   //  · dominio propio (mando.codefix.app)                → <sub>.codefix.app
   //  · pruebas, GitHub Pages o Pages.dev                 → los Workers de la cuenta
-  const CUENTA_WORKERS = 'juanjosuecastilloloyola.workers.dev';
+  const CUENTA_WORKERS = 'codefixservice.workers.dev';
   // G33 · Dominio de CodeFix ✅ (cfx_sitio, lo guarda el CM): los links entre apps, QR y "compartir" usan https://<sub>.<dominio>/.
   const SUBS = { saas: 'cm', aplicaciones: 'despega', barberia: 'barberia', emprendedor: 'billetera', taller: 'bicitaller', estacionamiento: 'estaciona' };
   function dom() { try { const s = JSON.parse(localStorage.getItem('cfx:sitio') || 'null'); return s && s.activo && /^[a-z0-9.-]+\.[a-z]{2,24}$/.test(s.dominio || '') ? s.dominio : ''; } catch (e) { return ''; } }
+  const WK = { saas: 'centromando', aplicaciones: 'despegapyme', barberia: 'reservaki', emprendedor: 'billetera', taller: 'bicitaller' };  // nombres nuevos de los Workers (repos renombrados)
   function web(worker, sub) {
     const h = location.hostname, p = h.split('.'), d = dom();
     if (d && SUBS[worker]) return 'https://' + SUBS[worker] + '.' + d + '/';
+    worker = WK[worker] || worker;
     if (window.CFX_HOST_AJENO) return 'https://' + worker + '.' + CUENTA_WORKERS + '/';  // dominio propio de una tienda (la app lo marca): no es un subdominio de CodeFix
     if (/\.workers\.dev$/.test(h) && p.length >= 4) return 'https://' + worker + '.' + p.slice(1).join('.') + '/';
     if (/^(localhost|127\.|\d+\.\d+\.\d+\.\d+$)|github\.io$|pages\.dev$/.test(h) || p.length < 2) return 'https://' + worker + '.' + CUENTA_WORKERS + '/';
@@ -1907,13 +1909,13 @@
     ['barberia', 'barberia', 'Reservaki', 'Reservas de hora', '#0f766e', 'registro/'], ['taller', 'bicitaller', 'BiciTaller', 'Taller de bicis', '#16a34a', 'n/'],
     ['estacionamiento', 'estaciona', 'Estaciona', 'Arrienda o publica', '#1d4ed8', '']];
   const h0 = location.hostname.split('.')[0];
-  const PROPIA = /^(saas|mando|contenido|cerebro)$/.test(h0) || /\/admin\//.test(location.pathname);
+  const PROPIA = /^(saas|centromando|mando|contenido|cerebro)$/.test(h0) || /\/admin\//.test(location.pathname);
   function otrasApps() {
     if (PROPIA || window.CFX_MARCA_BLANCA) return;  // en el dominio propio de una tienda no se ofrecen otras apps
     document.querySelectorAll('input[type="password"][autocomplete="current-password"]').forEach((c) => {
       const f = c.closest('form'); if (!f || f.dataset.cfxApps || f.hasAttribute('data-sin-apps') || f.closest('dialog.cfx-ayuda')) return;
       f.dataset.cfxApps = '1';
-      const L = OTRAS.filter((a) => a[0] !== h0 && a[1] !== h0);
+      const L = OTRAS.filter((a) => a[0] !== h0 && a[1] !== h0 && (WK[a[0]] || a[0]) !== h0);
       const d = document.createElement('div'); d.className = 'cfx-otras';
       d.innerHTML = '<p>¿Conoces las otras apps de CodeFix? Crea tu cuenta gratis</p><div>' + L.map((a) => '<a href="' + web(a[0], a[1]) + a[5] + '" target="_blank" rel="noopener" style="--c:' + a[4] + '">' +
         '<i aria-hidden="true">' + a[2][0] + '<img src="' + web(a[0], a[1]) + 'icons/icon-192.png" alt="" loading="lazy" onerror="this.remove()"></i><b>' + a[2] + '</b><small>' + a[3] + '</small></a>').join('') + '</div>';  // ícono real de cada app (la letra queda debajo si no carga)
