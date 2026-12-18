@@ -1,6 +1,6 @@
 {
-  "version": "1.21.181",
+  "version": "1.21.182",
   "bd": 100,
   "funcion": "1.4.2",
-  "notas": "⚡ Optimizar: el Centro de Mando libera espacio (avisos viejos, registros y fotos antiguas) · 🛡️ más orden en el servidor."
+  "notas": "🛠️ Corregido: al crear una categoría mientras anotas un ingreso o gasto ya no se borra el monto."
 }
