@@ -195,9 +195,12 @@
     for (const m of movs) await COLA().poner(m.k === 'caja' ? 'registrar_caja' : 'registrar_movimiento', m.k === 'caja' ? argsCaja(m) : argsMov(m), { op_id: m.id, etiqueta: etiquetaMov(m) });
   }
   // Escribir en el servidor: hecho → devuelve la respuesta · sin red → lanza pista 'COLA' (quedó ⏳) · rechazo → lanza el error de siempre (no queda en la bandeja).
+  // Falla Billetera (monto borrado al crear categoría): lo que se escribe al instante no cuenta como "subido sin internet" → no refresca la pantalla.
+  const directos = new Set();
   async function escribir(nombre, params, etiqueta) {
     const C = COLA(); if (!C) return rpc(nombre, params);
-    const r = await C.poner(nombre, params || {}, { etiqueta: etiqueta || nombre.replace(/_/g, ' ') });
+    const id = uuid(); directos.add(id);
+    let r; try { r = await C.poner(nombre, params || {}, { op_id: id, etiqueta: etiqueta || nombre.replace(/_/g, ' ') }); } finally { directos.delete(id); }
     if (r.estado === 'hecho') return r.resultado;
     if (r.estado === 'pendiente') throw new LC.ErrorApp('Guardado sin internet ⏳ Se subirá solo.', 'COLA');
     await C.descartar(r.op_id, true);
@@ -219,7 +222,7 @@
     let antes = 0;
     C.al((u) => {
       S.ops = (u.ops || []).filter((o) => o.app === 'billetera' && (!o.uid || o.uid === S.uid));
-      const n = S.ops.filter((o) => o.estado === 'pendiente').length;
+      const n = S.ops.filter((o) => o.estado === 'pendiente' && !directos.has(o.op_id)).length;
       if (n < antes && navigator.onLine) { toast('✓ Se subió lo anotado sin internet'); cargarClientes().then(refrescarVista).catch(() => {}); refrescarEstado().catch(() => {}); }
       antes = n;
       if (S.neg) red();
