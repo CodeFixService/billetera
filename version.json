@@ -1,6 +1,6 @@
 {
-  "version": "1.21.184",
-  "bd": 102,
+  "version": "1.21.185",
+  "bd": 103,
   "funcion": "1.4.2",
-  "notas": "🗂️ Más ordenado: tus opciones y módulos agrupados por categoría (Tu negocio, Ventas y caja, Clientes, Atraer clientes, Agenda, Números y Tu plan)."
+  "notas": "🧠 Asistente IA (módulo nuevo, se activa en tu plan): escribe, dicta o saca una foto y te lleva a la opción con los datos listos. Corre en tu teléfono."
 }

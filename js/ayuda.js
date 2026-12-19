@@ -985,7 +985,11 @@
     if (o.menu) document.dispatchEvent(new CustomEvent('cfx-buscar-menu'));
     // G116: si la barra de abajo se arma después, sus botones que no caben se suman al menú.
     if (o.menu) document.addEventListener('cfx-barra-lista', () => { if (w.isConnected) grilla(); });
-    return { abrir, grilla, cerrar: cerrarHojas };
+    // G208: sumar opciones después de armado (ej. 🧠 Asistente cuando el módulo 'ia' está prendido). Va antes de Tu plan / Más herramientas / Configuración.
+    const sumar = (xs) => { [].concat(xs || []).filter((x) => x && !L.some((y) => y.k === x.k)).forEach((x) => {
+      const i = L.findIndex((y) => y.cfxCat === 'plan' || y.cfxCat === 'otros' || /^(Configuración|Cuenta y ayuda)$/.test(y.grupo || ''));
+      L.splice(i < 0 ? L.length : i, 0, x); }); grilla(); };
+    return { abrir, grilla, sumar, cerrar: cerrarHojas };
   }
   // G116 · ⋯ Más va directo a este menú: los botones de la barra que no caben (barra.js → nav.cfxExtras) se agregan
   //   como filas (al primer grupo), salvo que la app ya tenga esa opción. Al tocarlas hacen lo mismo que en la barra.
@@ -1871,6 +1875,17 @@
       panel(z, o) { return cargar().then(() => window.CFX_MI_DOMINIO.panel(z, o)).catch((e) => { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; }); },
       abrir(o) { const h = hoja('🌐 Mi dominio'); return window.CFX_MI_DOMINIO.panel(h.zona, o); },
       cargador: true };
+  }
+  // G208 🧠 CFX_IA (módulo 'ia'): ia.js se carga recién al usarlo. registrar()/al() se guardan y se aplican al cargar.
+  //   CFX_IA.abrir({ texto? }) · await CFX_IA.listo() → el motor completo (entender, extraer, hacer, foto…). Ver ia.js.
+  if (!window.CFX_IA) {
+    let cargaIa = null; const pend = [];
+    const listo = () => (cargaIa = cargaIa || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + 'ia.js';
+      s.onload = () => (window.CFX_IA.cargador ? no(new Error('Actualiza la app')) : ok(window.CFX_IA)); s.onerror = () => { cargaIa = null; no(new Error('No se pudo cargar el asistente. Revisa tu conexión.')); }; document.head.appendChild(s); }));
+    window.CFX_IA = { _pend: pend, listo, cargador: true,
+      registrar(a) { pend.push(['registrar', a]); }, al(ev, fn) { pend.push(['al', ev, fn]); },
+      abrir(o) { return listo().then((I) => I.abrir(o)).catch((e) => aviso('⚠️ ' + (e.message || e))); } };
+    ['entender', 'extraer', 'hacer', 'foto', 'acciones'].forEach((f) => { window.CFX_IA[f] = (...a) => listo().then((I) => I[f](...a)); });
   }
   // G205 b 🧮 Link para el contador (módulo 'contador'): contador.js se carga recién al abrirlo. La página pública es <raíz>/contador/?t=…
   // Uso: CFX_CONTADOR.panel(zona, { rpc, probar?(k) }).
@@ -3076,7 +3091,7 @@
   const CATS = [
     { k: 'negocio', nombre: 'Tu negocio', ico: 'tienda' }, { k: 'ventas', nombre: 'Ventas y caja', ico: 'caja' }, { k: 'clientes', nombre: 'Clientes y fidelidad', ico: 'corazon' },
     { k: 'atraer', nombre: 'Atraer clientes', ico: 'megafono' }, { k: 'operacion', nombre: 'Agenda y operación', ico: 'calendario' }, { k: 'analisis', nombre: 'Números y reportes', ico: 'grafico' },
-    { k: 'plan', nombre: 'Tu plan', ico: 'estrella' }, { k: 'otros', nombre: 'Más herramientas', ico: 'apps' }];
+    { k: 'inteligencia', nombre: 'Inteligencia', ico: 'chispa' }, { k: 'plan', nombre: 'Tu plan', ico: 'estrella' }, { k: 'otros', nombre: 'Más herramientas', ico: 'apps' }];
   // Clave de la opción del Más (o del módulo) → categoría. Las claves de módulos calzan con cfx_modulo_categoria (prueba g207).
   const CAT_DE = {};
   Object.entries({
@@ -3086,6 +3101,7 @@
     atraer: 'enlace milink compartir ofertas promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
     operacion: 'espera avisame antifalta calendario acceso domicilio reservas',
     analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias',
+    inteligencia: 'ia asistente',
     plan: 'plan premium modulos invitar verificar'
   }).forEach(([c, ks]) => ks.split(' ').forEach((k) => { CAT_DE[k] = c; }));
   const FIJOS = /^(Configuración|Cuenta y ayuda)$/;
@@ -3106,8 +3122,16 @@
     }
   };
   window.CFX_CATEGORIAS = CFX_CATEGORIAS;
+  // G208 🧠 Asistente IA (módulo 'ia', llega APAGADO): si el CM lo prende, aparece solo en el ☰ Más de cada app (categoría Inteligencia) y en el 🔎 buscador.
+  const IA_ITEM = (o) => ({ k: 'ia', ico: '🧠', t: 'Asistente IA', d: 'Escribe, dicta o saca una foto y te llevo a la opción con los datos listos',
+    accion: () => window.CFX_IA.abrir(), grupo: o.categorias ? CFX_CATEGORIAS.nombre('inteligencia', o.nombres) : '', cfxCat: o.categorias ? 'inteligencia' : undefined, cfxNucleo: true });
+  let iaFuente = false;
+  const conIA = (el, h, o) => { if (!R || !h || !h.sumar) return;
+    window.CFX_MODULOS.cargar().then((m) => { if (!m || m.ia !== true || !el.isConnected) return; h.sumar(IA_ITEM(o));
+      if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
+        window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } }); };
   window.CFX_MENU = { montar: (el, items, o) => { MENU_USADO = true; o = o || {}; if (o.categorias) items = CFX_CATEGORIAS.agrupar(items, o);
-    return perfil(el, o.perfil, { items, menu: true, buscarEn: o.buscarEn, buscar: o.buscar }); }, hoja, cerrar: cerrarHojas };
+    const h = perfil(el, o.perfil, { items, menu: true, buscarEn: o.buscarEn, buscar: o.buscar }); conIA(el, h, o); return h; }, hoja, cerrar: cerrarHojas };
 
   window.CFX_AJUSTES = { montar: ajustes, registro };
   // 🧩 Módulos que el Centro de Mando tiene prendidos en esta app (cfx_modulos). Si la base aún no lo tiene, todo queda prendido.

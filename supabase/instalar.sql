@@ -17,7 +17,7 @@ grant usage on schema privado to authenticated;
 -- ---------- Configuración interna ----------
 create table if not exists privado.config (clave text primary key, valor text not null);
 insert into privado.config values
-  ('version_bd', '102'),
+  ('version_bd', '103'),
   ('admin_email', 'juanjosuecastilloloyola@gmail.com'),
   ('url_proyecto', 'https://zbgfvxsqajtixjzxoxeu.supabase.co'),
   ('zona', 'America/Santiago'),
@@ -6125,6 +6125,7 @@ language sql immutable as $$
            {"k":"atraer","nombre":"Atraer clientes","ico":"megafono","emoji":"📣","detalle":"Promos, redes, reseñas y contenido"},
            {"k":"operacion","nombre":"Agenda y operación","ico":"calendario","emoji":"📅","detalle":"Reservas, esperas, accesos y visitas"},
            {"k":"analisis","nombre":"Números y reportes","ico":"grafico","emoji":"📊","detalle":"Estadísticas, ganancias y análisis"},
+           {"k":"inteligencia","nombre":"Inteligencia","ico":"chispa","emoji":"🧠","detalle":"Asistente que entiende lo que escribes, dictas o fotografías"},
            {"k":"plan","nombre":"Tu plan","ico":"estrella","emoji":"⭐","detalle":"Plan, módulos e invitaciones"},
            {"k":"otros","nombre":"Más herramientas","ico":"apps","emoji":"🧩","detalle":"Lo demás"}]'::jsonb
 $$;
@@ -6140,6 +6141,7 @@ language sql immutable as $$
     when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
     when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas') then 'operacion'
     when p_clave in ('analisis', 'estadisticas', 'ganancias') then 'analisis'
+    when p_clave in ('ia') then 'inteligencia'  -- G208 🧠
     else 'otros' end
 $$;
 -- La que manda: la que puso Josué en la ficha (si existe esa categoría) o la de fábrica.
@@ -6402,6 +6404,8 @@ language sql immutable as $$
          -- G164 b: 📱 equipos extra (no es un módulo de la app: se vende por cantidad, 'equipos_N'; núcleo sql/equipos.sql).
          -- G188: 🔀 otro negocio con el mismo correo (Barbería: barbería + spa). Plan y módulos se comparten; se vende aparte (no entra en el pack '*').
          ('otro_negocio', '🔀 Barbería + Spa', 'Abre tu spa (o tu barbería) con el mismo correo: tu Premium y TODOS tus módulos sirven para los dos, sin pagarlos dos veces.'),
+         -- G208 🧠 Asistente IA (las 5 apps con negocios; núcleo ia.js = CFX_IA): corre en el teléfono, sin servicios de pago.
+         ('ia', '🧠 Asistente IA', 'Escribe, dicta o saca una foto (cuaderno de fiados, boleta, patente): entiende qué quieres, te lleva a la opción y llena los datos. Corre en tu teléfono.'),
          ('equipos', '📱 Equipos extra', 'Más celulares, tablets o computadores conectados a la vez con cada cuenta de tu negocio.')
 $$;
 
@@ -12689,7 +12693,7 @@ grant execute on function public.limpiar_reporte() to authenticated;
 -- ---------- G195 🧩 MÓDULOS COMERCIALES: las fichas de Billetera en el registro del núcleo (CM → Control → 🧩 Módulos) ----------
 -- Se registran 1 vez (insert … on conflict do nothing: lo que Josué edite en el CM nunca se pisa). Orden = el de la lista.
 -- ⭐ Premium de fábrica: 🔔 aviso_vence · 💵 cierre_caja. Módulo nuevo: agregarlo al final de la lista (llega APAGADO, de pago, con el precio general).
-do $$ begin perform public.cfx_modulos_fichas(array['acuerdo', 'contador', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'cierre_caja', 'aviso_vence', 'estudio', 'suscripciones'], array['aviso_vence', 'cierre_caja']); end $$;
+do $$ begin perform public.cfx_modulos_fichas(array['acuerdo', 'contador', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'cierre_caja', 'aviso_vence', 'estudio', 'suscripciones', 'ia'], array['aviso_vence', 'cierre_caja']); end $$;  -- G208: + 🧠 ia (llega APAGADO)
 create or replace function public.cfx_modulos_app() returns text[]  -- compatibilidad: lee el registro
 language sql stable security definer set search_path = '' as $$ select coalesce(array_agg(clave order by orden, clave), '{}') from public.cfx_modulos_registro $$;
 revoke all on function public.cfx_modulos_app() from public, anon, authenticated;
