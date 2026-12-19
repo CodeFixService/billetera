@@ -12,7 +12,8 @@
         bienvenida, referido; "para siempre") · 🛒 Disponibles (precio de ESTE negocio con lanzamiento/oferta/cantidad, ⭐ Más vendido,
         💡 Recomendado, ✨ Nuevo). 🏷️ Tengo un cupón (meses gratis se activan aquí; los de % se pegan al pagar).
    G198 #19: ningún texto se corta letra a letra (tema.css pone overflow-wrap:anywhere; aquí se corta solo por palabras). Va también dentro de
-        CFX_PLAN.pintar (premium.js): Mi plan = planes arriba + Módulos abajo, igual en las apps. */
+        CFX_PLAN.pintar (premium.js): Mi plan = planes arriba + Módulos abajo, igual en las apps.
+   G207 🗂️ Tuyos y Disponibles agrupados por categoría (cfx_modulos_tienda trae categoria de cada módulo y la lista categorias). */
 (function () {
   'use strict';
   const IC = (e, n, c) => (window.CodeFixIconos ? window.CodeFixIconos.ic(n, c) : e);  // QA 1.7: ícono escrito en el código (emoji si iconos.js aún no cargó)
@@ -55,6 +56,7 @@
   const css = document.createElement('style');
   css.textContent =
     '.cfxm{display:grid;gap:12px;min-width:0}.cfxm *{box-sizing:border-box}.cfxm.cfxm *{overflow-wrap:break-word;word-break:normal}.cfxm p{margin:4px 0}.cfxm .cfxm-sub{color:var(--cfx-texto-2,#5b6472);font-size:13px}' +
+    '.cfxm .cfxm-cat{margin:6px 0 -4px;font-size:13px;font-weight:700;color:var(--cfx-texto-2,#5b6472);display:flex;gap:6px;align-items:center}' +
     '.cfxm-per{display:flex;gap:6px;background:var(--cfx-fondo-2,rgba(100,116,139,.12));border-radius:12px;padding:4px}' +
     '.cfxm-per button{flex:1;min-height:40px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}' +
     '.cfxm-per button.on{background:var(--cfx-tarjeta,#fff);box-shadow:0 1px 4px rgba(0,0,0,.12)}' +
@@ -157,8 +159,14 @@
             : m.siempre || m.renovacion ? '' : '<button type="button" class="si" data-comprar="' + esc(m.clave) + '">' + (m.activo && m.origen === 'pago' ? IC('🔁 ', 'repetir') + 'Renovar' : 'Comprar') + '</button>') + '</div>' : '') + '</div>';
       const peso = (m) => (m.regalo ? 8 : 0) + (m.recomendado ? 4 : 0) + (m.top ? 2 : 0) + (m.oferta ? 1 : 0);
       const tuyos = D.modulos.filter((m) => m.grupo === 'tuyo'), dispo = mods.filter((m) => m.grupo !== 'tuyo').sort((a, b) => peso(b) - peso(a));
-      const sueltos = (tuyos.length ? '<h3 class="cfxm-sec">' + IC('🧩 ', 'apps') + 'Tuyos</h3><div class="cfxm-mods">' + tuyos.map(tarjeta).join('') + '</div>' : '') +
-        (dispo.length ? '<h3 class="cfxm-sec">' + IC('🛒 ', 'carro') + 'Disponibles</h3><div class="cfxm-mods">' + dispo.map(tarjeta).join('') + '</div>' : '');
+      // G207 🗂️ dentro de Tuyos y Disponibles, agrupados por categoría (orden y nombres de cfx_modulos_categorias; sin categorías = como antes).
+      const porCat = (L) => {
+        const C = (D.categorias || []).filter((c) => L.some((m) => m.categoria === c.k));
+        if (C.length < 2 || L.some((m) => !C.some((c) => c.k === m.categoria))) return '<div class="cfxm-mods">' + L.map(tarjeta).join('') + '</div>';
+        return C.map((c) => '<h4 class="cfxm-cat">' + IC((c.emoji || '') + ' ', c.ico || 'apps') + esc(c.nombre) + '</h4><div class="cfxm-mods">' + L.filter((m) => m.categoria === c.k).map(tarjeta).join('') + '</div>').join('');
+      };
+      const sueltos = (tuyos.length ? '<h3 class="cfxm-sec">' + IC('🧩 ', 'apps') + 'Tuyos</h3>' + porCat(tuyos) : '') +
+        (dispo.length ? '<h3 class="cfxm-sec">' + IC('🛒 ', 'carro') + 'Disponibles</h3>' + porCat(dispo) : '');
       const incluidos = D.modulos.filter((m) => m.grupo === 'incluido' || !m.vende);
       const nReg = mods.filter((m) => m.regalo && !m.nota && !m.activo).length;
       zona.innerHTML = '<div class="cfxm">' +

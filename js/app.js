@@ -1262,7 +1262,7 @@
       { k: 'ayuda', ico: icoH('ayuda', 20), t: 'Ayuda', d: 'Preguntas frecuentes', grupo: 'Configuración', abrir: enHoja(vAyuda), alCerrar: fueraHoja },
       S.st.es_admin && { k: 'panel', ico: icoH('escudo', 20), t: 'Administración', grupo: 'Tu plan', ir: '../admin/' }
     ];
-    window.CFX_MENU.montar(caja, items);
+    window.CFX_MENU.montar(caja, items, { categorias: true });  // G207 🗂️ categorías universales (núcleo CFX_CATEGORIAS)
   }
 
   // ================= COMPROBANTES =================

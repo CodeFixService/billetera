@@ -997,8 +997,10 @@
       const t = (b.getAttribute('aria-label') || b.textContent || '').replace(/\d+/g, '').trim(); if (!t) return;
       const k = 'cfx-barra-' + (b.dataset.v || b.dataset.r || b.dataset.k || b.dataset.tab || i);
       if (L.some((s) => s.k === k || normal(s.t) === normal(t) || (s.ir && b.getAttribute('href') && destino(s.ir) === destino(b.getAttribute('href'))))) return;
-      const ic = b.querySelector('.cfx-ico, svg');
-      L.unshift({ k, t, ico: ic ? (ic.tagName.toLowerCase() === 'svg' ? ic.outerHTML : ic.innerHTML) : '', grupo: g0, accion: () => b.click() });
+      const ic = b.querySelector('.cfx-ico, svg'), x = { k, t, ico: ic ? (ic.tagName.toLowerCase() === 'svg' ? ic.outerHTML : ic.innerHTML) : '', grupo: g0, accion: () => b.click() };
+      // G207 🗂️ si el menú va por categorías, el botón va con los de su categoría (ej. Clientes → Clientes y fidelidad), al inicio de ese grupo.
+      const CC = window.CFX_CATEGORIAS, c = CC && CC.de(k.slice(10)), j = c ? L.findIndex((s) => s && !s.cfxNucleo && s.cfxCat === c && s.grupo) : -1;
+      if (j >= 0) { x.grupo = L[j].grupo; L.splice(j, 0, x); } else L.unshift(x);
     });
   }
   // Lo común de "Cuenta y ayuda" (plan, chat, guía, términos, invita, panel y cerrar sesión), como filas del menú.
@@ -3067,7 +3069,45 @@
   window.CFX_PERFIL = { montar: perfil, abrir: abrirPerfil, BASE, pintarModo, pintarColor };
   // Menú "Más" común: CFX_MENU.montar(el, [opciones de la app con grupo], { perfil: extra del adaptador }) → perfil compacto arriba (toca y abre Foto y nombre),
   // las opciones de la app por grupo, Configuración (Foto y nombre, Color y modo, Avanzado y las propias) y Cuenta y ayuda (sin repetidos).
-  window.CFX_MENU = { montar: (el, items, o) => { MENU_USADO = true; return perfil(el, (o || {}).perfil, { items, menu: true, buscarEn: (o || {}).buscarEn, buscar: (o || {}).buscar }); }, hoja, cerrar: cerrarHojas };
+  // G207 🗂️ CATEGORÍAS universales: las mismas en el ☰ Más de las 5 apps y en la tienda de módulos (SQL cfx_modulos_categorias / cfx_modulo_categoria).
+  //   CFX_MENU.montar(el, items, { categorias: true, nombres: { negocio: 'Tu taller' } }) → cada opción va a su categoría por su clave (k) o por x.cat;
+  //   lo que no está en la lista se queda en el grupo que le puso la app (Configuración y Cuenta y ayuda nunca se mueven). Orden: el de CATS.
+  //   Sin categorias: true todo queda como antes (CM, clientes). Nada se esconde: solo cambia el título del grupo y el orden.
+  const CATS = [
+    { k: 'negocio', nombre: 'Tu negocio', ico: 'tienda' }, { k: 'ventas', nombre: 'Ventas y caja', ico: 'caja' }, { k: 'clientes', nombre: 'Clientes y fidelidad', ico: 'corazon' },
+    { k: 'atraer', nombre: 'Atraer clientes', ico: 'megafono' }, { k: 'operacion', nombre: 'Agenda y operación', ico: 'calendario' }, { k: 'analisis', nombre: 'Números y reportes', ico: 'grafico' },
+    { k: 'plan', nombre: 'Tu plan', ico: 'estrella' }, { k: 'otros', nombre: 'Más herramientas', ico: 'apps' }];
+  // Clave de la opción del Más (o del módulo) → categoría. Las claves de módulos calzan con cfx_modulo_categoria (prueba g207).
+  const CAT_DE = {};
+  Object.entries({
+    negocio: 'perfil negocio negocios tienda misredes horario tiempos servicios equipo dominio estacionamientos sucursales despacho otro_negocio n-ojo',
+    ventas: 'caja cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
+    clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
+    atraer: 'enlace milink compartir ofertas promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
+    operacion: 'espera avisame antifalta calendario acceso domicilio reservas',
+    analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias',
+    plan: 'plan premium modulos invitar verificar'
+  }).forEach(([c, ks]) => ks.split(' ').forEach((k) => { CAT_DE[k] = c; }));
+  const FIJOS = /^(Configuración|Cuenta y ayuda)$/;
+  const CFX_CATEGORIAS = {
+    lista: CATS,
+    de: (k) => CAT_DE[k] || null,  // null = sin categoría de fábrica
+    nombre: (c, N) => (N && N[c]) || (CATS.find((x) => x.k === c) || CATS[CATS.length - 1]).nombre,
+    // Pone grupo = nombre de su categoría y ordena (estable) por categoría; lo de la app que no calza va después, Configuración al final (ajustes lo deja último).
+    agrupar(items, o) {
+      o = o || {}; const N = o.nombres || {};
+      const L = (items || []).filter(Boolean).map((x, i) => {
+        if (FIJOS.test(x.grupo || '')) return { x, i, p: 99 };
+        const c = (x.cat && CATS.some((y) => y.k === x.cat)) ? x.cat : CAT_DE[x.k];
+        if (!c) { const j = CATS.findIndex((y) => CFX_CATEGORIAS.nombre(y.k, N) === x.grupo); return { x, i, p: j < 0 ? 50 : j }; }
+        return { x: Object.assign({}, x, { grupo: CFX_CATEGORIAS.nombre(c, N), cfxCat: c }), i, p: CATS.findIndex((y) => y.k === c) };
+      });
+      return L.sort((a, b) => a.p - b.p || a.i - b.i).map((y) => y.x);
+    }
+  };
+  window.CFX_CATEGORIAS = CFX_CATEGORIAS;
+  window.CFX_MENU = { montar: (el, items, o) => { MENU_USADO = true; o = o || {}; if (o.categorias) items = CFX_CATEGORIAS.agrupar(items, o);
+    return perfil(el, o.perfil, { items, menu: true, buscarEn: o.buscarEn, buscar: o.buscar }); }, hoja, cerrar: cerrarHojas };
 
   window.CFX_AJUSTES = { montar: ajustes, registro };
   // 🧩 Módulos que el Centro de Mando tiene prendidos en esta app (cfx_modulos). Si la base aún no lo tiene, todo queda prendido.

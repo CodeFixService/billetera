@@ -50,3 +50,6 @@
 ## 🧩 G195 (núcleo 4.00) módulos = derechos de uso
 Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulos_fichas(lista, premium) + cfx_modulos_app lee el registro). Módulo nuevo → agregarlo a esa lista (llega APAGADO al precio general). Acceso SOLO con cfx_modulo_de. Precios/ofertas/cupones/regalos: CM → Control → 🧩 Módulos. ⭐ Premium de fábrica: aviso_vence, cierre_caja (9 fichas).
 - G196 #13: Más → 🧮 Calculadora (núcleo CFX_CALC con 🧰 Más cálculos: promedio, %, descuento, margen, precio con ganancia, IVA, subió/bajó, cuotas, regla de 3) + 🏷️ Mis productos: app.js registra CFX_CALC.productos con S.productos (tocar = sumar su precio). Prueba: SaaS/pruebas/g196f.js.
+
+## 🗂️ G207 (1.21.184 · bd 102, núcleo 4.08)
+- Más agrupado por categoría (js/app.js: CFX_MENU.montar(caja, items, { categorias: true })): antes todo iba en "Tu negocio". Prueba: SaaS/pruebas/g207.js.
