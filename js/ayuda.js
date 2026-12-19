@@ -24,6 +24,27 @@
   // G33 · Dominio de CodeFix ✅ (cfx_sitio, lo guarda el CM): los links entre apps, QR y "compartir" usan https://<sub>.<dominio>/.
   const SUBS = { saas: 'cm', aplicaciones: 'despega', barberia: 'barberia', emprendedor: 'billetera', taller: 'bicitaller', estacionamiento: 'estaciona' };
   function dom() { try { const s = JSON.parse(localStorage.getItem('cfx:sitio') || 'null'); return s && s.activo && /^[a-z0-9.-]+\.[a-z]{2,24}$/.test(s.dominio || '') ? s.dominio : ''; } catch (e) { return ''; } }
+  // G206 🌐 Dominio propio de un negocio (cfx_dominio_por_host, solo dominios ✅ activos): la raíz lleva a la página de ESE negocio
+  // y la app queda con su marca (sin ofrecer otras apps de CodeFix). Hosts de CodeFix (workers.dev, su dominio, localhost) no se tocan.
+  (function dominioNegocio() {
+    const h = location.hostname.toLowerCase(), d = dom(), sub = h.split('.')[0];
+    if (!h.includes('.') || /(^|\.)(workers\.dev|pages\.dev|github\.io)$|^localhost$|^127\.|^\d+\.\d+\.\d+\.\d+$|^\[/.test(h)) return;
+    if ((d && (h === d || h.endsWith('.' + d))) || Object.values(SUBS).includes(sub) || sub === 'tiendas') return;
+    const conf = () => { for (const k of Object.keys(window)) if (/_CONFIG$/.test(k) && window[k] && window[k].SUPABASE_URL && window[k].SUPABASE_ANON_KEY) return window[k]; return null; };
+    const aplicar = (x) => {
+      if (!x || typeof x.ruta !== 'string') return;
+      window.CFX_HOST_AJENO = true; window.CFX_MARCA_BLANCA = true;
+      const raiz = location.pathname === '/' || location.pathname === '/index.html';
+      // Solo rutas internas de la app (t/?s=…, b/?b=…, app/, #/u/…): nunca otro sitio.
+      if (raiz && x.ruta && !(location.hash.length > 1) && /^[a-z0-9#][a-z0-9#/?=&._%-]*$/i.test(x.ruta) && !/\/\/|\.\./.test(x.ruta)) location.replace('/' + x.ruta);
+    };
+    let g = null; try { g = JSON.parse(sessionStorage.getItem('cfx-dom:' + h) || 'null'); } catch (e) { g = null; }
+    if (g) { aplicar(g.v); return; }
+    const c = conf(); if (!c || !window.fetch) return;
+    fetch(c.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/cfx_dominio_por_host', { method: 'POST', body: JSON.stringify({ p_host: h }),
+      headers: { apikey: c.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + c.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null)).then((v) => { try { sessionStorage.setItem('cfx-dom:' + h, JSON.stringify({ v })); } catch (e) { /* nada */ } aplicar(v); }).catch(() => { /* sin red: la app sigue igual */ });
+  })();
   const WK = { saas: 'centromando', aplicaciones: 'despegapyme', barberia: 'reservaki', emprendedor: 'billetera', taller: 'bicitaller' };  // nombres nuevos de los Workers (repos renombrados)
   function web(worker, sub) {
     const h = location.hostname, p = h.split('.'), d = dom();
@@ -617,6 +638,13 @@
       '<button type="button" class="ca-op" data-a="salir"><span>🚪</span><b>Cerrar sesión</b></button></div>').onclick = (ev) => { if (ev.target.closest('[data-a=salir]')) confirmarSalir(); if (ev.target.closest('[data-a=perfil]')) abrirPerfil(); };
   }
   let EQUIPO_REDES = false;
+  // G206 🌐 ¿Esta cuenta es dueña de un negocio? (cfx_dominio_mio().puede) → muestra "🌐 Mi dominio". Se guarda por app y correo; se revisa al iniciar.
+  const domClave = () => 'cfx-dom-puede:' + APP + ':' + String(CFG.email || '').toLowerCase();
+  function domPuede() { try { return localStorage.getItem(domClave()) === '1'; } catch (e) { return false; } }
+  function domRevisar() {
+    if (!R || CFG.admin) return;
+    Promise.resolve().then(() => R('cfx_dominio_mio')).then((d) => { try { localStorage.setItem(domClave(), d && d.puede ? '1' : '0'); } catch (e) { /* sin espacio */ } }).catch(() => { /* base sin la función: no se muestra */ });
+  }
   // G142 c 📱 Mis redes personales (las de la persona, no las del negocio): salen junto a su nombre en la página pública.
   function misRedesPersona() {
     const h = hoja('📱 Mis redes personales');
@@ -636,6 +664,7 @@
     if (a === 'misdatos') return misDatos();
     if (a === 'misredes_p') return misRedesPersona();
     if (a === 'premium' && window.CFX_PAGOS) return window.CFX_PAGOS.abrir({ rpc: R });
+    if (a === 'dominio') return window.CFX_MI_DOMINIO.abrir({ rpc: R });
   }
   // Núcleo 2.53: nunca se pega a <main> si hay una vista abierta (quedaba abajo de TODAS las pantallas, p. ej. Hoy del CM),
   // y se quita sola al salir de Más o cuando aparece el menú común (CFX_MENU), que ya trae "Cuenta y ayuda".
@@ -984,6 +1013,7 @@
       !adm && { k: 'falla', ico: '🐞', t: 'Reportar una falla', accion: a('falla') },
       !adm && window.CFX_PAGOS && { k: 'premium', ico: '⭐', t: esPro() ? 'Mi plan PRO' : 'Pasar a PRO', accion: a('premium') },
       !adm && !PERSONALES.includes(APP) && { k: 'invitar', ico: '🎁', t: 'Invita y gana', accion: a('invitar') },
+      !adm && domPuede() && { k: 'dominio', ico: '🌐', t: 'Mi dominio', accion: a('dominio') },  // G206: dueños, Gratis y Premium
       suelto && { k: 'reparar', ico: '🛠️', t: 'Reparar la app', accion: reparar },
       { k: 'terminos', ico: '📄', t: 'Términos y condiciones', accion: a('terminos') },
       { k: 'privacidad', ico: '🔒', t: 'Política de privacidad', accion: a('privacidad') },
@@ -1649,6 +1679,7 @@
     if (!o || !o.rpc) return;
     const primera = !R;
     R = o.rpc; APP = o.app || APP; NOMBRE_APP = o.nombre || NOMBRE_APP;
+    setTimeout(domRevisar, 1500);  // G206: después de que la app termine de cargar
     if ('equipo_redes' in o) EQUIPO_REDES = !!o.equipo_redes;  // G142 c: la app dice si esta cuenta atiende en un negocio (barbero, mecánico…)
     if (primera) R('cfx_sitio').then((s) => { try { if (s && typeof s === 'object') localStorage.setItem('cfx:sitio', JSON.stringify({ dominio: s.dominio || '', url: s.url || '', activo: !!s.activo })); } catch (e) { /* nada */ } }).catch(() => { /* base sin la función todavía */ });
     // G203 🏢 Datos de la empresa escritos en CM → Pagos (base vieja sin cfx_empresa → queda empresa.js).
@@ -1829,6 +1860,16 @@
       return cargaCie.then(() => window.CFX_CIERRE.montar(z, o)).catch((e) => { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; });
     }, cargador: true };
   }
+  // G206 🌐 Mi dominio (TODOS: Gratis y Premium): midominio.js se carga recién al abrirlo. Uso: CFX_MI_DOMINIO.abrir({ rpc }) · .panel(zona, { rpc }).
+  if (!window.CFX_MI_DOMINIO) {
+    let cargaDm = null;
+    const cargar = () => (cargaDm = cargaDm || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + 'midominio.js';
+      s.onload = () => (window.CFX_MI_DOMINIO.cargador ? no(new Error('Actualiza la app')) : ok()); s.onerror = () => { cargaDm = null; no(new Error('No se pudo cargar. Revisa tu conexión.')); }; document.head.appendChild(s); }));
+    window.CFX_MI_DOMINIO = {
+      panel(z, o) { return cargar().then(() => window.CFX_MI_DOMINIO.panel(z, o)).catch((e) => { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; }); },
+      abrir(o) { const h = hoja('🌐 Mi dominio'); return window.CFX_MI_DOMINIO.panel(h.zona, o); },
+      cargador: true };
+  }
   // G205 b 🧮 Link para el contador (módulo 'contador'): contador.js se carga recién al abrirlo. La página pública es <raíz>/contador/?t=…
   // Uso: CFX_CONTADOR.panel(zona, { rpc, probar?(k) }).
   if (!window.CFX_CONTADOR) {
@@ -1956,7 +1997,7 @@
   // La cabecera se vuelve a poner si la app redibuja su encabezado.
   setInterval(() => { if (R && (!boya || !boya.isConnected || (boya.classList.contains('cfx-fija') && encabezado()))) { if (boya && boya.classList.contains('cfx-fija')) boya.remove(); pintarBoya(); } else if (boya && boya.parentNode && boya.parentNode !== document.body) marcarExtras(boya.parentNode); }, 1500);
 
-  window.CFX_AYUDA = { iniciar, chat, terminos, privacidad, guia, revisar, ir, guiaEstado, guiaOcultar, menu, web, panelCM, sitio, avisos: contarAvisos, ventanaAvisos, tocarAviso, falla, reparar, salir: confirmarSalir, esAdmin: () => !!CFG.admin, app: () => APP, qr: qrLienzo, qrGuardar };  // G141: app → Estudio (ideas de fábrica por rubro)  // G36: esAdmin lo usa auto.js
+  window.CFX_AYUDA = { iniciar, chat, terminos, privacidad, guia, revisar, ir, guiaEstado, guiaOcultar, menu, web, panelCM, sitio, avisos: contarAvisos, ventanaAvisos, tocarAviso, falla, reparar, salir: confirmarSalir, esAdmin: () => !!CFG.admin, app: () => APP, qr: qrLienzo, qrGuardar, hoja, toast: aviso };  // G206: hoja y toast los usa midominio.js  // G141: app → Estudio (ideas de fábrica por rubro)  // G36: esAdmin lo usa auto.js
   window.CFX_LEGAL = { version: LEGAL.version, desde: LEGAL.desde, revisar: legal, terminos, privacidad, misDatos };
   // ---------- Tiras de filtros/pestañas que no caben: se deslizan de lado y se desvanecen en la orilla ----------
   function marcarTira(x) {

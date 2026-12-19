@@ -1,6 +1,6 @@
 {
-  "version": "1.21.182",
-  "bd": 100,
+  "version": "1.21.183",
+  "bd": 101,
   "funcion": "1.4.2",
-  "notas": "🛠️ Corregido: al crear una categoría mientras anotas un ingreso o gasto ya no se borra el monto."
+  "notas": "🌐 Tu negocio en tu propio dominio, gratis en todos los planes: pídelo en Más → 🌐 Mi dominio."
 }
