@@ -11995,6 +11995,13 @@ create table if not exists public.cfx_dominios (
   creado timestamptz not null default now(),
   actualizado timestamptz not null default now()
 );
+-- G209 · 1 · 🌐 modo 'ns' (de fábrica): el dueño pega los 2 servidores DNS de la zona que CodeFix crea en Cloudflare (ns).
+-- modo 'cname' (avanzado, G206). Los dominios que ya existían quedan en 'cname' (así nada cambia para ellos).
+alter table public.cfx_dominios add column if not exists modo text not null default 'cname';
+alter table public.cfx_dominios alter column modo set default 'ns';
+alter table public.cfx_dominios add column if not exists ns text[] not null default '{}';
+alter table public.cfx_dominios drop constraint if exists cfx_dominios_modo_ck;
+alter table public.cfx_dominios add constraint cfx_dominios_modo_ck check (modo in ('ns', 'cname'));
 alter table public.cfx_dominios drop constraint if exists cfx_dominios_estado_ck;
 alter table public.cfx_dominios add constraint cfx_dominios_estado_ck check (estado in ('pedido', 'activando', 'activo', 'rechazado', 'baja'));
 alter table public.cfx_dominios enable row level security;  -- sin políticas: solo se usa por las funciones de abajo
@@ -12035,7 +12042,7 @@ language sql stable security definer set search_path = '' as $$
 create or replace function public.cfx_dominio_fila(d public.cfx_dominios) returns jsonb
 language sql stable set search_path = '' as $$
   select case when d.id is null then null else jsonb_build_object('id', d.id, 'host', d.host, 'ruta', d.ruta, 'nombre', d.nombre, 'estado', d.estado, 'nota', d.nota,
-    'creado', d.creado, 'actualizado', d.actualizado) end $$;
+    'creado', d.creado, 'actualizado', d.actualizado, 'modo', d.modo, 'ns', to_jsonb(d.ns)) end $$;
 
 -- 🌐 Mi dominio (dueño): estado + destino del CNAME.
 create or replace function public.cfx_dominio_mio() returns jsonb
@@ -12130,7 +12137,8 @@ begin
     begin
       perform public.cfx_avisar(d.dueno,
         case p_estado when 'activando' then '🌐 Tu dominio: falta 1 paso' when 'activo' then '✅ Tu dominio ya funciona' when 'rechazado' then '🌐 Tu dominio no se pudo activar' else '🌐 Dominio quitado' end,
-        case p_estado when 'activando' then 'En tu proveedor del dominio crea un CNAME: ' || d.host || ' → ' || dest || '. Lo verás en 🌐 Mi dominio.'
+        case p_estado when 'activando' then case when d.modo = 'ns' then 'Donde compraste tu dominio cambia los servidores DNS por: ' || array_to_string(d.ns, ' y ') || '. Los pasos están en 🌐 Mi dominio.'
+            else 'En tu proveedor del dominio crea un CNAME: ' || d.host || ' → ' || dest || '. Lo verás en 🌐 Mi dominio.' end
           when 'activo' then 'https://' || d.host || '/ ya abre tu negocio.' when 'rechazado' then v_nota else d.host || ' ya no apunta a tu negocio.' end);
     exception when others then null;  -- el aviso nunca hace fallar el cambio
     end;
@@ -12138,11 +12146,40 @@ begin
   return public.cfx_dominios_admin();
 end $$;
 
+-- G209 · 1 · Dueño: elige cómo conecta su dominio mientras está "pedido" ('ns' = servidores DNS, de fábrica · 'cname' = avanzado).
+create or replace function public.cfx_dominio_modo(p_modo text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare n jsonb := public.cfx_dominio_negocio(); d public.cfx_dominios;
+begin
+  if n is null then raise exception 'Solo el dueño del negocio puede cambiar esto'; end if;
+  if p_modo not in ('ns', 'cname') then raise exception 'Opción no válida'; end if;
+  select * into d from public.cfx_dominios where negocio = n ->> 'negocio' for update;
+  if d.id is null then raise exception 'Primero pide tu dominio'; end if;
+  if d.modo <> p_modo then
+    if d.estado <> 'pedido' then raise exception 'Ya se está activando: para cambiar la forma, quítalo (🗑️ Quitar) y pídelo de nuevo'; end if;
+    update public.cfx_dominios set modo = p_modo, actualizado = now() where id = d.id;
+  end if;
+  return public.cfx_dominio_mio();
+end $$;
+
+-- G209 · 1 · Administrador: guarda los 2 servidores DNS que Cloudflare dio a la zona (los devuelve la función "servidor" al ✅ Activar).
+create or replace function public.cfx_dominio_ns(p_id bigint, p_ns text[]) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare v text[];
+begin
+  perform privado.solo_admin();
+  select coalesce(array_agg(lower(x) order by o), '{}') into v from unnest(coalesce(p_ns, '{}')) with ordinality as t(x, o)
+    where o <= 4 and lower(x) ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$';
+  update public.cfx_dominios set ns = v, actualizado = now() where id = p_id;
+  if not found then raise exception 'Ese dominio ya no está'; end if;
+  return public.cfx_dominios_admin();
+end $$;
+
 revoke all on function public.cfx_dominio_norm(text), public.cfx_dominio_negocio(), public.cfx_dominio_destino(), public.cfx_dominio_fila(public.cfx_dominios),
   public.cfx_dominio_mio(), public.cfx_dominio_pedir(text), public.cfx_dominio_quitar(), public.cfx_dominio_por_host(text),
-  public.cfx_dominios_admin(), public.cfx_dominio_admin(bigint, text, text) from public, anon;
+  public.cfx_dominios_admin(), public.cfx_dominio_admin(bigint, text, text), public.cfx_dominio_modo(text), public.cfx_dominio_ns(bigint, text[]) from public, anon;
 grant execute on function public.cfx_dominio_mio(), public.cfx_dominio_pedir(text), public.cfx_dominio_quitar(),
-  public.cfx_dominios_admin(), public.cfx_dominio_admin(bigint, text, text) to authenticated;
+  public.cfx_dominios_admin(), public.cfx_dominio_admin(bigint, text, text), public.cfx_dominio_modo(text), public.cfx_dominio_ns(bigint, text[]) to authenticated;
 grant execute on function public.cfx_dominio_por_host(text) to anon, authenticated;
 -- <<< CFX núcleo
 
