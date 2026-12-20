@@ -5900,7 +5900,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -14203,6 +14203,99 @@ grant execute on function public.cfx_oferta_lista(text), public.cfx_oferta_guard
 grant execute on function public.cfx_ofertas_abierto(text), public.cfx_oferta_pedir(text, jsonb, text), public.cfx_oferta_ver(text), public.cfx_oferta_cliente(text, text) to anon, authenticated;
 do $$ begin
   if to_regprocedure('public.cfx_ofertas_aviso_app(uuid,text)') is not null then revoke all on function public.cfx_ofertas_aviso_app(uuid, text) from public, anon, authenticated; end if;
+end $$;
+
+-- ═══════════ G210 🚀 POP-UP DE LANZAMIENTO (parte 3) ═══════════
+-- Cuando Josué lanza un módulo (CM → Control → 🧩 Módulos → 🚀 Lanzamientos, o programado), los dueños y su equipo de ESTA app lo ven
+-- en un pop-up al abrir la app (núcleo ayuda.js): máx. 3 veces en días distintos, 1 por apertura (el más nuevo), y deja de salir con
+-- "Ver módulo" o "No mostrar más". Se cuenta por lanzamiento (si vuelve a espera y se relanza, parte de cero). Clientes: nunca.
+create table if not exists public.cfx_lanzamientos (  -- historial: cada vez que se lanzó algo (para las métricas de la parte 5)
+  id         bigserial primary key,
+  modulo     text not null,
+  lanzado_at timestamptz not null default now(),
+  unique (modulo, lanzado_at)
+);
+create table if not exists public.cfx_lanzamiento_vistos (
+  modulo     text not null,
+  lanzado_at timestamptz not null,        -- a qué lanzamiento corresponde (cfx_modulos_registro.lanzado_at)
+  cuenta     uuid not null,
+  negocio    uuid,
+  veces      int not null default 0,      -- cuántos días distintos lo vio (máx. 3)
+  ultimo_dia date,
+  clic       timestamptz,                 -- tocó "Ver módulo"
+  no_mas     timestamptz,                 -- tocó "No mostrar más"
+  primera    timestamptz not null default now(),
+  primary key (modulo, lanzado_at, cuenta)
+);
+alter table public.cfx_lanzamientos enable row level security;
+alter table public.cfx_lanzamiento_vistos enable row level security;
+revoke all on public.cfx_lanzamientos, public.cfx_lanzamiento_vistos from anon, authenticated;
+create index if not exists cfx_lanzamiento_vistos_cuenta on public.cfx_lanzamiento_vistos (cuenta);
+
+-- Gancho que llama cfx_modulo_lanzar_ya (parte 2) al lanzar: deja el lanzamiento en el historial. El pop-up sale solo desde ahí.
+create or replace function public.cfx_lanzamiento_aviso(p_clave text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare t timestamptz;
+begin
+  select lanzado_at into t from public.cfx_modulos_registro where clave = p_clave;
+  if t is null then return; end if;
+  insert into public.cfx_lanzamientos (modulo, lanzado_at) values (p_clave, t) on conflict do nothing;
+end $$;
+revoke all on function public.cfx_lanzamiento_aviso(text) from public, anon, authenticated;
+
+-- El pop-up que le toca a esta cuenta ahora (o null): solo dueños/equipo de un negocio de ESTA app (cfx_negocio_cuenta), solo lo lanzado
+-- hace ≤ 30 días que sigue activo y prendido, < 3 veces, nunca 2 veces el mismo día, sin "Ver"/"No mostrar más". El más nuevo primero.
+create or replace function public.cfx_lanzamientos_para_mi() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb;
+begin
+  if u is null then return null; end if;
+  n := public.cfx_negocio_cuenta(u);
+  if n is null then return null; end if;
+  select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, c.nombre, g.clave), 'detalle', coalesce(g.detalle, c.detalle, ''),
+      'icono', g.icono, 'lanzado_at', g.lanzado_at, 'veces', coalesce(v.veces, 0), 'tiene', public.cfx_modulo_de(g.clave, n))
+    into r
+  from public.cfx_modulos_registro g
+  left join public.cfx_modulos_catalogo() c on c.clave = g.clave
+  left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
+  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '30 days'
+    and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
+    and coalesce(v.veces, 0) < 3 and v.clic is null and v.no_mas is null and (v.ultimo_dia is null or v.ultimo_dia < hoy)
+  order by g.lanzado_at desc
+  limit 1;
+  return r;
+end $$;
+
+-- Lo que hizo con el pop-up: 'vista' (cuenta 1 vez por día) · 'clic' (Ver módulo) · 'no_mas' (No mostrar más) · 'ahora_no' (solo la vista).
+create or replace function public.cfx_lanzamiento_marcar(p_clave text, p_que text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); n uuid; t timestamptz; hoy date := public.cfx_modulos_hoy();
+begin
+  if u is null then raise exception 'Inicia sesión'; end if;
+  if p_que not in ('vista', 'clic', 'no_mas', 'ahora_no') then raise exception 'Acción no válida'; end if;
+  n := public.cfx_negocio_cuenta(u);
+  if n is null then return false; end if;
+  select lanzado_at into t from public.cfx_modulos_registro where clave = p_clave and estado = 'activo' and lanzado_at is not null;
+  if t is null then return false; end if;
+  insert into public.cfx_lanzamiento_vistos as v (modulo, lanzado_at, cuenta, negocio, veces, ultimo_dia, clic, no_mas)
+  values (p_clave, t, u, n, 1, hoy, case when p_que = 'clic' then now() end, case when p_que = 'no_mas' then now() end)
+  on conflict (modulo, lanzado_at, cuenta) do update set
+    veces = case when v.ultimo_dia is distinct from hoy then least(v.veces + 1, 3) else v.veces end,
+    ultimo_dia = hoy,
+    clic = coalesce(v.clic, excluded.clic),
+    no_mas = coalesce(v.no_mas, excluded.no_mas);
+  return true;
+end $$;
+revoke all on function public.cfx_lanzamientos_para_mi(), public.cfx_lanzamiento_marcar(text, text) from public, anon;
+grant execute on function public.cfx_lanzamientos_para_mi(), public.cfx_lanzamiento_marcar(text, text) to authenticated;
+
+-- ⏰ Cron cada 10 min: lanza lo programado (lanzar_el <= ahora). Sin pg_cron: queda el botón 🚀 Lanzar del CM.
+do $$
+begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cfx-lanzamientos';
+  perform cron.schedule('cfx-lanzamientos', '*/10 * * * *', 'select public.cfx_modulos_lanzar_programados()');
+exception when others then
+  raise notice 'Lanzamientos programados sin cron (%).', sqlerrm;
 end $$;
 -- <<< CFX núcleo
 

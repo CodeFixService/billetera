@@ -1712,6 +1712,7 @@
     legal().then(revisar);  // primero los términos (si hay versión nueva) y después la guía
     if (primera && window.CFX_NUBE && window.CFX_NUBE_SB) setTimeout(() => window.CFX_NUBE.pasarViejas(R).catch(() => 0).then(() => window.CFX_NUBE.limpiar && window.CFX_NUBE.limpiar(R)), 9000);  // G122 🖼️ fotos viejas → Storage · G122 b 🧹 huérfanas
     if (primera) setTimeout(anuncios, 4000);  // G93 📣 promos propias de CodeFix (con ✕)
+    if (primera) setTimeout(lanzamiento, 2500);  // G210 🚀 pop-up del módulo recién lanzado (solo dueños/equipo; máx. 3 días)
     if (primera) {
       setInterval(revisar, 5 * 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) revisar(); });
@@ -1753,6 +1754,65 @@
       const u = window.CFX_URL(a.link); fuera();
       if (/^https?:/i.test(u)) window.open(u, '_blank', 'noopener'); else if (u !== '#' || a.link === '#') location.href = u;
     };
+  }
+  // ---------- G210 🚀 Pop-up de lanzamiento: lo que Josué lanza en CM → Control → 🧩 Módulos → 🚀 Lanzamientos ----------
+  // cfx_lanzamientos_para_mi() decide (solo dueños/equipo de ESTA app, máx. 3 veces en días distintos, 1 por apertura, el más nuevo).
+  // Botones: Ver módulo (abre su ficha de 🧩 Módulos con 🎁 prueba si aplica) · Ahora no · No mostrar más. Nunca encima de otra ventana.
+  let tiendaCarga = null;
+  function tienda() {
+    if (window.CFX_MODULOS_TIENDA) return Promise.resolve(window.CFX_MODULOS_TIENDA);
+    if (!yo) return Promise.resolve(null);
+    return tiendaCarga || (tiendaCarga = new Promise((ok) => {
+      const s = document.createElement('script'); s.src = yo.replace(/ayuda\.js(\?.*)?$/, 'modulos.js');
+      s.onload = () => ok(window.CFX_MODULOS_TIENDA || null); s.onerror = () => { s.remove(); tiendaCarga = null; ok(null); };
+      document.head.appendChild(s);
+    }));
+  }
+  async function lanzamiento(intento) {
+    if (!R || CFG.admin || document.querySelector('.cfx-lz')) return;
+    try { if (sessionStorage.getItem('cfx-lz')) return; } catch (e) { /* sin almacenamiento */ }  // 1 por apertura
+    if (document.querySelector('dialog[open], .cfx-hoja, .cfx-hoja-m')) { if ((intento || 0) < 24) setTimeout(() => lanzamiento((intento || 0) + 1), 5000); return; }
+    let m; try { m = await R('cfx_lanzamientos_para_mi'); } catch (e) { return; }  // base sin lanzamientos: nada
+    if (!m || !m.clave || document.querySelector('.cfx-lz, dialog[open]')) return;
+    try { sessionStorage.setItem('cfx-lz', m.clave); } catch (e) { /* nada */ }
+    const marcar = (que) => Promise.resolve().then(() => R('cfx_lanzamiento_marcar', { p_clave: m.clave, p_que: que })).catch(() => {});
+    marcar('vista');
+    if (!document.getElementById('cfx-lz-css')) {
+      const st = document.createElement('style'); st.id = 'cfx-lz-css';
+      st.textContent = 'dialog.cfx-lz{border:0;padding:0;margin:auto auto 0;width:100%;max-width:440px;max-height:94vh;background:transparent;color:inherit}dialog.cfx-lz::backdrop{background:rgba(15,23,42,.6)}' +
+        '@media(min-width:600px){dialog.cfx-lz{margin:auto}}.cfx-lz *{box-sizing:border-box}' +
+        '.cfx-lz>div{position:relative;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);border-radius:20px 20px 0 0;padding:18px 16px calc(14px + env(safe-area-inset-bottom));font-family:var(--cfx-letra,system-ui,sans-serif);max-height:94vh;overflow:auto;text-align:center}' +
+        '@media(min-width:600px){.cfx-lz>div{border-radius:20px}}.cfx-lz .cfx-lz-tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--brand,#2563eb);color:#fff}' +
+        '.cfx-lz .cfx-lz-ico{font-size:40px;line-height:1;margin:12px 0 6px}.cfx-lz h2{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}.cfx-lz p{margin:4px 0;color:var(--cfx-texto-2,#5b6472);font-size:14px;line-height:1.4;overflow-wrap:anywhere}' +
+        '.cfx-lz .cfx-lz-demo{text-align:left;margin:12px 0 4px}.cfx-lz .cfx-lz-demo:empty{display:none}.cfx-lz .cfx-lz-btns{display:grid;gap:8px;margin-top:14px}' +
+        '.cfx-lz .cfx-lz-btns button{min-height:44px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;color:inherit;width:100%}' +
+        '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:#fff}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
+      document.head.appendChild(st);
+    }
+    const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
+    d.innerHTML = '<div><span class="cfx-lz-tag">🚀 Nuevo' + (NOMBRE[APP] ? ' en ' + esc(NOMBRE[APP]) : '') + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
+      '<h2>' + esc(m.nombre) + '</h2>' + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' +
+      '<div class="cfx-lz-btns"><button type="button" class="si" data-lz="clic">' + (m.tiene ? '✅ Ver módulo' : '🧩 Ver módulo') + '</button>' +
+      '<button type="button" data-lz="ahora_no">Ahora no</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
+    document.body.appendChild(d);
+    let t = null;
+    const cerrar = () => { clearTimeout(t); try { d.close(); } catch (e) { /* ya cerrado */ } d.remove(); };
+    d.addEventListener('cancel', (ev) => { ev.preventDefault(); cerrar(); });
+    d.addEventListener('click', async (ev) => {
+      const b = ev.target.closest('[data-lz]');
+      if (!b) { if (ev.target === d) cerrar(); return; }
+      const que = b.dataset.lz;
+      if (que !== 'ahora_no') marcar(que);
+      cerrar();
+      if (que === 'clic') { const T = await tienda(); if (T && T.probar) T.probar(m.clave, { rpc: R, alCambiar: () => location.reload() }); }
+    });
+    try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
+    // ▶️ demo de 🧩 Módulos (modulos.js) si existe para este módulo: se repite sola mientras el pop-up está abierto.
+    tienda().then((T) => {
+      if (!T || !T.demo || !d.isConnected) return;
+      const z = d.querySelector('.cfx-lz-demo'), ver = () => { if (!d.isConnected) return; const e = T.demo(m.clave, m.nombre, m.detalle); z.innerHTML = e.html; t = setTimeout(ver, e.ms + 1500); };
+      ver();
+    });
   }
     // ---------- G96 b 📣 Promos del negocio a SUS clientes (módulo 'promos'): el dueño las arma aquí; salen con la misma tarjeta de arriba ----------
   // Uso: CFX_ANUNCIOS.promos(zona, { rpc: (f, a) => ..., probar: (k) => ... }). Sin el módulo: qué hace + ▶️ Probar (sus promos siguen a la vista).

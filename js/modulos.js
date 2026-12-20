@@ -444,5 +444,5 @@
     if (g) g.onclick = async () => { if (await activarPrueba(o.rpc, clave, g)) { if (o.alCambiar) o.alCambiar(); else location.reload(); } };
     return true;
   }
-  window.CFX_MODULOS_TIENDA = { montar, probar, candado, prueba };
+  window.CFX_MODULOS_TIENDA = { montar, probar, candado, prueba, demo: escena };  // G210: demo(clave, nombre, detalle) → { html, ms } (pop-up de lanzamiento)
 })();
