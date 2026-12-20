@@ -1930,6 +1930,17 @@
       publico(z, o) { return cargarEn().then(() => window.CFX_ENCARGOS.publico(z, o)).catch(() => {}); },
       cargador: true };
   }
+  // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas (núcleo): cada archivo se carga recién al usarlo.
+  // Uso: CFX_GARANTIAS.panel/boton/publico · CFX_FICHA.panel/boton/publica · CFX_TALLAS.panel/publico (ver la cabecera de cada .js).
+  [['CFX_GARANTIAS', 'garantias.js', ['panel', 'boton', 'publico']], ['CFX_FICHA', 'ficha.js', ['panel', 'boton', 'publica']], ['CFX_TALLAS', 'tallas.js', ['panel', 'publico']]].forEach(([g, archivo, fns]) => {
+    if (window[g]) return;
+    let carga = null;
+    const cargar = () => (carga = carga || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + archivo;
+      s.onload = () => (window[g].cargador ? no(new Error('Actualiza la app')) : ok()); s.onerror = () => { carga = null; no(new Error('No se pudo cargar. Revisa tu conexión.')); }; document.head.appendChild(s); }));
+    const api = { cargador: true };
+    fns.forEach((f) => { api[f] = (z, o) => cargar().then(() => window[g][f](z, o)).catch((e) => { if (f === 'panel' && z) z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; }); });
+    window[g] = api;
+  });
   // G205 e 🏷️ Cupones del negocio (módulo 'cupones'): cupones.js se carga recién al abrirlo (Barbería; sirve a cualquier app).
   // Uso: CFX_CUPONES.panel(zona, { rpc, probar?(k) }).
   if (!window.CFX_CUPONES) {
@@ -3107,10 +3118,10 @@
   const CAT_DE = {};
   Object.entries({
     negocio: 'perfil negocio negocios tienda misredes horario tiempos servicios equipo dominio estacionamientos sucursales despacho otro_negocio n-ojo',
-    ventas: 'caja encargos cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
+    ventas: 'caja encargos tallas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
     clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
     atraer: 'enlace milink compartir ofertas promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
-    operacion: 'espera avisame antifalta calendario acceso domicilio reservas',
+    operacion: 'espera avisame antifalta calendario acceso domicilio reservas ficha',
     analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias',
     inteligencia: 'ia asistente',
     plan: 'plan premium modulos invitar verificar'

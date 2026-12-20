@@ -5900,7 +5900,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_flow_negocio', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -6135,11 +6135,11 @@ language sql immutable as $$
   select case
     when p_clave in ('equipo', 'sucursales', 'dominio', 'otro_negocio') then 'negocio'
     when p_clave in ('cierre_caja', 'contador', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
-                     'proveedores', 'presupuesto', 'carrito', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'webhooks', 'encargos') then 'ventas'
+                     'proveedores', 'presupuesto', 'carrito', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'webhooks', 'encargos', 'tallas') then 'ventas'
     when p_clave in ('chat', 'calificaciones', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
                      'garantias', 'pasaporte', 'aviso_lista', 'mantencion') then 'clientes'
     when p_clave in ('promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'atraer'
-    when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas') then 'operacion'
+    when p_clave in ('espera', 'antifalta', 'calendario', 'acceso', 'domicilio', 'avisame', 'reservas', 'ficha') then 'operacion'
     when p_clave in ('analisis', 'estadisticas', 'ganancias') then 'analisis'
     when p_clave in ('ia') then 'inteligencia'  -- G208 🧠
     else 'otros' end
@@ -6369,7 +6369,9 @@ language sql immutable as $$
          ('tradein', '🔄 Parte de pago', 'Calculadora: cuánto ofrecer por la bici usada del cliente para que se lleve una nueva o un arreglo.'),
          ('pasaporte', '🪪 Pasaporte de la bici', 'Sticker QR para el cuadro: historial de mantenciones, dueño y aviso de robo. Quien la escanea sabe si es robada.'),
          ('domicilio', '🚐 Mecánico a domicilio', 'El cliente reserva con su dirección (+ recargo de visita); armas la ruta del día y le avisas “Voy en camino”.'),
-         ('garantias', '🛡️ Garantías', 'Garantía del trabajo, repuestos o bici usada, con vencimiento: el cliente la ve en su link y la usa en 1 toque.'),
+         ('garantias', '🛡️ Garantías', 'Garantía de lo que vendes o del trabajo, con vencimiento: el cliente la ve en su link y la usa en 1 toque.'),
+         ('ficha', '📋 Ficha técnica', 'Tus propios campos para lo que atiendes (e-bike: motor, batería, km · auto: patente, modelo…) en cada orden, reserva o producto.'),
+         ('tallas', '📏 Guía de tallas', 'Tu cliente pone sus medidas y ve su talla: bici (altura y entrepierna), ropa y zapatos.'),
          ('plan_mant', '🔁 Plan de mantención', 'Tus clientes pagan al mes y tienen visitas incluidas y descuento: plata segura cada mes y vuelven siempre.'),
          -- G94: módulos de cobranza (Billetera primero).
          ('acuerdo', '📝 Acuerdo de pago firmado', 'Armas un plan de pago y el cliente lo acepta desde su link con su nombre: queda firmado, con fecha y calendario.'),
@@ -12580,6 +12582,517 @@ do $$ begin
   if to_regprocedure('public.cfx_encargos_llave_app(text)') is not null then revoke all on function public.cfx_encargos_llave_app(text) from public, anon, authenticated; end if;
   if to_regprocedure('public.cfx_encargos_nombre_app(uuid)') is not null then revoke all on function public.cfx_encargos_nombre_app(uuid) from public, anon, authenticated; end if;
 end $$;
+-- ---------------------------------------------------------------------
+-- G209 d 🧩 AYUDANTES DEL "LOCAL" (los usan 🛡️ garantías, 📋 ficha técnica y 📏 guía de tallas).
+--   Quién llama, qué local es, si tiene el módulo, la llave de su página pública y su nombre. Ganchos opcionales de la app (to_regprocedure):
+--     cfx_local_yo_app() → jsonb {negocio uuid, dueno bool, staff bool}   (si no existe: cfx_encargos_yo_app(); si no: cfx_negocio_cuenta)
+--     cfx_local_modulo_app(clave text, negocio uuid) → bool              (si no existe: cfx_modulo_de(clave, negocio))
+--     cfx_local_llave_app(llave text) → uuid                             (si no existe: cfx_encargos_llave_app(); si no: la llave es el uuid)
+--     cfx_local_nombre_app(negocio uuid) → text                          (si no existe: cfx_encargos_nombre_app(); si no: cfx_negocio_nombre_app)
+--   Re-ejecutable.
+-- ---------------------------------------------------------------------
+create or replace function public._cfx_loc_mod(p_clave text, p_negocio uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare r boolean;
+begin
+  if p_negocio is null then return false; end if;
+  if to_regprocedure('public.cfx_local_modulo_app(text,uuid)') is not null then
+    begin execute 'select public.cfx_local_modulo_app($1, $2)' into r using p_clave, p_negocio; exception when others then r := false; end;
+    return coalesce(r, false);
+  end if;
+  return coalesce(public.cfx_modulo_de(p_clave, p_negocio), false);
+end $$;
+
+-- Quién llama: {negocio, dueno, staff} ({} = nadie del equipo).
+create or replace function public._cfx_loc_yo() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r jsonb; n uuid;
+begin
+  if auth.uid() is null then return '{}'; end if;
+  if to_regprocedure('public.cfx_local_yo_app()') is not null then
+    execute 'select public.cfx_local_yo_app()' into r;
+  elsif to_regprocedure('public.cfx_encargos_yo_app()') is not null then
+    execute 'select public.cfx_encargos_yo_app()' into r;
+  else
+    n := public.cfx_negocio_cuenta(auth.uid());
+    if n is not null then r := jsonb_build_object('negocio', n, 'dueno', public.cfx_negocio_dueno(n) = auth.uid(), 'staff', true); end if;
+  end if;
+  if r is null or r ->> 'negocio' is null then return '{}'; end if;
+  return r;
+end $$;
+
+-- Página pública: llave (código/slug que ya va en el link del local) → negocio.
+create or replace function public._cfx_loc_llave(p_llave text) returns uuid
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid;
+begin
+  if coalesce(p_llave, '') = '' or length(p_llave) > 80 then return null; end if;
+  if to_regprocedure('public.cfx_local_llave_app(text)') is not null then
+    begin execute 'select public.cfx_local_llave_app($1)' into n using p_llave; exception when others then n := null; end;
+  elsif to_regprocedure('public.cfx_encargos_llave_app(text)') is not null then
+    begin execute 'select public.cfx_encargos_llave_app($1)' into n using p_llave; exception when others then n := null; end;
+  end if;
+  if n is not null then return n; end if;
+  if p_llave ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then return p_llave::uuid; end if;
+  return null;
+end $$;
+
+create or replace function public._cfx_loc_nombre(p_negocio uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare nom text;
+begin
+  if p_negocio is null then return null; end if;
+  if to_regprocedure('public.cfx_local_nombre_app(uuid)') is not null then
+    begin execute 'select public.cfx_local_nombre_app($1)' into nom using p_negocio; exception when others then nom := null; end;
+  elsif to_regprocedure('public.cfx_encargos_nombre_app(uuid)') is not null then
+    begin execute 'select public.cfx_encargos_nombre_app($1)' into nom using p_negocio; exception when others then nom := null; end;
+  elsif to_regprocedure('public.cfx_negocio_nombre_app(uuid)') is not null then
+    begin execute 'select public.cfx_negocio_nombre_app($1)' into nom using p_negocio; exception when others then nom := null; end;
+  end if;
+  return nom;
+end $$;
+
+create or replace function public._cfx_loc_txt(p text, p_max int) returns text
+language sql immutable set search_path = '' as $$ select left(nullif(trim(regexp_replace(coalesce(p, ''), '[<>]', '', 'g')), ''), p_max) $$;
+
+revoke all on function public._cfx_loc_mod(text, uuid), public._cfx_loc_yo(), public._cfx_loc_llave(text), public._cfx_loc_nombre(uuid), public._cfx_loc_txt(text, int)
+  from public, anon, authenticated;
+do $$ begin
+  if to_regprocedure('public.cfx_local_yo_app()') is not null then revoke all on function public.cfx_local_yo_app() from public, anon, authenticated; end if;
+  if to_regprocedure('public.cfx_local_modulo_app(text,uuid)') is not null then revoke all on function public.cfx_local_modulo_app(text, uuid) from public, anon, authenticated; end if;
+  if to_regprocedure('public.cfx_local_llave_app(text)') is not null then revoke all on function public.cfx_local_llave_app(text) from public, anon, authenticated; end if;
+  if to_regprocedure('public.cfx_local_nombre_app(uuid)') is not null then revoke all on function public.cfx_local_nombre_app(uuid) from public, anon, authenticated; end if;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- G209 d 🛡️ GARANTÍAS (módulo 'garantias', categoría clientes · UI: nucleo/garantias.js = CFX_GARANTIAS).
+--   De cualquier venta o servicio: qué cubre (trabajo · repuestos · todo · producto · servicio · bici), meses, desde → vence sola.
+--   El cliente la ve con su link (token, sin cuenta) y la "usa" en 1 toque (reclamo) → el negocio responde: resuelto / rechazado.
+--   ref_tipo/ref_id = de dónde viene (reserva, orden, venta, usada…; opcional) → cfx_garantia_de(tipo, id) para la pantalla de esa orden.
+--   Ganchos opcionales de la app (to_regprocedure):
+--     cfx_garantias_reclamo_app(id uuid) → bool          (avisar al negocio que usaron una garantía; si no: cfx_avisar al dueño)
+--     cfx_garantias_aviso_app(id uuid, estado text) → bool (avisar al cliente la respuesta; si no: cfx_avisar a su cuenta)
+--   BiciTaller (antes tabla propia public.garantias) copia sus filas aquí con el mismo id y token: los links viejos siguen sirviendo.
+--   Re-ejecutable.
+-- ---------------------------------------------------------------------
+create table if not exists public.cfx_garantias (
+  id           uuid primary key default gen_random_uuid(),
+  negocio      uuid not null,
+  ref_tipo     text not null default '' check (char_length(ref_tipo) <= 20),
+  ref_id       text check (ref_id is null or char_length(ref_id) <= 64),
+  cliente_uid  uuid,
+  nombre       text not null default '' check (char_length(nombre) <= 80),
+  telefono     text not null default '' check (char_length(telefono) <= 30),
+  tel_norm     text not null default '',
+  que          text not null default '' check (char_length(que) <= 120),
+  cubre        text not null default 'trabajo' check (cubre in ('trabajo', 'repuestos', 'todo', 'bici', 'producto', 'servicio')),
+  detalle      text not null default '' check (char_length(detalle) <= 300),
+  meses        int  not null default 3 check (meses between 1 and 36),
+  desde        date not null default current_date,
+  hasta        date not null default current_date,
+  token        text not null unique default replace(gen_random_uuid()::text, '-', ''),
+  reclamo      text not null default '' check (reclamo in ('', 'abierto', 'resuelto', 'rechazado')),
+  reclamo_nota text not null default '' check (char_length(reclamo_nota) <= 300),
+  reclamo_at   timestamptz,
+  respuesta    text not null default '' check (char_length(respuesta) <= 300),
+  resuelto_at  timestamptz,
+  creado_por   uuid,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
+);
+create unique index if not exists cfx_garantias_ref_idx on public.cfx_garantias (negocio, ref_tipo, ref_id) where ref_id is not null;
+create index if not exists cfx_garantias_neg_idx on public.cfx_garantias (negocio, hasta);
+create index if not exists cfx_garantias_uid_idx on public.cfx_garantias (cliente_uid) where cliente_uid is not null;
+alter table public.cfx_garantias enable row level security;
+revoke all on public.cfx_garantias from anon, authenticated;
+
+create or replace function public._cfx_gar_tel(p text) returns text
+language sql immutable set search_path = '' as $$ select right(regexp_replace(coalesce(p, ''), '\D', '', 'g'), 9) $$;
+
+-- privado = panel del negocio (con teléfono); false = lo que ve el cliente en su link.
+create or replace function public.cfx_garantia_json(g public.cfx_garantias, p_privado boolean default true) returns jsonb
+language sql stable set search_path = '' as $$
+  select jsonb_build_object('que', g.que, 'cubre', g.cubre, 'detalle', g.detalle, 'meses', g.meses, 'desde', g.desde, 'hasta', g.hasta,
+    'dias', g.hasta - current_date, 'reclamo', g.reclamo, 'reclamo_nota', g.reclamo_nota, 'reclamo_at', g.reclamo_at, 'respuesta', g.respuesta,
+    'resuelto_at', g.resuelto_at, 'nombre', case when p_privado then g.nombre else split_part(g.nombre, ' ', 1) end)
+  || case when p_privado then jsonb_build_object('id', g.id, 'ref_tipo', g.ref_tipo, 'ref_id', g.ref_id, 'telefono', g.telefono, 'token', g.token,
+       'con_cuenta', g.cliente_uid is not null, 'created_at', g.created_at) else '{}'::jsonb end
+$$;
+
+-- Equipo: lista (reclamos abiertos primero, luego las que vencen antes) + cuántas vigentes / por vencer (30 días) / reclamos.
+create or replace function public.cfx_garantia_lista() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  n := (y ->> 'negocio')::uuid;
+  if not public._cfx_loc_mod('garantias', n) then return jsonb_build_object('activo', false, 'lista', '[]'::jsonb); end if;
+  return jsonb_build_object('activo', true, 'dueno', coalesce((y ->> 'dueno')::boolean, false),
+    'cuenta', (select jsonb_build_object('vigentes', count(*) filter (where hasta >= current_date), 'vencen', count(*) filter (where hasta between current_date and current_date + 30),
+                 'reclamos', count(*) filter (where reclamo = 'abierto')) from public.cfx_garantias where negocio = n),
+    'lista', (select coalesce(jsonb_agg(public.cfx_garantia_json(g) order by (g.reclamo = 'abierto') desc, (g.hasta < current_date), g.hasta), '[]')
+              from (select * from public.cfx_garantias where negocio = n order by (reclamo = 'abierto') desc, created_at desc limit 500) g));
+end $$;
+
+-- Equipo: la garantía de una orden/venta (null si no tiene).
+create or replace function public.cfx_garantia_de(p_tipo text, p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); g public.cfx_garantias;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  select * into g from public.cfx_garantias where negocio = (y ->> 'negocio')::uuid and ref_tipo = coalesce(p_tipo, '') and ref_id = p_ref;
+  if g.id is null then return null; end if;
+  return public.cfx_garantia_json(g);
+end $$;
+
+-- Equipo: dar (p.id vacío) o corregir (p.id) una garantía. p: {id?, ref_tipo?, ref_id?, cliente_uid?, nombre, tel, que, cubre, detalle, meses, desde?}
+-- Con ref_tipo+ref_id que ya tiene garantía → la corrige (una por orden/venta).
+create or replace function public.cfx_garantia_guardar(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid; g public.cfx_garantias; gid uuid; m int; cu text; d date; tel text; rt text; ri text;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  n := (y ->> 'negocio')::uuid; p := coalesce(p, '{}');
+  if not public._cfx_loc_mod('garantias', n) then raise exception '🛡️ Garantías es un módulo 🧩: actívalo en Más → Módulos'; end if;
+  m := coalesce(nullif(regexp_replace(coalesce(p ->> 'meses', ''), '\D', '', 'g'), '')::int, 3);
+  if m < 1 or m > 36 then raise exception 'La garantía va de 1 a 36 meses'; end if;
+  cu := coalesce(nullif(p ->> 'cubre', ''), 'trabajo');
+  if cu not in ('trabajo', 'repuestos', 'todo', 'bici', 'producto', 'servicio') then raise exception 'Elige qué cubre la garantía'; end if;
+  if coalesce(public._cfx_loc_txt(p ->> 'que', 120), '') !~ '..' then raise exception 'Escribe qué cubre (el producto, la bici, el trabajo…)'; end if;
+  rt := coalesce(public._cfx_loc_txt(p ->> 'ref_tipo', 20), ''); ri := public._cfx_loc_txt(p ->> 'ref_id', 64);
+  tel := coalesce(public._cfx_loc_txt(regexp_replace(coalesce(p ->> 'tel', p ->> 'telefono', ''), '[^0-9+ ]', '', 'g'), 30), '');
+  gid := nullif(p ->> 'id', '')::uuid;
+  if gid is null and ri is not null then select id into gid from public.cfx_garantias where negocio = n and ref_tipo = rt and ref_id = ri; end if;
+  d := nullif(p ->> 'desde', '')::date;
+  if gid is null then
+    if (select count(*) from public.cfx_garantias where negocio = n) >= 20000 then raise exception 'Llegaste al máximo de 20.000 garantías'; end if;
+    d := coalesce(d, current_date);
+    insert into public.cfx_garantias (negocio, ref_tipo, ref_id, cliente_uid, nombre, telefono, tel_norm, que, cubre, detalle, meses, desde, hasta, creado_por)
+    values (n, rt, ri, nullif(p ->> 'cliente_uid', '')::uuid, coalesce(public._cfx_loc_txt(p ->> 'nombre', 80), ''), tel, public._cfx_gar_tel(tel),
+      public._cfx_loc_txt(p ->> 'que', 120), cu, coalesce(public._cfx_loc_txt(p ->> 'detalle', 300), ''), m, d, (d + make_interval(months => m))::date, auth.uid())
+    returning * into g;
+  else
+    update public.cfx_garantias x set nombre = coalesce(public._cfx_loc_txt(p ->> 'nombre', 80), x.nombre), telefono = tel, tel_norm = public._cfx_gar_tel(tel),
+      que = public._cfx_loc_txt(p ->> 'que', 120), cubre = cu, detalle = coalesce(public._cfx_loc_txt(p ->> 'detalle', 300), ''), meses = m,
+      desde = coalesce(d, x.desde), hasta = (coalesce(d, x.desde) + make_interval(months => m))::date, updated_at = now()
+    where x.id = gid and x.negocio = n returning * into g;
+    if g.id is null then raise exception 'Garantía no encontrada'; end if;
+  end if;
+  return public.cfx_garantia_json(g);
+end $$;
+
+-- Dueño: borrar (el link del cliente deja de funcionar).
+create or replace function public.cfx_garantia_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo();
+begin
+  if not coalesce((y ->> 'dueno')::boolean, false) then raise exception 'Solo el dueño puede borrar una garantía'; end if;
+  delete from public.cfx_garantias where id = p_id and negocio = (y ->> 'negocio')::uuid;
+end $$;
+
+-- Equipo: responder el reclamo (resuelto = la arreglaste · rechazado = no lo cubre). Avisa al cliente.
+create or replace function public.cfx_garantia_resolver(p_id uuid, p_estado text, p_resp text default '') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); g public.cfx_garantias; ok boolean := false; nom text;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  if not public._cfx_loc_mod('garantias', (y ->> 'negocio')::uuid) then raise exception '🛡️ Garantías es un módulo 🧩: actívalo en Más → Módulos'; end if;
+  if p_estado not in ('resuelto', 'rechazado') then raise exception 'Estado no válido'; end if;
+  select * into g from public.cfx_garantias where id = p_id and negocio = (y ->> 'negocio')::uuid for update;
+  if g.id is null then raise exception 'Garantía no encontrada'; end if;
+  if g.reclamo <> 'abierto' then raise exception 'Esta garantía no tiene un reclamo abierto'; end if;
+  update public.cfx_garantias set reclamo = p_estado, respuesta = coalesce(public._cfx_loc_txt(p_resp, 300), ''), resuelto_at = now(), updated_at = now()
+  where id = g.id returning * into g;
+  if to_regprocedure('public.cfx_garantias_aviso_app(uuid,text)') is not null then
+    begin execute 'select public.cfx_garantias_aviso_app($1, $2)' into ok using g.id, p_estado; exception when others then ok := false; end;
+  end if;
+  if not coalesce(ok, false) and g.cliente_uid is not null and to_regprocedure('public.cfx_avisar(uuid,text,text)') is not null then
+    nom := public._cfx_loc_nombre(g.negocio);
+    begin
+      perform public.cfx_avisar(g.cliente_uid, case when p_estado = 'resuelto' then '🛡️ Garantía: listo' else '🛡️ Garantía: respuesta' end,
+        coalesce(nom || ' · ', '') || coalesce(nullif(g.respuesta, ''), case when p_estado = 'resuelto' then 'Tu reclamo quedó resuelto' else 'Tu reclamo no lo cubre la garantía' end));
+    exception when others then null; end;
+  end if;
+  return public.cfx_garantia_json(g);
+end $$;
+
+-- Pública: la garantía del link del cliente (sin teléfono).
+create or replace function public.cfx_garantia_ver(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare g public.cfx_garantias;
+begin
+  if coalesce(p_token, '') !~ '^[0-9a-f]{20,40}$' then return null; end if;
+  select * into g from public.cfx_garantias where token = p_token;
+  if g.id is null or not public._cfx_loc_mod('garantias', g.negocio) then return null; end if;
+  return public.cfx_garantia_json(g, false) || jsonb_build_object('negocio', public._cfx_loc_nombre(g.negocio));
+end $$;
+
+-- Pública: el cliente "usa" su garantía (vigente y sin otro reclamo abierto) → aviso al negocio.
+create or replace function public.cfx_garantia_reclamar(p_token text, p_nota text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare g public.cfx_garantias; nt text := coalesce(public._cfx_loc_txt(p_nota, 300), ''); ok boolean := false;
+begin
+  if coalesce(p_token, '') !~ '^[0-9a-f]{20,40}$' then return jsonb_build_object('ok', false, 'error', 'Garantía no encontrada'); end if;
+  select * into g from public.cfx_garantias where token = p_token for update;
+  if g.id is null then return jsonb_build_object('ok', false, 'error', 'Garantía no encontrada'); end if;
+  if not public._cfx_loc_mod('garantias', g.negocio) then return jsonb_build_object('ok', false, 'error', 'El negocio ya no tiene las garantías activas'); end if;
+  if g.hasta < current_date then return jsonb_build_object('ok', false, 'error', 'Esta garantía ya venció'); end if;
+  if g.reclamo = 'abierto' then return jsonb_build_object('ok', false, 'error', 'Ya enviaste un reclamo: el negocio te va a contactar'); end if;
+  if char_length(nt) < 3 then return jsonb_build_object('ok', false, 'error', 'Cuéntanos qué pasó'); end if;
+  update public.cfx_garantias set reclamo = 'abierto', reclamo_nota = nt, reclamo_at = now(), respuesta = '', resuelto_at = null, updated_at = now() where id = g.id;
+  if to_regprocedure('public.cfx_garantias_reclamo_app(uuid)') is not null then
+    begin execute 'select public.cfx_garantias_reclamo_app($1)' into ok using g.id; exception when others then ok := false; end;
+  end if;
+  if not coalesce(ok, false) and to_regprocedure('public.cfx_avisar(uuid,text,text)') is not null and public.cfx_negocio_dueno(g.negocio) is not null then
+    begin perform public.cfx_avisar(public.cfx_negocio_dueno(g.negocio), '🛡️ Usaron una garantía', coalesce(nullif(g.nombre, ''), 'Un cliente') || ' · ' || g.que || ' · ' || nt);
+    exception when others then null; end;
+  end if;
+  return jsonb_build_object('ok', true);
+end $$;
+
+revoke all on function public._cfx_gar_tel(text), public.cfx_garantia_json(public.cfx_garantias, boolean) from public, anon, authenticated;
+revoke all on function public.cfx_garantia_lista(), public.cfx_garantia_de(text, text), public.cfx_garantia_guardar(jsonb), public.cfx_garantia_borrar(uuid),
+  public.cfx_garantia_resolver(uuid, text, text), public.cfx_garantia_ver(text), public.cfx_garantia_reclamar(text, text) from public, anon;
+grant execute on function public.cfx_garantia_lista(), public.cfx_garantia_de(text, text), public.cfx_garantia_guardar(jsonb), public.cfx_garantia_borrar(uuid),
+  public.cfx_garantia_resolver(uuid, text, text) to authenticated;
+grant execute on function public.cfx_garantia_ver(text), public.cfx_garantia_reclamar(text, text) to anon, authenticated;
+do $$ begin
+  if to_regprocedure('public.cfx_garantias_reclamo_app(uuid)') is not null then revoke all on function public.cfx_garantias_reclamo_app(uuid) from public, anon, authenticated; end if;
+  if to_regprocedure('public.cfx_garantias_aviso_app(uuid,text)') is not null then revoke all on function public.cfx_garantias_aviso_app(uuid, text) from public, anon, authenticated; end if;
+end $$;
+-- ---------------------------------------------------------------------
+-- G209 d 📋 FICHA TÉCNICA PROPIA (módulo 'ficha', categoría operacion · UI: nucleo/ficha.js = CFX_FICHA).
+--   El negocio elige los campos de lo que atiende (plantillas en ficha.js: e-bike = motor, batería, ciclos, km · auto = patente, modelo, año, km · ropa · celular · mascota…)
+--   y los llena en la orden / reserva / producto (ref_tipo + ref_id). Una ficha por cosa. Productos: el cliente la ve en la página pública (cfx_ficha_publica).
+--   Usa los ayudantes del local (garantias.sql: _cfx_loc_*). Re-ejecutable.
+-- ---------------------------------------------------------------------
+create table if not exists public.cfx_fichas_cfg (
+  negocio     uuid primary key,
+  plantilla   text not null default '' check (char_length(plantilla) <= 30),
+  campos      jsonb not null default '[]',
+  updated_at  timestamptz not null default now()
+);
+create table if not exists public.cfx_fichas (
+  id          uuid primary key default gen_random_uuid(),
+  negocio     uuid not null,
+  ref_tipo    text not null default '' check (char_length(ref_tipo) <= 20),
+  ref_id      text not null check (char_length(ref_id) between 1 and 64),
+  titulo      text not null default '' check (char_length(titulo) <= 120),
+  datos       jsonb not null default '{}',
+  creado_por  uuid,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create unique index if not exists cfx_fichas_ref_idx on public.cfx_fichas (negocio, ref_tipo, ref_id);
+create index if not exists cfx_fichas_neg_idx on public.cfx_fichas (negocio, updated_at desc);
+alter table public.cfx_fichas_cfg enable row level security;
+alter table public.cfx_fichas enable row level security;
+revoke all on public.cfx_fichas_cfg, public.cfx_fichas from anon, authenticated;
+
+-- Campos válidos: máx. 20 · {k: a-z0-9_ (máx. 24), t: nombre (máx. 40), tipo: texto|numero|opcion|fecha|si, u?: unidad (máx. 8), op?: [máx. 12 opciones de 30]}.
+create or replace function public._cfx_ficha_campos(p jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_agg(c order by o), '[]') from (
+    select distinct on (lower(x ->> 'k')) o, jsonb_strip_nulls(jsonb_build_object('k', lower(x ->> 'k'), 't', left(trim(regexp_replace(x ->> 't', '[<>]', '', 'g')), 40),
+      'tipo', case when x ->> 'tipo' in ('texto', 'numero', 'opcion', 'fecha', 'si') then x ->> 'tipo' else 'texto' end,
+      'u', nullif(left(trim(regexp_replace(coalesce(x ->> 'u', ''), '[<>]', '', 'g')), 8), ''),
+      'op', case when x ->> 'tipo' = 'opcion' and jsonb_typeof(x -> 'op') = 'array' then
+        (select jsonb_agg(left(trim(regexp_replace(v, '[<>]', '', 'g')), 30)) from (select jsonb_array_elements_text(x -> 'op') v limit 12) q where trim(v) <> '') end)) c
+    from jsonb_array_elements(case when jsonb_typeof(p) = 'array' then p else '[]' end) with ordinality a(x, o)
+    where coalesce(x ->> 'k', '') ~ '^[a-zA-Z0-9_]{1,24}$' and coalesce(trim(x ->> 't'), '') <> ''
+    order by lower(x ->> 'k'), o
+  ) z where o <= 40
+  -- (máx. 20 se revisa en cfx_ficha_cfg_guardar)
+$$;
+
+-- Datos válidos: solo las claves de los campos, texto de máx. 120.
+create or replace function public._cfx_ficha_datos(p_campos jsonb, p jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_object_agg(c ->> 'k', left(trim(regexp_replace(p ->> (c ->> 'k'), '[<>]', '', 'g')), 120)), '{}')
+  from jsonb_array_elements(p_campos) c
+  where jsonb_typeof(p) = 'object' and coalesce(trim(p ->> (c ->> 'k')), '') <> ''
+$$;
+
+-- Equipo: la configuración (plantilla y campos) del local.
+create or replace function public.cfx_ficha_cfg() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid; c public.cfx_fichas_cfg;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  n := (y ->> 'negocio')::uuid;
+  select * into c from public.cfx_fichas_cfg where negocio = n;
+  return jsonb_build_object('activo', public._cfx_loc_mod('ficha', n), 'dueno', coalesce((y ->> 'dueno')::boolean, false),
+    'plantilla', coalesce(c.plantilla, ''), 'campos', coalesce(c.campos, '[]'::jsonb),
+    'total', (select count(*) from public.cfx_fichas where negocio = n));
+end $$;
+
+-- Dueño: guardar plantilla + campos. Los datos ya escritos NO se borran (si quitas un campo, vuelve a verse al ponerlo de nuevo).
+create or replace function public.cfx_ficha_cfg_guardar(p_plantilla text, p_campos jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid; cs jsonb := public._cfx_ficha_campos(p_campos);
+begin
+  if not coalesce((y ->> 'dueno')::boolean, false) then raise exception 'Solo el dueño elige los campos de la ficha'; end if;
+  n := (y ->> 'negocio')::uuid;
+  if not public._cfx_loc_mod('ficha', n) then raise exception '📋 Ficha técnica es un módulo 🧩: actívalo en Más → Módulos'; end if;
+  if jsonb_array_length(cs) = 0 then raise exception 'Elige al menos 1 campo'; end if;
+  if jsonb_array_length(cs) > 20 then raise exception 'Máximo 20 campos'; end if;
+  insert into public.cfx_fichas_cfg (negocio, plantilla, campos) values (n, coalesce(public._cfx_loc_txt(p_plantilla, 30), ''), cs)
+  on conflict (negocio) do update set plantilla = excluded.plantilla, campos = excluded.campos, updated_at = now();
+  return public.cfx_ficha_cfg();
+end $$;
+
+-- Equipo: la ficha de una orden/reserva/producto (campos del local + lo escrito; ficha null si aún no tiene).
+create or replace function public.cfx_ficha_ver(p_tipo text, p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid; f public.cfx_fichas;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  n := (y ->> 'negocio')::uuid;
+  if not public._cfx_loc_mod('ficha', n) then return jsonb_build_object('activo', false); end if;
+  select * into f from public.cfx_fichas where negocio = n and ref_tipo = coalesce(p_tipo, '') and ref_id = p_ref;
+  return jsonb_build_object('activo', true, 'campos', coalesce((select campos from public.cfx_fichas_cfg where negocio = n), '[]'::jsonb),
+    'ficha', case when f.id is null then null else jsonb_build_object('id', f.id, 'titulo', f.titulo, 'datos', f.datos, 'updated_at', f.updated_at) end);
+end $$;
+
+-- Equipo: guardar la ficha (crea o reemplaza lo de los campos actuales; lo de campos quitados se conserva).
+create or replace function public.cfx_ficha_guardar(p_tipo text, p_ref text, p_titulo text, p_datos jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid; cs jsonb; d jsonb; f public.cfx_fichas; ref text := public._cfx_loc_txt(p_ref, 64);
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  n := (y ->> 'negocio')::uuid;
+  if not public._cfx_loc_mod('ficha', n) then raise exception '📋 Ficha técnica es un módulo 🧩: actívalo en Más → Módulos'; end if;
+  if ref is null then raise exception 'Falta a qué va la ficha'; end if;
+  cs := coalesce((select campos from public.cfx_fichas_cfg where negocio = n), '[]'::jsonb);
+  if jsonb_array_length(cs) = 0 then raise exception 'Primero elige los campos de tu ficha (Más → Ficha técnica)'; end if;
+  d := public._cfx_ficha_datos(cs, p_datos);
+  select * into f from public.cfx_fichas where negocio = n and ref_tipo = coalesce(public._cfx_loc_txt(p_tipo, 20), '') and ref_id = ref;
+  if f.id is null then
+    if (select count(*) from public.cfx_fichas where negocio = n) >= 50000 then raise exception 'Llegaste al máximo de 50.000 fichas'; end if;
+    insert into public.cfx_fichas (negocio, ref_tipo, ref_id, titulo, datos, creado_por)
+    values (n, coalesce(public._cfx_loc_txt(p_tipo, 20), ''), ref, coalesce(public._cfx_loc_txt(p_titulo, 120), ''), d, auth.uid()) returning * into f;
+  else
+    -- Se reemplazan solo las claves de los campos actuales (lo de campos quitados queda guardado).
+    update public.cfx_fichas set titulo = coalesce(public._cfx_loc_txt(p_titulo, 120), titulo),
+      datos = (select coalesce(jsonb_object_agg(k, v), '{}') from jsonb_each(datos) e(k, v) where not exists (select 1 from jsonb_array_elements(cs) c where c ->> 'k' = e.k)) || d,
+      updated_at = now()
+    where id = f.id returning * into f;
+  end if;
+  return jsonb_build_object('id', f.id, 'titulo', f.titulo, 'datos', f.datos, 'updated_at', f.updated_at);
+end $$;
+
+-- Equipo: las últimas fichas del local (para buscar por patente, modelo, etc.).
+create or replace function public.cfx_ficha_lista() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  n := (y ->> 'negocio')::uuid;
+  if not public._cfx_loc_mod('ficha', n) then return '[]'::jsonb; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', f.id, 'ref_tipo', f.ref_tipo, 'ref_id', f.ref_id, 'titulo', f.titulo, 'datos', f.datos, 'updated_at', f.updated_at)
+    order by f.updated_at desc), '[]') from (select * from public.cfx_fichas where negocio = n order by updated_at desc limit 300) f);
+end $$;
+
+-- Dueño: borrar una ficha.
+create or replace function public.cfx_ficha_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo();
+begin
+  if not coalesce((y ->> 'dueno')::boolean, false) then raise exception 'Solo el dueño puede borrar una ficha'; end if;
+  delete from public.cfx_fichas where id = p_id and negocio = (y ->> 'negocio')::uuid;
+end $$;
+
+-- Pública: ficha de un PRODUCTO en la página del local (solo ref_tipo 'producto'; sin el módulo = null).
+create or replace function public.cfx_ficha_publica(p_llave text, p_ref text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid := public._cfx_loc_llave(p_llave); f public.cfx_fichas; cs jsonb;
+begin
+  if n is null or not public._cfx_loc_mod('ficha', n) then return null; end if;
+  select * into f from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and ref_id = left(coalesce(p_ref, ''), 64);
+  if f.id is null then return null; end if;
+  cs := coalesce((select campos from public.cfx_fichas_cfg where negocio = n), '[]'::jsonb);
+  return jsonb_build_object('campos', cs, 'datos', public._cfx_ficha_datos(cs, f.datos));
+end $$;
+
+revoke all on function public._cfx_ficha_campos(jsonb), public._cfx_ficha_datos(jsonb, jsonb) from public, anon, authenticated;
+revoke all on function public.cfx_ficha_cfg(), public.cfx_ficha_cfg_guardar(text, jsonb), public.cfx_ficha_ver(text, text), public.cfx_ficha_guardar(text, text, text, jsonb),
+  public.cfx_ficha_lista(), public.cfx_ficha_borrar(uuid), public.cfx_ficha_publica(text, text) from public, anon;
+grant execute on function public.cfx_ficha_cfg(), public.cfx_ficha_cfg_guardar(text, jsonb), public.cfx_ficha_ver(text, text), public.cfx_ficha_guardar(text, text, text, jsonb),
+  public.cfx_ficha_lista(), public.cfx_ficha_borrar(uuid) to authenticated;
+grant execute on function public.cfx_ficha_publica(text, text) to anon, authenticated;
+-- ---------------------------------------------------------------------
+-- G209 d 📏 GUÍA DE TALLAS (módulo 'tallas', categoría ventas · UI: nucleo/tallas.js = CFX_TALLAS).
+--   Plantillas en tallas.js: 🚲 bici (altura + entrepierna → talla del cuadro, según tipo: montaña / ruta / urbana), 👕 ropa (pecho), 👟 zapatos (largo del pie).
+--   El negocio elige cuáles muestra, puede corregir los rangos de cada tabla y dejar una nota. El cliente pone sus medidas en la página pública y ve su talla.
+--   Usa los ayudantes del local (garantias.sql: _cfx_loc_*). Re-ejecutable.
+-- ---------------------------------------------------------------------
+create table if not exists public.cfx_tallas_cfg (
+  negocio     uuid primary key,
+  guias       text[] not null default array['bici', 'ropa', 'zapatos'],
+  tablas      jsonb not null default '{}',
+  nota        text not null default '' check (char_length(nota) <= 300),
+  updated_at  timestamptz not null default now()
+);
+alter table public.cfx_tallas_cfg enable row level security;
+revoke all on public.cfx_tallas_cfg from anon, authenticated;
+
+-- Tablas propias válidas: {guia: [[talla (máx. 12), desde, hasta], …máx. 15]} con guia ∈ bici_mtb|bici_ruta|bici_urbana|ropa|zapatos y números 0..300.
+create or replace function public._cfx_tallas_tablas(p jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select coalesce(jsonb_object_agg(g, filas), '{}') from (
+    select g, jsonb_agg(jsonb_build_array(left(trim(regexp_replace(f ->> 0, '[<>]', '', 'g')), 12), (f ->> 1)::numeric, (f ->> 2)::numeric) order by (f ->> 1)::numeric) filas
+    from jsonb_each(case when jsonb_typeof(p) = 'object' then p else '{}' end) t(g, v),
+         lateral (select f from jsonb_array_elements(case when jsonb_typeof(v) = 'array' then v else '[]' end) with ordinality a(f, o) where o <= 15) x
+    where g in ('bici_mtb', 'bici_ruta', 'bici_urbana', 'ropa', 'zapatos') and jsonb_typeof(f) = 'array'
+      and coalesce(trim(f ->> 0), '') <> '' and coalesce(f ->> 1, '') ~ '^\d{1,3}(\.\d+)?$' and coalesce(f ->> 2, '') ~ '^\d{1,3}(\.\d+)?$'
+      and (f ->> 1)::numeric <= 300 and (f ->> 2)::numeric <= 300 and (f ->> 1)::numeric <= (f ->> 2)::numeric
+    group by g
+  ) z
+$$;
+
+-- Equipo: configuración del local.
+create or replace function public.cfx_tallas_cfg() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid; c public.cfx_tallas_cfg;
+begin
+  if not coalesce((y ->> 'staff')::boolean, false) then raise exception 'Sin permiso'; end if;
+  n := (y ->> 'negocio')::uuid;
+  select * into c from public.cfx_tallas_cfg where negocio = n;
+  return jsonb_build_object('activo', public._cfx_loc_mod('tallas', n), 'dueno', coalesce((y ->> 'dueno')::boolean, false),
+    'guias', to_jsonb(coalesce(c.guias, array['bici', 'ropa', 'zapatos'])), 'tablas', coalesce(c.tablas, '{}'::jsonb), 'nota', coalesce(c.nota, ''));
+end $$;
+
+-- Dueño: qué guías muestra, tablas propias (vacío = la de fábrica) y nota.
+create or replace function public.cfx_tallas_guardar(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare y jsonb := public._cfx_loc_yo(); n uuid; gs text[];
+begin
+  if not coalesce((y ->> 'dueno')::boolean, false) then raise exception 'Solo el dueño cambia la guía de tallas'; end if;
+  n := (y ->> 'negocio')::uuid; p := coalesce(p, '{}');
+  if not public._cfx_loc_mod('tallas', n) then raise exception '📏 Guía de tallas es un módulo 🧩: actívalo en Más → Módulos'; end if;
+  select coalesce(array_agg(distinct g), '{}') into gs from jsonb_array_elements_text(case when jsonb_typeof(p -> 'guias') = 'array' then p -> 'guias' else '[]' end) g
+  where g in ('bici', 'ropa', 'zapatos');
+  if cardinality(gs) = 0 then raise exception 'Elige al menos una guía'; end if;
+  insert into public.cfx_tallas_cfg (negocio, guias, tablas, nota) values (n, gs, public._cfx_tallas_tablas(p -> 'tablas'), coalesce(public._cfx_loc_txt(p ->> 'nota', 300), ''))
+  on conflict (negocio) do update set guias = excluded.guias, tablas = excluded.tablas, nota = excluded.nota, updated_at = now();
+  return public.cfx_tallas_cfg();
+end $$;
+
+-- Pública: la guía del local (null si no tiene el módulo). Sin configurar = las 3 de fábrica.
+create or replace function public.cfx_tallas_ver(p_llave text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid := public._cfx_loc_llave(p_llave); c public.cfx_tallas_cfg;
+begin
+  if n is null or not public._cfx_loc_mod('tallas', n) then return null; end if;
+  select * into c from public.cfx_tallas_cfg where negocio = n;
+  return jsonb_build_object('guias', to_jsonb(coalesce(c.guias, array['bici', 'ropa', 'zapatos'])), 'tablas', coalesce(c.tablas, '{}'::jsonb), 'nota', coalesce(c.nota, ''),
+    'negocio', public._cfx_loc_nombre(n));
+end $$;
+
+revoke all on function public._cfx_tallas_tablas(jsonb) from public, anon, authenticated;
+revoke all on function public.cfx_tallas_cfg(), public.cfx_tallas_guardar(jsonb), public.cfx_tallas_ver(text) from public, anon;
+grant execute on function public.cfx_tallas_cfg(), public.cfx_tallas_guardar(jsonb) to authenticated;
+grant execute on function public.cfx_tallas_ver(text) to anon, authenticated;
 -- <<< CFX núcleo
 
 -- G95 🎁 Prueba Pro por botón (núcleo cfx_pro_probar): en Billetera la prueba es prueba_hasta (estado 'prueba'), no un pago.
