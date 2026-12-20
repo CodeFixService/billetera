@@ -1930,9 +1930,9 @@
       publico(z, o) { return cargarEn().then(() => window.CFX_ENCARGOS.publico(z, o)).catch(() => {}); },
       cargador: true };
   }
-  // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas (núcleo): cada archivo se carga recién al usarlo.
+  // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas · G209 e 📅 Arriendos (núcleo): cada archivo se carga recién al usarlo.
   // Uso: CFX_GARANTIAS.panel/boton/publico · CFX_FICHA.panel/boton/publica · CFX_TALLAS.panel/publico (ver la cabecera de cada .js).
-  [['CFX_GARANTIAS', 'garantias.js', ['panel', 'boton', 'publico']], ['CFX_FICHA', 'ficha.js', ['panel', 'boton', 'publica', 'conFicha']], ['CFX_TALLAS', 'tallas.js', ['panel', 'publico']]].forEach(([g, archivo, fns]) => {
+  [['CFX_GARANTIAS', 'garantias.js', ['panel', 'boton', 'publico']], ['CFX_FICHA', 'ficha.js', ['panel', 'boton', 'publica', 'conFicha']], ['CFX_TALLAS', 'tallas.js', ['panel', 'publico']], ['CFX_ARRIENDOS', 'arriendos.js', ['panel', 'publico']]].forEach(([g, archivo, fns]) => {
     if (window[g]) return;
     let carga = null;
     const cargar = () => (carga = carga || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + archivo;
@@ -3121,7 +3121,7 @@
     ventas: 'caja encargos tallas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
     clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
     atraer: 'enlace milink compartir ofertas promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
-    operacion: 'espera avisame antifalta calendario acceso domicilio reservas ficha',
+    operacion: 'espera avisame antifalta calendario acceso domicilio reservas arriendos ficha',
     analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias',
     inteligencia: 'ia asistente',
     plan: 'plan premium modulos invitar verificar'
