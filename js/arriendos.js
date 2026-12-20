@@ -327,7 +327,7 @@
             h('div', { class: 'cfx-ar-sut' }, oc.length ? oc.map((a) => (a.atrasado ? '⏰ ' : '') + a.nombre + ' · ' + fecha(a.desde, i.unidad === 'hora') + ' → ' + fecha(finEf(a, hoy), i.unidad === 'hora')).join(' · ') : '✅ Libre')),
             h('button', { type: 'button', class: 'cfx-ar-bt', 'aria-label': 'Arrendar ' + i.nombre, onclick: () => formArriendo(form, o, d, null, { item_id: i.id, desde: diaSel }, (r) => (r ? recargar() : form.replaceChildren())) }, '➕'));
         });
-        cal.replaceChildren(h('h3', null, '📅 ' + fecha(diaSel)), dias, activos.length ? filas : h('p', { class: 'cfx-ar-sut' }, 'Agrega lo que arriendas en 🏷️ Ítems.'));
+        cal.replaceChildren(h('h3', null, '📅 ' + fecha(diaSel)), dias, ...(activos.length ? filas : [h('p', { class: 'cfx-ar-sut' }, 'Agrega lo que arriendas en 🏷️ Ítems.')]));
       };
       pintarCal();
       const ls = d.lista || [];
