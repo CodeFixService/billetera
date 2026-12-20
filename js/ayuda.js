@@ -3118,9 +3118,9 @@
   const CAT_DE = {};
   Object.entries({
     negocio: 'perfil negocio negocios tienda misredes horario tiempos servicios equipo dominio estacionamientos sucursales despacho otro_negocio n-ojo',
-    ventas: 'caja encargos ofertas tallas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
+    ventas: 'caja encargos tallas ofertas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
     clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
-    atraer: 'enlace milink compartir ofertas promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
+    atraer: 'enlace milink compartir promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
     operacion: 'espera avisame antifalta calendario acceso domicilio reservas arriendos ficha',
     analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias',
     inteligencia: 'ia asistente',
