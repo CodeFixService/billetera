@@ -321,6 +321,11 @@
     fuente: (f) => { if (f) extras.fuentes.push(f); },
     atajo: (a) => { if (typeof a === 'function') extras.atajos.push(a); else [].concat(a || []).forEach((x) => extras.atajos.push(x)); },
     norm,
+    // G209 🔎 Fuentes únicas de las barras montadas + las sumadas con fuente(), sin la del asistente (k 'ia'). Las usa CFX_IA.buscar.
+    fuentes: () => { const out = [];
+      BARRAS.forEach((b) => { const F = typeof b.cfg.fuentes === 'function' ? b.cfg.fuentes() : b.cfg.fuentes; [].concat(F || []).forEach((f) => out.push(f)); });
+      extras.fuentes.forEach((f) => out.push(f));
+      return out.filter((f, i) => f && typeof f.buscar === 'function' && f.k !== 'ia' && out.indexOf(f) === i && !out.slice(0, i).some((g) => g && f.k && g.k === f.k)); },
     _indice: (cfg) => indice(cfg || {})  // para pruebas
   };
   // Montaje declarativo: <div data-cfx-buscar></div> (+ window.CFX_BUSCAR_CFG opcional).

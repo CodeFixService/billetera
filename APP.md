@@ -51,6 +51,9 @@
 Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulos_fichas(lista, premium) + cfx_modulos_app lee el registro). Módulo nuevo → agregarlo a esa lista (llega APAGADO al precio general). Acceso SOLO con cfx_modulo_de. Precios/ofertas/cupones/regalos: CM → Control → 🧩 Módulos. ⭐ Premium de fábrica: aviso_vence, cierre_caja (9 fichas).
 - G196 #13: Más → 🧮 Calculadora (núcleo CFX_CALC con 🧰 Más cálculos: promedio, %, descuento, margen, precio con ganancia, IVA, subió/bajó, cuotas, regla de 3) + 🏷️ Mis productos: app.js registra CFX_CALC.productos con S.productos (tocar = sumar su precio). Prueba: SaaS/pruebas/g196f.js.
 
+## 🧠 G209 (1.21.186 · bd 104, núcleo 4.10)
+- 🧠 Asistente IA (núcleo ia.js, módulo 'ia' APAGADO): busca en tus datos, responde preguntas (¿cuánto vendí?, ¿quién me debe?), ☀️ Tu día con consejos del Análisis nocturno y conversa con contexto. Pruebas: SaaS/pruebas/g209a…e.js.
+
 ## 🧠 G208 (1.21.185 · bd 103, núcleo 4.09)
 - Módulo 🧠 Asistente IA (núcleo js/ia.js; ficha 'ia' APAGADA). Con el módulo prendido sale solo en el Más (Inteligencia) y en el buscador; 📸 lee el cuaderno de fiados. Prueba: SaaS/pruebas/g208.js.
 

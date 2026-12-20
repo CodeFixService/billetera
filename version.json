@@ -1,6 +1,6 @@
 {
-  "version": "1.21.185",
-  "bd": 103,
+  "version": "1.21.186",
+  "bd": 104,
   "funcion": "1.4.2",
-  "notas": "🧠 Asistente IA (módulo nuevo, se activa en tu plan): escribe, dicta o saca una foto y te lleva a la opción con los datos listos. Corre en tu teléfono."
+  "notas": "🧠 Asistente IA: busca en tus datos, responde preguntas (¿cuánto vendí?, ¿quién me debe?), ☀️ Tu día con consejos cada mañana y ahora conversa (\"y a Pedro también\", \"¿qué puedes hacer?\"). Toca Actualizar base."
 }
