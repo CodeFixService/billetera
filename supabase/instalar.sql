@@ -5900,7 +5900,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_keys', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -7250,7 +7250,10 @@ begin
     'lanzamientos', jsonb_build_object('espera', (select count(*) from public.cfx_modulos_registro where estado = 'espera'),  -- G210 🚀
       'programados', (select count(*) from public.cfx_modulos_registro where estado = 'espera' and lanzar_el is not null),
       'lanzados', (select count(*) from public.cfx_modulos_registro where lanzado_at is not null),
-      'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null),
+      'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null,
+      'aviso', to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null,  -- pop-up (parte 3)
+      'respaldo', (select jsonb_build_object('id', b.id, 'creado', b.creado, 'cambios', b.cambios, 'quien', b.quien)
+                   from public.cfx_modulos_plan_respaldo b where b.deshecho is null order by b.id desc limit 1)),
     'bajas', coalesce((select jsonb_agg(jsonb_build_object('item', b.item, 'motivo', b.motivo, 'se_quedo', b.se_quedo, 'creado', b.creado) order by b.creado desc)
                from (select * from public.cfx_modulos_bajas order by creado desc limit 30) b), '[]'));
 end $$;
@@ -7547,6 +7550,162 @@ begin
 end $$;
 revoke all on function public.cfx_modulos_plan_propuesta() from public, anon;
 grant execute on function public.cfx_modulos_plan_propuesta() to authenticated;
+
+-- G210 🚀 LANZAMIENTOS (parte 2): lo que hacen los botones de CM → Control → 🧩 Módulos → 🚀 Lanzamientos. Solo admin (privado.solo_admin(); el socio solo mira).
+-- 🧹 cfx_modulos_plan_aplicar(elecciones): aplica la propuesta (o lo que Josué eligió por ficha: {"clave": "free"|"premio"|"espera"|"igual"})
+--    free → 🎁 gratis para todos + prendido + activo · premio → ⭐ Premium + prendido + activo (sin gratis) · espera → 🚀 estado espera + orden
+--    (prendido queda como estaba: 🛡️ quien tiene derecho o ya lo usó lo sigue viendo). Guarda cómo estaba cada ficha → ↩️ cfx_modulos_plan_deshacer().
+-- 🚀 cfx_modulo_lanzar(k) · 📅 cfx_modulo_programar(k, cuándo | null) · ↩️ cfx_modulo_a_espera(k) · ↑↓ cfx_modulos_orden(claves[]).
+-- Al lanzar se llama al gancho opcional cfx_lanzamiento_aviso(text) (pop-up de la parte 3). El cron llama cfx_modulos_lanzar_programados().
+create table if not exists public.cfx_modulos_plan_respaldo (
+  id       bigserial primary key,
+  fichas   jsonb not null,            -- [{clave, estado, prendido, gratis_todos, gratis_hasta, premium, orden_lanzamiento, clasificacion, lanzar_el, lanzado_at}]
+  cambios  int not null default 0,
+  quien    text not null default '',
+  creado   timestamptz not null default now(),
+  deshecho timestamptz
+);
+alter table public.cfx_modulos_plan_respaldo enable row level security;
+revoke all on public.cfx_modulos_plan_respaldo from anon, authenticated;
+
+create or replace function public.cfx_modulos_plan_aplicar(p_elecciones jsonb default '{}') returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare P jsonb; m jsonb; k text; que text; resp jsonb := '[]'; n int := 0; ol int;
+begin
+  perform privado.solo_admin();
+  if p_elecciones is not null and jsonb_typeof(p_elecciones) <> 'object' then raise exception 'Datos no válidos'; end if;
+  P := public.cfx_modulos_plan_propuesta();
+  if not coalesce((P ->> 'gancho')::boolean, false) then raise exception 'Esta app aún no trae su clasificación de fábrica: actualiza la base (⬆️) y vuelve a intentar'; end if;
+  for m in select * from jsonb_array_elements(P -> 'modulos') loop
+    k := m ->> 'clave';
+    que := coalesce(nullif(p_elecciones ->> k, ''), m ->> 'propuesta', 'igual');
+    if que not in ('free', 'premio', 'espera', 'igual') then raise exception 'Elección no válida para %', k; end if;
+    continue when que = 'igual';
+    resp := resp || (select jsonb_build_object('clave', r.clave, 'estado', r.estado, 'prendido', r.prendido, 'gratis_todos', r.gratis_todos, 'gratis_hasta', r.gratis_hasta,
+        'premium', r.premium, 'orden_lanzamiento', r.orden_lanzamiento, 'clasificacion', r.clasificacion, 'lanzar_el', r.lanzar_el, 'lanzado_at', r.lanzado_at)
+      from public.cfx_modulos_registro r where r.clave = k);
+    ol := coalesce((m ->> 'orden_lanzamiento')::int, (select coalesce(max(orden_lanzamiento), 0) + 1 from public.cfx_modulos_registro where estado = 'espera'));
+    update public.cfx_modulos_registro set
+      estado = case when que = 'espera' then 'espera' else 'activo' end,
+      prendido = case when que = 'espera' then prendido else true end,
+      gratis_todos = case que when 'free' then true when 'premio' then false else gratis_todos end,
+      gratis_hasta = case when que = 'free' then null else gratis_hasta end,
+      premium = case when que = 'premio' then true else premium end,
+      orden_lanzamiento = case when que = 'espera' then ol else orden_lanzamiento end,
+      lanzar_el = case when que = 'espera' then lanzar_el end,
+      clasificacion = que, editado = now()
+    where clave = k;
+    if que <> 'espera' then  -- compatibilidad con el interruptor viejo
+      insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(k, true))
+      on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
+    end if;
+    n := n + 1;
+  end loop;
+  if n = 0 then return public.cfx_modulos_cm() || jsonb_build_object('aplicados', 0); end if;
+  insert into public.cfx_modulos_plan_respaldo (fichas, cambios, quien) values (resp, n, coalesce((select email from auth.users where id = auth.uid()), 'sistema'));
+  perform public.cfx_anotar('módulo', '🧹 dejar solo free y premios: ' || n || ' ficha(s) (se puede deshacer)');
+  return public.cfx_modulos_cm() || jsonb_build_object('aplicados', n);
+end $$;
+
+-- ↩️ Vuelve TODAS las fichas del último 🧹 a como estaban (los derechos de los negocios nunca se tocaron).
+create or replace function public.cfx_modulos_plan_deshacer() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare b public.cfx_modulos_plan_respaldo; f jsonb;
+begin
+  perform privado.solo_admin();
+  select * into b from public.cfx_modulos_plan_respaldo where deshecho is null order by id desc limit 1 for update;
+  if b.id is null then raise exception 'No hay nada que deshacer'; end if;
+  for f in select * from jsonb_array_elements(b.fichas) loop
+    update public.cfx_modulos_registro set estado = coalesce(f ->> 'estado', 'activo'), prendido = coalesce((f ->> 'prendido')::boolean, prendido),
+      gratis_todos = coalesce((f ->> 'gratis_todos')::boolean, false), gratis_hasta = (f ->> 'gratis_hasta')::timestamptz,
+      premium = coalesce((f ->> 'premium')::boolean, premium), orden_lanzamiento = (f ->> 'orden_lanzamiento')::int,
+      clasificacion = f ->> 'clasificacion', lanzar_el = (f ->> 'lanzar_el')::timestamptz, lanzado_at = (f ->> 'lanzado_at')::timestamptz, editado = now()
+    where clave = f ->> 'clave';
+    insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(f ->> 'clave', coalesce((f ->> 'prendido')::boolean, true)))
+    on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
+  end loop;
+  update public.cfx_modulos_plan_respaldo set deshecho = now() where id = b.id;
+  perform public.cfx_anotar('módulo', '↩️ deshecho el 🧹 del ' || to_char(b.creado at time zone 'America/Santiago', 'DD-MM HH24:MI') || ': ' || b.cambios || ' ficha(s)');
+  return public.cfx_modulos_cm();
+end $$;
+
+-- 🚀 Lanzar (sin chequeo: lo usan el botón y el cron). Prendido + activo + lanzado_at + aviso pop-up (gancho de la parte 3, si existe).
+create or replace function public.cfx_modulo_lanzar_ya(p_clave text, p_quien text default '') returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.cfx_modulos_registro set prendido = true, estado = 'activo', lanzado_at = now(), lanzar_el = null, editado = now()
+  where clave = p_clave and (estado = 'espera' or not prendido);
+  if not found then return false; end if;
+  insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(p_clave, true))
+  on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
+  if to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null then
+    begin execute 'select public.cfx_lanzamiento_aviso($1)' using p_clave; exception when others then null; end;
+  end if;
+  perform public.cfx_anotar('módulo', '🚀 lanzado ' || p_clave || coalesce(nullif(' (' || p_quien || ')', ' ()'), ''));
+  return true;
+end $$;
+create or replace function public.cfx_modulo_lanzar(p_clave text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  if not exists (select 1 from public.cfx_modulos_registro where clave = p_clave) then raise exception 'Módulo no encontrado'; end if;
+  if not public.cfx_modulo_lanzar_ya(p_clave) then raise exception 'Ese módulo ya está lanzado'; end if;
+  return public.cfx_modulos_cm();
+end $$;
+-- Cron (parte 3): lanza lo programado que ya llegó. Devuelve cuántos.
+create or replace function public.cfx_modulos_lanzar_programados() returns int
+language plpgsql security definer set search_path = '' as $$
+declare k text; n int := 0;
+begin
+  for k in select clave from public.cfx_modulos_registro where estado = 'espera' and lanzar_el is not null and lanzar_el <= now() order by lanzar_el, orden_lanzamiento loop
+    if public.cfx_modulo_lanzar_ya(k, 'programado') then n := n + 1; end if;
+  end loop;
+  return n;
+end $$;
+
+-- 📅 Programar (p_cuando null = ✕ cancelar). Solo lo en espera; desde ahora en adelante.
+create or replace function public.cfx_modulo_programar(p_clave text, p_cuando timestamptz) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  if p_cuando is not null and p_cuando < now() - interval '1 minute' then raise exception 'Elige una fecha y hora desde ahora en adelante'; end if;
+  update public.cfx_modulos_registro set lanzar_el = p_cuando, editado = now() where clave = p_clave and estado = 'espera';
+  if not found then raise exception 'Solo se programa lo que está en espera'; end if;
+  perform public.cfx_anotar('módulo', case when p_cuando is null then '✕ programación cancelada ' || p_clave
+    else '📅 ' || p_clave || ' se lanza el ' || to_char(p_cuando at time zone 'America/Santiago', 'DD-MM-YYYY HH24:MI') end);
+  return public.cfx_modulos_cm();
+end $$;
+
+-- ↩️ Volver a espera (al final de la lista si no tenía orden). 🛡️ Quien ya lo tiene o lo usó lo sigue viendo.
+create or replace function public.cfx_modulo_a_espera(p_clave text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  update public.cfx_modulos_registro set estado = 'espera', lanzado_at = null, lanzar_el = null, clasificacion = 'espera', editado = now(),
+    orden_lanzamiento = coalesce(orden_lanzamiento, (select coalesce(max(orden_lanzamiento), 0) + 1 from public.cfx_modulos_registro where estado = 'espera'))
+  where clave = p_clave and estado <> 'espera';
+  if not found then raise exception 'Ese módulo ya está en espera (o no existe)'; end if;
+  perform public.cfx_anotar('módulo', '↩️ ' || p_clave || ' vuelve a espera');
+  return public.cfx_modulos_cm();
+end $$;
+
+-- ↑↓ Orden de lanzamiento: las claves en el orden nuevo (solo cuenta lo que está en espera; lo demás queda detrás).
+create or replace function public.cfx_modulos_orden(p_claves text[]) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  update public.cfx_modulos_registro r set orden_lanzamiento = x.o, editado = now()
+  from unnest(p_claves) with ordinality x(k, o) where r.clave = x.k and r.estado = 'espera';
+  update public.cfx_modulos_registro set orden_lanzamiento = cardinality(p_claves) + coalesce(orden_lanzamiento, 999)
+  where estado = 'espera' and not (clave = any (p_claves));
+  return public.cfx_modulos_cm();
+end $$;
+
+revoke all on function public.cfx_modulo_lanzar_ya(text, text), public.cfx_modulos_lanzar_programados() from public, anon, authenticated;
+revoke all on function public.cfx_modulos_plan_aplicar(jsonb), public.cfx_modulos_plan_deshacer(), public.cfx_modulo_lanzar(text),
+  public.cfx_modulo_programar(text, timestamptz), public.cfx_modulo_a_espera(text), public.cfx_modulos_orden(text[]) from public, anon;
+grant execute on function public.cfx_modulos_plan_aplicar(jsonb), public.cfx_modulos_plan_deshacer(), public.cfx_modulo_lanzar(text),
+  public.cfx_modulo_programar(text, timestamptz), public.cfx_modulo_a_espera(text), public.cfx_modulos_orden(text[]) to authenticated;
 
 -- 🔧 Túnel (solo lectura, para Claude con la llave del túnel G155): cómo están los módulos en esta base.
 create or replace function public.cfx_tunel_modulos() returns jsonb
