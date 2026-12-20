@@ -6587,6 +6587,44 @@ language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo
     and (m.hasta > now() or (m.renovacion_auto and m.hasta > now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))))))
 $$;
+-- G210 🚀 (parte 4) ¿Hay filas de este negocio en esta tabla? Barato (exists) y nunca lanza error: sin la tabla o la columna → false.
+-- Lo usan cfx_modulo_usado_nucleo y el gancho cfx_modulo_usado_app(clave, negocio) de cada app. p_col puede ser uuid o text (se compara como texto).
+create or replace function public._cfx_usado_tabla(p_tabla text, p_col text, p_negocio uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare r boolean; ty text;
+begin
+  if p_negocio is null or to_regclass('public.' || p_tabla) is null then return false; end if;
+  select format_type(a.atttypid, a.atttypmod) into ty from pg_attribute a
+    where a.attrelid = ('public.' || p_tabla)::regclass and a.attname = p_col and not a.attisdropped and a.attnum > 0;
+  if ty is null then return false; end if;
+  if ty = 'uuid' then execute format('select exists (select 1 from public.%I where %I = $1)', p_tabla, p_col) into r using p_negocio;
+  else execute format('select exists (select 1 from public.%I where %I::text = $1)', p_tabla, p_col) into r using p_negocio::text; end if;
+  return coalesce(r, false);
+exception when others then return false;
+end $$;
+-- G210 🚀 (parte 4) ¿Tiene datos en las tablas del NÚCLEO de ese módulo? (encargos, garantías, ficha, arriendos, ofertas, tallas, giftcards,
+-- suscripciones, cierre de caja, carrito, estudio, cupones, sellos, promos, reseñas, dominio). Lo propio de cada app va en su cfx_modulo_usado_app.
+create or replace function public.cfx_modulo_usado_nucleo(p_modulo text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(case p_modulo
+    when 'encargos'      then public._cfx_usado_tabla('cfx_encargos', 'negocio', p_negocio)
+    when 'garantias'     then public._cfx_usado_tabla('cfx_garantias', 'negocio', p_negocio)
+    when 'ficha'         then public._cfx_usado_tabla('cfx_fichas', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_fichas_cfg', 'negocio', p_negocio)
+    when 'arriendos'     then public._cfx_usado_tabla('cfx_arr_items', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_arriendos', 'negocio', p_negocio)
+    when 'ofertas'       then public._cfx_usado_tabla('cfx_ofertas', 'negocio', p_negocio)
+    when 'tallas'        then public._cfx_usado_tabla('cfx_tallas_cfg', 'negocio', p_negocio)
+    when 'giftcards'     then public._cfx_usado_tabla('cfx_giftcards', 'negocio', p_negocio)
+    when 'suscripciones' then public._cfx_usado_tabla('cfx_recurrentes', 'negocio', p_negocio)
+    when 'cierre_caja'   then public._cfx_usado_tabla('cfx_caja_turnos', 'negocio', p_negocio)
+    when 'carrito'       then public._cfx_usado_tabla('cfx_carritos', 'negocio', p_negocio)
+    when 'estudio'       then public._cfx_usado_tabla('cfx_estudio', 'negocio', p_negocio)
+    when 'cupones'       then public._cfx_usado_tabla('cfx_descuentos', 'owner_id', p_negocio)
+    when 'sellos'        then public._cfx_usado_tabla('cfx_sellos_cfg', 'owner_id', p_negocio)
+    when 'promos'        then public._cfx_usado_tabla('cfx_anuncios', 'negocio', p_negocio)
+    when 'resenas'       then public._cfx_usado_tabla('cfx_resenas', 'negocio', p_negocio)
+    when 'dominio'       then public._cfx_usado_tabla('cfx_dominios', 'negocio', p_negocio)
+  end, false)
+$$;
 -- G210 🚀 ¿Este negocio YA USÓ el módulo? Tuvo alguna vez un derecho (pago, prueba, regalo, cupón, campaña, transición, referido; vigente o no),
 -- o la app dice que tiene datos suyos: gancho opcional cfx_modulo_usado_app(text, uuid) → boolean, o cfx_modulos_usados_app(uuid) → text[]. Nunca lanza error.
 create or replace function public.cfx_modulo_usado(p_modulo text, p_negocio uuid) returns boolean
@@ -6597,6 +6635,7 @@ begin
   if exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo)
      or exists (select 1 from public.cfx_modulos_historial h where h.negocio = p_negocio and h.modulo = p_modulo)
      or exists (select 1 from public.cfx_modulos_pruebas t where t.negocio = p_negocio and t.item = p_modulo) then return true; end if;
+  if public.cfx_modulo_usado_nucleo(p_modulo, p_negocio) then return true; end if;  -- G210 parte 4: datos en tablas del núcleo
   if to_regprocedure('public.cfx_modulo_usado_app(text,uuid)') is not null then
     begin execute 'select public.cfx_modulo_usado_app($1, $2)' into r using p_modulo, p_negocio; exception when others then r := null; end;
     if coalesce(r, false) then return true; end if;
@@ -6621,6 +6660,7 @@ language sql stable security definer set search_path = '' as $$
     or public.cfx_modulo_derecho(p_modulo, p_negocio) or public.cfx_modulo_plan(p_modulo, p_negocio))
 $$;
 revoke all on function public.cfx_modulo_usado(text, uuid), public.cfx_modulo_ve(text, uuid) from public, anon, authenticated;
+revoke all on function public._cfx_usado_tabla(text, text, uuid), public.cfx_modulo_usado_nucleo(text, uuid) from public, anon, authenticated;
 create or replace function public.cfx_modulo_mio(p_modulo text) returns boolean
 language sql stable security definer set search_path = '' as $$ select public.cfx_modulo_de(p_modulo, public.cfx_negocio_cuenta(auth.uid())) $$;
 
@@ -7232,6 +7272,18 @@ begin
 end $$;
 
 -- ---------- CM → Control → 🧩 Módulos ----------
+-- G210 🚀 (parte 4) Notas de fábrica de cada ficha (las del gancho cfx_modulos_plan_app() de la app: {"clave": "texto"}). Se ven en la ficha
+-- y en ⏳ En espera del CM. Sin gancho o si falla: {}. Nunca lanza error.
+create or replace function public.cfx_modulos_plan_notas() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare pl jsonb;
+begin
+  if to_regprocedure('public.cfx_modulos_plan_app()') is null then return '{}'; end if;
+  execute 'select public.cfx_modulos_plan_app()' into pl;
+  return case when jsonb_typeof(pl -> 'notas') = 'object' then pl -> 'notas' else '{}' end;
+exception when others then return '{}';
+end $$;
+revoke all on function public.cfx_modulos_plan_notas() from public, anon, authenticated;
 create or replace function public.cfx_modulos_cm() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare v jsonb := public.cfx_venta();
@@ -7252,6 +7304,7 @@ begin
       'lanzados', (select count(*) from public.cfx_modulos_registro where lanzado_at is not null),
       'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null,
       'aviso', to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null,  -- pop-up (parte 3)
+      'notas', public.cfx_modulos_plan_notas(),  -- G210 parte 4: notas de fábrica por ficha (ej. Billetera: "calza poco con cobranza")
       'respaldo', (select jsonb_build_object('id', b.id, 'creado', b.creado, 'cambios', b.cambios, 'quien', b.quien)
                    from public.cfx_modulos_plan_respaldo b where b.deshecho is null order by b.id desc limit 1)),
     'bajas', coalesce((select jsonb_agg(jsonb_build_object('item', b.item, 'motivo', b.motivo, 'se_quedo', b.se_quedo, 'creado', b.creado) order by b.creado desc)
@@ -8245,7 +8298,7 @@ create or replace function public.cfx_desc_validar(p_negocio uuid, p_codigo text
 language plpgsql stable security definer set search_path = '' as $$
 declare pct int;
 begin
-  if not public.cfx_modulo('cupones') then raise exception 'Cupón no válido o vencido'; end if;
+  if not public.cfx_modulo('cupones') or not public.cfx_modulo_ve('cupones', p_negocio) then raise exception 'Cupón no válido o vencido'; end if;  -- G210 🚀 en espera
   if not coalesce(public.cfx_fid_cliente(auth.uid(), p_negocio), false) then raise exception 'Sin permiso'; end if;
   pct := public.cfx_desc_pct(p_negocio, p_codigo);
   if pct is null then raise exception 'Cupón no válido o vencido'; end if;
@@ -14884,6 +14937,16 @@ language sql immutable set search_path = '' as $$
           "notas": {"ficha": "Calza poco con cobranza: va al final de la lista.", "ofertas": "Calza poco con cobranza: va al final de la lista.", "arriendos": "Calza poco con cobranza: va al final de la lista.", "tallas": "Calza poco con cobranza: va al final de la lista."}}'::jsonb
 $$;
 revoke all on function public.cfx_modulos_plan_app() from public, anon, authenticated;
+-- G210 🚀 (parte 4) ¿Esta billetera YA USÓ el módulo? (datos suyos en las tablas de Billetera). Lo del núcleo lo mira cfx_modulo_usado_nucleo.
+-- Para la 🛡️ regla de oro. Barato y nunca lanza error. 📈 Escalonada no guarda datos propios (no cuenta).
+create or replace function public.cfx_modulo_usado_app(p_modulo text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce(case p_modulo
+    when 'gastos_fijos'  then public._cfx_usado_tabla('gastos_fijos', 'negocio', p_negocio)
+    when 'cuentas_pagar' then public._cfx_usado_tabla('cuentas_pagar', 'negocio', p_negocio)
+  end, false)
+$$;
+revoke all on function public.cfx_modulo_usado_app(text, uuid) from public, anon, authenticated;
 create or replace function public.cfx_modulos_app() returns text[]  -- compatibilidad: lee el registro
 language sql stable security definer set search_path = '' as $$ select coalesce(array_agg(clave order by orden, clave), '{}') from public.cfx_modulos_registro $$;
 revoke all on function public.cfx_modulos_app() from public, anon, authenticated;

@@ -1791,7 +1791,7 @@
     }
     const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
     d.innerHTML = '<div><span class="cfx-lz-tag">🚀 Nuevo' + (NOMBRE[APP] ? ' en ' + esc(NOMBRE[APP]) : '') + '</span><div class="cfx-lz-ico" aria-hidden="true">' + esc(m.icono || '🧩') + '</div>' +
-      '<h2>' + esc(m.nombre) + '</h2>' + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' +
+      '<h2>' + esc(m.icono && String(m.nombre).indexOf(m.icono + ' ') === 0 ? m.nombre.slice(m.icono.length + 1) : m.nombre) + '</h2>' + (m.detalle ? '<p>' + esc(m.detalle) + '</p>' : '') + '<div class="cfx-lz-demo cfxd-esc" aria-live="polite"></div>' +
       '<div class="cfx-lz-btns"><button type="button" class="si" data-lz="clic">' + (m.tiene ? '✅ Ver módulo' : '🧩 Ver módulo') + '</button>' +
       '<button type="button" data-lz="ahora_no">Ahora no</button><button type="button" class="cfx-lz-no" data-lz="no_mas">No mostrar más</button></div></div>';
     document.body.appendChild(d);
