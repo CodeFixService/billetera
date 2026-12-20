@@ -1332,7 +1332,8 @@
     return '';
   }
   const NOMBRE = { billetera: 'Libreta de Cobros', orbita: 'Despega Pyme', barberia: 'Reservaki', taller: 'BiciTaller', estaciona: 'Estaciona', mando: 'Centro de Mando' };
-  // Spa-rubro: la app puede pasar su nombre visible (tienda del dominio propio, «Spa», Reservaki…) en CFX_AYUDA_PEND.nombre.
+  // G211 p2: el nombre de la APP en lo legal va en CFX_AYUDA_PEND.marca (opcional; si no, el de NOMBRE). `nombre` es la persona/tienda
+  // (saludo y menú), nunca la app: antes «<tienda> es una aplicación de CodeFix».
   let NOMBRE_APP = '';
   const nombreDe = (a) => (NOMBRE_APP && (!APP || a === APP) ? NOMBRE_APP : NOMBRE[a]);
   // Lo propio de cada tipo de negocio (va como sección 5).
@@ -1684,7 +1685,7 @@
   function iniciar(o) {
     if (!o || !o.rpc) return;
     const primera = !R;
-    R = o.rpc; APP = o.app || APP; NOMBRE_APP = o.nombre || NOMBRE_APP;
+    R = o.rpc; APP = o.app || APP; NOMBRE_APP = o.marca || NOMBRE_APP;
     setTimeout(domRevisar, 1500);  // G206: después de que la app termine de cargar
     if ('equipo_redes' in o) EQUIPO_REDES = !!o.equipo_redes;  // G142 c: la app dice si esta cuenta atiende en un negocio (barbero, mecánico…)
     if (primera) R('cfx_sitio').then((s) => { try { if (s && typeof s === 'object') localStorage.setItem('cfx:sitio', JSON.stringify({ dominio: s.dominio || '', url: s.url || '', activo: !!s.activo })); } catch (e) { /* nada */ } }).catch(() => { /* base sin la función todavía */ });
