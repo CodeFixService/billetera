@@ -23,7 +23,7 @@
   if (window.CFX_HUMANO || !window.fetch) return;
   const original = window.fetch.bind(window), claves = {};
   // Funciones sin cuenta que reciben p_humano (la app debe aceptarlo en su SQL antes de sumarla aquí).
-  const INVITADO = /\/rest\/v1\/rpc\/(crear_pedido_invitado)$/;
+  const INVITADO = /\/rest\/v1\/rpc\/(crear_pedido_invitado|cfx_encargo_pedir)$/;  // G209 c 📦 encargo sin cuenta
   const AUTH = /\/auth\/v1\/(token\?grant_type=password|signup|recover|otp|resend)/;
   // Site key de cada proyecto (se pregunta una vez por página a cfx_humano, función pública de la app).
   function config(origen, apikey) {

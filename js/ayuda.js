@@ -1919,6 +1919,17 @@
       return cargaGc.then(() => window.CFX_GIFTCARDS.panel(z, o)).catch((e) => { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; });
     }, cargador: true };
   }
+  // G209 c 📦 Encargos con abono (módulo 'encargos'): encargos.js se carga recién al abrirlo (Despega, Barbería, BiciTaller, Billetera).
+  // Uso: CFX_ENCARGOS.panel(zona, { rpc, probar?(k), linkPublico?() }) · CFX_ENCARGOS.publico(zona, { rpc, llave }) (página pública).
+  if (!window.CFX_ENCARGOS) {
+    let cargaEn = null;
+    const cargarEn = () => (cargaEn = cargaEn || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + 'encargos.js';
+      s.onload = () => (window.CFX_ENCARGOS.cargador ? no(new Error('Actualiza la app')) : ok()); s.onerror = () => { cargaEn = null; no(new Error('No se pudo cargar. Revisa tu conexión.')); }; document.head.appendChild(s); }));
+    window.CFX_ENCARGOS = {
+      panel(z, o) { return cargarEn().then(() => window.CFX_ENCARGOS.panel(z, o)).catch((e) => { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; }); },
+      publico(z, o) { return cargarEn().then(() => window.CFX_ENCARGOS.publico(z, o)).catch(() => {}); },
+      cargador: true };
+  }
   // G205 e 🏷️ Cupones del negocio (módulo 'cupones'): cupones.js se carga recién al abrirlo (Barbería; sirve a cualquier app).
   // Uso: CFX_CUPONES.panel(zona, { rpc, probar?(k) }).
   if (!window.CFX_CUPONES) {
@@ -3096,7 +3107,7 @@
   const CAT_DE = {};
   Object.entries({
     negocio: 'perfil negocio negocios tienda misredes horario tiempos servicios equipo dominio estacionamientos sucursales despacho otro_negocio n-ojo',
-    ventas: 'caja cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
+    ventas: 'caja encargos cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
     clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
     atraer: 'enlace milink compartir ofertas promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
     operacion: 'espera avisame antifalta calendario acceso domicilio reservas',
