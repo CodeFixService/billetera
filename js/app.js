@@ -244,10 +244,10 @@
     const [v, a, b] = h.split('/');
     S.vista = v;
     document.querySelectorAll('#nav a').forEach((x) => x.classList.toggle('activo', x.dataset.v === v || (v === 'cliente' && x.dataset.v === 'clientes') ||
-      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence'].includes(v) && x.dataset.v === 'mas')));
+      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos'].includes(v) && x.dataset.v === 'mas')));
     const vistas = { inicio: vInicio, caja: vCaja, clientes: vClientes, cliente: vCliente, anotar: vAnotar, mas: vMas, comprobantes: vComprobantes, reportes: vReportes,
       productos: vProductos, ayudantes: vMas, ajustes: vAjustes, plan: vPlan, avisos: vAvisos, cuenta: vCuenta, ayuda: vAyuda, pendientes: vPendientes, soporte: vSoporte,
-      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence };
+      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence, encargos: vEncargos };
     const fn = vistas[v] || vInicio;
     if (!silencioso) window.scrollTo(0, 0);
     Promise.resolve(fn(a, b)).catch(error);
@@ -1244,6 +1244,7 @@
       window.CFX_CALC && { k: 'calculadora', ico: '🧮', t: 'Calculadora', d: 'Promedio, %, margen, IVA, cuotas… y tus productos', grupo: g, accion: () => CFX_CALC.abrir({ titulo: 'Calculadora' }) },  // G196 #13 (núcleo)
       d && { k: 'fijos', ico: '🔁', t: 'Gastos fijos', d: 'Se anotan solos cada mes', dato: mod('gastos_fijos') ? '' : '🧩', grupo: g, ir: '#fijos' },
       d && { k: 'contador', ico: '🧮', t: 'Link para el contador', dato: mod('contador') ? '' : '🧩', grupo: g, ir: '#contador' },
+      window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', dato: mod('encargos') ? '' : '🧩', grupo: g, ir: '#encargos' },  // G209 c (núcleo)
       d && { k: 'pagar', ico: '📤', t: 'Cuentas por pagar', d: 'Lo que debes a proveedores', dato: mod('cuentas_pagar') ? '' : '🧩', grupo: g, ir: '#pagar' },
       { k: 'cierre', ico: '💵', t: 'Caja: abrir y cerrar', d: 'Cuadra el efectivo de cada turno', dato: mod('cierre_caja') ? '' : '🧩', grupo: g, ir: '#cierre' },
       d && { k: 'avisovence', ico: '🔔', t: 'Aviso de vencimiento', d: 'Le avisamos solo al cliente', dato: mod('aviso_vence') ? '' : '🧩', grupo: g, ir: '#avisovence' },
@@ -2439,6 +2440,13 @@
       const v = await dialogo('✅ Acuerdo creado', el('p', null, 'Mándale su link para que lo acepte.'), [{ texto: 'Después', valor: null }, { texto: '📲 Enviar link', clase: 'wsp', valor: 1 }]);
       if (v) compartirLink(c.id);
     } catch (e) { error(e); }
+  }
+  // 📦 Encargos con abono (G209 c · núcleo CFX_ENCARGOS): el abono y el saldo entran a la caja como ingreso; la devolución, como gasto.
+  function vEncargos() {
+    if (!mod('encargos')) return sinModulo('encargos', '📦 Encargos con abono');
+    const z = el('div');
+    pintar(el('h2', null, '📦 Encargos con abono'), z);
+    return CFX_ENCARGOS.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }), negocio: (S.neg && S.neg.nombre) || '' });
   }
   // 🧮 Link para el contador
   async function vContador() {
