@@ -13003,11 +13003,15 @@ begin
 end $$;
 
 -- Pública: ficha de un PRODUCTO en la página del local (solo ref_tipo 'producto'; sin el módulo = null).
+--   p_ref null → {refs: [claves de productos que tienen ficha]} (la tienda muestra "📋 Ficha técnica" solo en esos).
 create or replace function public.cfx_ficha_publica(p_llave text, p_ref text) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare n uuid := public._cfx_loc_llave(p_llave); f public.cfx_fichas; cs jsonb;
 begin
   if n is null or not public._cfx_loc_mod('ficha', n) then return null; end if;
+  if p_ref is null then
+    return jsonb_build_object('refs', (select coalesce(jsonb_agg(ref_id), '[]') from (select ref_id from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and datos <> '{}' limit 2000) x));
+  end if;
   select * into f from public.cfx_fichas where negocio = n and ref_tipo = 'producto' and ref_id = left(coalesce(p_ref, ''), 64);
   if f.id is null then return null; end if;
   cs := coalesce((select campos from public.cfx_fichas_cfg where negocio = n), '[]'::jsonb);
@@ -13657,7 +13661,7 @@ revoke all on function public.cfx_encargos_caja_app(uuid, int, text, text), publ
 -- ---------- G195 🧩 MÓDULOS COMERCIALES: las fichas de Billetera en el registro del núcleo (CM → Control → 🧩 Módulos) ----------
 -- Se registran 1 vez (insert … on conflict do nothing: lo que Josué edite en el CM nunca se pisa). Orden = el de la lista.
 -- ⭐ Premium de fábrica: 🔔 aviso_vence · 💵 cierre_caja. Módulo nuevo: agregarlo al final de la lista (llega APAGADO, de pago, con el precio general).
-do $$ begin perform public.cfx_modulos_fichas(array['acuerdo', 'contador', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'cierre_caja', 'aviso_vence', 'estudio', 'suscripciones', 'ia', 'encargos'], array['aviso_vence', 'cierre_caja']); end $$;  -- G208: + 🧠 ia (llega APAGADO) · G209 c: + 📦 encargos (llega APAGADO)
+do $$ begin perform public.cfx_modulos_fichas(array['acuerdo', 'contador', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'cierre_caja', 'aviso_vence', 'estudio', 'suscripciones', 'ia', 'encargos', 'garantias', 'ficha', 'tallas'], array['aviso_vence', 'cierre_caja']); end $$;  -- G209 d: + 🛡️ garantias, 📋 ficha, 📏 tallas (llegan APAGADOS) · G208: + 🧠 ia (llega APAGADO) · G209 c: + 📦 encargos (llega APAGADO)
 create or replace function public.cfx_modulos_app() returns text[]  -- compatibilidad: lee el registro
 language sql stable security definer set search_path = '' as $$ select coalesce(array_agg(clave order by orden, clave), '{}') from public.cfx_modulos_registro $$;
 revoke all on function public.cfx_modulos_app() from public, anon, authenticated;

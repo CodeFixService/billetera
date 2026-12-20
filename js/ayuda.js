@@ -1932,7 +1932,7 @@
   }
   // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas (núcleo): cada archivo se carga recién al usarlo.
   // Uso: CFX_GARANTIAS.panel/boton/publico · CFX_FICHA.panel/boton/publica · CFX_TALLAS.panel/publico (ver la cabecera de cada .js).
-  [['CFX_GARANTIAS', 'garantias.js', ['panel', 'boton', 'publico']], ['CFX_FICHA', 'ficha.js', ['panel', 'boton', 'publica']], ['CFX_TALLAS', 'tallas.js', ['panel', 'publico']]].forEach(([g, archivo, fns]) => {
+  [['CFX_GARANTIAS', 'garantias.js', ['panel', 'boton', 'publico']], ['CFX_FICHA', 'ficha.js', ['panel', 'boton', 'publica', 'conFicha']], ['CFX_TALLAS', 'tallas.js', ['panel', 'publico']]].forEach(([g, archivo, fns]) => {
     if (window[g]) return;
     let carga = null;
     const cargar = () => (carga = carga || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + archivo;

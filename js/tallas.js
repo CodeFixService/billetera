@@ -23,7 +23,7 @@
   function h(tag, at, ...hijos) {
     const e = document.createElement(tag);
     Object.entries(at || {}).forEach(([k, v]) => { if (v == null || v === false) return; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v); });
-    hijos.flat().forEach((x) => { if (x != null && x !== false) e.append(x.nodeType ? x : String(x)); });
+    hijos.flat(Infinity).forEach((x) => { if (x != null && x !== false) e.append(x.nodeType ? x : String(x)); });
     return e;
   }
   const aviso = (t) => (window.CFX_AVISO ? window.CFX_AVISO(t) : window.CFX_DIALOGO ? window.CFX_DIALOGO.avisar(t) : console.log(t));

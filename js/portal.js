@@ -30,6 +30,8 @@
   }
 
   async function iniciar() {
+    // G209 d 🛡️ Link de una garantía (c/?garantia=…): se ve aunque no traiga el código de la cuenta.
+    if (!codigo && /[?&]garantia=[0-9a-f]{20,40}/.test(location.search) && window.CFX_GARANTIAS) { const g = el('div', { class: 'tarjeta' }); pintar(g); return CFX_GARANTIAS.publico(g, { rpc: (f, x) => rpc(f, x) }); }
     if (!codigo) return pintar(el('div', { class: 'tarjeta centro' }, el('h1', null, 'Link incompleto'), el('p', null, 'Abre el link completo que te envió el negocio por WhatsApp.')));
     if (sesion) { try { return await cargar(); } catch (e) { if (e.pista !== 'SESION') return pintarError(e); sesion = null; } }
     pedirPin();
@@ -106,6 +108,10 @@
     const n = D.negocio, c = D.cliente;
     const enc = el('div');  // G209 c 📦 encargos del negocio (núcleo CFX_ENCARGOS; sin el módulo queda vacío)
     if (window.CFX_ENCARGOS) setTimeout(() => CFX_ENCARGOS.publico(enc, { rpc: (f, x) => rpc(f, x), llave: codigo }), 0);
+    const g209 = el('div');  // G209 d 🛡️ tus garantías · 📏 guía de tallas del negocio (núcleo; sin el módulo quedan vacíos)
+    setTimeout(() => { const ga = el('div'), ta = el('div'); g209.append(ta, ga);
+      if (window.CFX_TALLAS) CFX_TALLAS.publico(ta, { rpc: (f, x) => rpc(f, x), llave: codigo });
+      if (window.CFX_GARANTIAS) CFX_GARANTIAS.publico(ga, { rpc: (f, x) => rpc(f, x) }); }, 0);
     const porConfirmar = D.movimientos.filter((m) => m.tipo === 'cargo' && m.confirmacion === 'pendiente' && !m.anulado);
     const cuotasProx = D.cuotas.filter((v) => v.estado === 'activa').flatMap((v) => v.cuotas.filter((q) => q.pagado < q.monto).map((q) => ({ ...q, venta: v.descripcion }))).sort((a, b) => a.vence < b.vence ? -1 : 1);
     const prox = cuotasProx[0];
@@ -128,6 +134,7 @@
       n.whatsapp ? el('button', { class: 'btn wsp ancho mb', type: 'button', 'data-wa': wa(n.whatsapp, 'Hola ' + n.nombre + ', soy ' + c.nombre + '. '), onclick: () => abrir(wa(n.whatsapp, 'Hola ' + n.nombre + ', soy ' + c.nombre + '. ')) }, '💬 Escribir a ' + n.nombre) : null,
       tarjetaAcuerdo(),
       enc,
+      g209,
       porConfirmar.length ? el('div', { class: 'tarjeta', style: 'border-color:var(--aviso)' }, el('h2', null, '¿Reconoces estos cargos?'),
         el('p', { class: 'sutil' }, 'Confírmalos para que tu cuenta quede clara. Si alguno no es tuyo, avísale al negocio.'),
         porConfirmar.map((m) => el('div', { class: 'copiar-fila' }, el('div', { class: 'crece' }, el('div', { class: 'v' }, pesos(m.monto) + ' · ' + (m.descripcion || 'Fiado')), el('div', { class: 'k' }, fechaHora(m.fecha))),

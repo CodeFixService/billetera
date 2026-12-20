@@ -1,7 +1,8 @@
 /* CodeFix · Núcleo · 📋 Ficha técnica propia (G209 d · módulo 'ficha'; SQL: sql/ficha.sql).
    Panel: CFX_FICHA.panel(zona, { rpc, probar?(k), plantilla?: 'ebike' }) → el dueño elige una plantilla y sus campos (o los suyos) + últimas fichas (buscar por patente, modelo…).
    En la orden / reserva / producto: CFX_FICHA.boton(el, { rpc, ref_tipo: 'orden', ref_id: '…', titulo: 'Bici de Pedro' }) → resumen + ✏️ llenar.
-   Página pública de un producto: CFX_FICHA.publica(el, { rpc, llave, ref }) → tabla de solo lectura (solo ref_tipo 'producto'). Sin el módulo no muestra nada. */
+   Página pública de un producto: CFX_FICHA.publica(el, { rpc, llave, ref }) → tabla de solo lectura (solo ref_tipo 'producto'). Sin el módulo no muestra nada.
+   CFX_FICHA.conFicha({ rpc, llave }) → Set con las claves de productos que tienen ficha (para mostrar el botón solo en esos). */
 (function () {
   'use strict';
   if (window.CFX_FICHA && !window.CFX_FICHA.cargador) return;
@@ -21,7 +22,7 @@
   function h(tag, at, ...hijos) {
     const e = document.createElement(tag);
     Object.entries(at || {}).forEach(([k, v]) => { if (v == null || v === false) return; if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'class') e.className = v; else e.setAttribute(k, v === true ? '' : v); });
-    hijos.flat().forEach((x) => { if (x != null && x !== false) e.append(x.nodeType ? x : String(x)); });
+    hijos.flat(Infinity).forEach((x) => { if (x != null && x !== false) e.append(x.nodeType ? x : String(x)); });
     return e;
   }
   const aviso = (t) => (window.CFX_AVISO ? window.CFX_AVISO(t) : window.CFX_DIALOGO ? window.CFX_DIALOGO.avisar(t) : console.log(t));
@@ -155,5 +156,10 @@
     el.replaceChildren(...(t ? [h('div', { class: 'cfx-fi' }, h('div', { class: 'cfx-fi-c' }, h('b', null, '📋 Ficha técnica'), t))] : []));
   }
 
-  window.CFX_FICHA = { panel, boton, publica, PLANTILLAS };
+  // Tienda: qué productos tienen ficha (Set de claves; vacío sin el módulo).
+  async function conFicha(o) {
+    try { const r = await o.rpc('cfx_ficha_publica', { p_llave: String(o.llave), p_ref: null }); return new Set((r && r.refs) || []); } catch (e) { return new Set(); }
+  }
+
+  window.CFX_FICHA = { panel, boton, publica, conFicha, PLANTILLAS };
 })();

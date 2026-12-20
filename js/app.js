@@ -244,10 +244,10 @@
     const [v, a, b] = h.split('/');
     S.vista = v;
     document.querySelectorAll('#nav a').forEach((x) => x.classList.toggle('activo', x.dataset.v === v || (v === 'cliente' && x.dataset.v === 'clientes') ||
-      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos'].includes(v) && x.dataset.v === 'mas')));
+      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos', 'garantias', 'ficha', 'tallas'].includes(v) && x.dataset.v === 'mas')));
     const vistas = { inicio: vInicio, caja: vCaja, clientes: vClientes, cliente: vCliente, anotar: vAnotar, mas: vMas, comprobantes: vComprobantes, reportes: vReportes,
       productos: vProductos, ayudantes: vMas, ajustes: vAjustes, plan: vPlan, avisos: vAvisos, cuenta: vCuenta, ayuda: vAyuda, pendientes: vPendientes, soporte: vSoporte,
-      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence, encargos: vEncargos };
+      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence, encargos: vEncargos, garantias: vGarantias, ficha: vFicha, tallas: vTallas };
     const fn = vistas[v] || vInicio;
     if (!silencioso) window.scrollTo(0, 0);
     Promise.resolve(fn(a, b)).catch(error);
@@ -1245,6 +1245,9 @@
       d && { k: 'fijos', ico: '🔁', t: 'Gastos fijos', d: 'Se anotan solos cada mes', dato: mod('gastos_fijos') ? '' : '🧩', grupo: g, ir: '#fijos' },
       d && { k: 'contador', ico: '🧮', t: 'Link para el contador', dato: mod('contador') ? '' : '🧩', grupo: g, ir: '#contador' },
       window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', dato: mod('encargos') ? '' : '🧩', grupo: g, ir: '#encargos' },  // G209 c (núcleo)
+      window.CFX_GARANTIAS && { k: 'garantias', ico: '🛡️', t: 'Garantías', d: 'De lo que vendes: el cliente la ve y la usa', dato: mod('garantias') ? '' : '🧩', grupo: g, ir: '#garantias' },  // G209 d (núcleo)
+      window.CFX_FICHA && { k: 'ficha', ico: '📋', t: 'Ficha técnica', d: 'Tus campos para lo que vendes o atiendes', dato: mod('ficha') ? '' : '🧩', grupo: g, ir: '#ficha' },  // G209 d (núcleo)
+      window.CFX_TALLAS && { k: 'tallas', ico: '📏', t: 'Guía de tallas', d: 'Tu cliente ve su talla en su link', dato: mod('tallas') ? '' : '🧩', grupo: g, ir: '#tallas' },  // G209 d (núcleo)
       d && { k: 'pagar', ico: '📤', t: 'Cuentas por pagar', d: 'Lo que debes a proveedores', dato: mod('cuentas_pagar') ? '' : '🧩', grupo: g, ir: '#pagar' },
       { k: 'cierre', ico: '💵', t: 'Caja: abrir y cerrar', d: 'Cuadra el efectivo de cada turno', dato: mod('cierre_caja') ? '' : '🧩', grupo: g, ir: '#cierre' },
       d && { k: 'avisovence', ico: '🔔', t: 'Aviso de vencimiento', d: 'Le avisamos solo al cliente', dato: mod('aviso_vence') ? '' : '🧩', grupo: g, ir: '#avisovence' },
@@ -2440,6 +2443,25 @@
       const v = await dialogo('✅ Acuerdo creado', el('p', null, 'Mándale su link para que lo acepte.'), [{ texto: 'Después', valor: null }, { texto: '📲 Enviar link', clase: 'wsp', valor: 1 }]);
       if (v) compartirLink(c.id);
     } catch (e) { error(e); }
+  }
+  // 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas (G209 d · núcleo). El link de la garantía abre el portal del cliente (c/?garantia=…).
+  function vGarantias() {
+    if (!mod('garantias')) return sinModulo('garantias', '🛡️ Garantías');
+    const z = el('div');
+    pintar(el('h2', null, '🛡️ Garantías'), z);
+    return CFX_GARANTIAS.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }), negocio: (S.neg && S.neg.nombre) || '', link: (tk) => RAIZ + 'c/?garantia=' + tk });
+  }
+  function vFicha() {
+    if (!mod('ficha')) return sinModulo('ficha', '📋 Ficha técnica');
+    const z = el('div');
+    pintar(el('h2', null, '📋 Ficha técnica'), z);
+    return CFX_FICHA.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }), plantilla: 'producto' });
+  }
+  function vTallas() {
+    if (!mod('tallas')) return sinModulo('tallas', '📏 Guía de tallas');
+    const z = el('div');
+    pintar(el('h2', null, '📏 Guía de tallas'), z);
+    return CFX_TALLAS.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }) });
   }
   // 📦 Encargos con abono (G209 c · núcleo CFX_ENCARGOS): el abono y el saldo entran a la caja como ingreso; la devolución, como gasto.
   function vEncargos() {
