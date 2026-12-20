@@ -12000,6 +12000,9 @@ create table if not exists public.cfx_dominios (
 alter table public.cfx_dominios add column if not exists modo text not null default 'cname';
 alter table public.cfx_dominios alter column modo set default 'ns';
 alter table public.cfx_dominios add column if not exists ns text[] not null default '{}';
+-- G209 · 2 · 🔄 Revisión sola: id de la última pregunta al CM (pg_net) y cuándo se hizo.
+alter table public.cfx_dominios add column if not exists rev_id bigint;
+alter table public.cfx_dominios add column if not exists rev_at timestamptz;
 alter table public.cfx_dominios drop constraint if exists cfx_dominios_modo_ck;
 alter table public.cfx_dominios add constraint cfx_dominios_modo_ck check (modo in ('ns', 'cname'));
 alter table public.cfx_dominios drop constraint if exists cfx_dominios_estado_ck;
@@ -12173,6 +12176,55 @@ begin
   update public.cfx_dominios set ns = v, actualizado = now() where id = p_id;
   if not found then raise exception 'Ese dominio ya no está'; end if;
   return public.cfx_dominios_admin();
+end $$;
+
+-- G209 · 2 · 🔄 Revisión sola (cron cada 10 min, sin el admin): los dominios "activando" (Josué ya tocó ✅ Activar) se preguntan al
+-- Centro de Mando (función "servidor", accion 'dominio_estado', con la clave del puente cfx_config 'cm'); el CM pregunta a Cloudflare.
+-- pg_net responde después: en la vuelta siguiente se lee la respuesta (net._http_response) y si dice 'activo' → ✅ activo + aviso al dueño.
+-- Sin puente al CM o sin pg_net no hace nada (queda el 🔄 Revisar a mano del CM). Devuelve cuántos quedaron activos.
+create or replace function public.cfx_dominio_revisar() returns int
+language plpgsql security definer set search_path = '' as $$
+declare v jsonb := (select valor from public.cfx_config where clave = 'cm'); d public.cfx_dominios; j jsonb; e text; n int := 0; rid bigint; hs jsonb;
+begin
+  -- 1) Respuestas que ya llegaron
+  for d in select * from public.cfx_dominios where rev_id is not null for update skip locked loop
+    j := null;
+    begin
+      execute 'select case when status_code = 200 then content::jsonb end from net._http_response where id = $1' into j using d.rev_id;
+    exception when others then j := null;
+    end;
+    if j is null and d.rev_at > now() - interval '1 hour' then continue; end if;  -- aún no llega (o sin pg_net): se espera
+    update public.cfx_dominios set rev_id = null where id = d.id;
+    e := j -> 'hosts' -> d.host ->> 'estado';
+    if e = 'activo' and d.estado = 'activando' then
+      update public.cfx_dominios set estado = 'activo', nota = '', actualizado = now() where id = d.id;
+      if to_regprocedure('public.cfx_dominio_app_aplicar(text, text)') is not null then execute 'select public.cfx_dominio_app_aplicar($1, $2)' using d.negocio, d.host; end if;
+      begin perform public.cfx_avisar(d.dueno, '✅ Tu dominio ya funciona', 'https://' || d.host || '/ ya abre tu negocio.'); exception when others then null; end;
+      n := n + 1;
+    end if;
+  end loop;
+  -- 2) Preguntar por los que siguen "activando" (máx. 1 vez cada 9 min por dominio, en UNA llamada)
+  if coalesce(v ->> 'secreto', '') = '' or coalesce(v ->> 'url', '') = '' then return n; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('host', host, 'modo', modo)), '[]'::jsonb) into hs from (select host, modo from public.cfx_dominios
+    where estado = 'activando' and rev_id is null and (rev_at is null or rev_at < now() - interval '9 minutes') order by rev_at nulls first limit 25) x;
+  if jsonb_array_length(hs) = 0 then return n; end if;
+  begin
+    execute 'select net.http_post(url := $1, body := $2, headers := $3, timeout_milliseconds := 30000)' into rid
+      using (v ->> 'url') || '/functions/v1/servidor',
+        jsonb_build_object('accion', 'dominio_estado', 'app', v ->> 'app', 'secreto', v ->> 'secreto', 'hosts', hs),
+        jsonb_build_object('apikey', v ->> 'key', 'Authorization', 'Bearer ' || (v ->> 'key'), 'Content-Type', 'application/json');
+  exception when others then return n;  -- sin pg_net: queda el 🔄 Revisar del CM
+  end;
+  update public.cfx_dominios set rev_id = rid, rev_at = now() where host in (select x ->> 'host' from jsonb_array_elements(hs) x);
+  return n;
+end $$;
+revoke all on function public.cfx_dominio_revisar() from public, anon, authenticated;
+do $$
+begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cfx-dominios';
+  perform cron.schedule('cfx-dominios', '*/10 * * * *', 'select public.cfx_dominio_revisar()');
+exception when others then
+  raise notice 'Revisión sola de dominios no programada (%).', sqlerrm;
 end $$;
 
 revoke all on function public.cfx_dominio_norm(text), public.cfx_dominio_negocio(), public.cfx_dominio_destino(), public.cfx_dominio_fila(public.cfx_dominios),

@@ -66,7 +66,7 @@
       '<ol>' + p.pasos.map((t) => '<li>' + t + '</li>').join('') + '</ol>' +
       (ns.length ? ns.map((n, i) => '<div class="cfx-dm-fila"><span>Servidor ' + (i + 1) + '</span><b>' + esc(n) + '</b></div>').join('') +
         '<div class="cfx-dm-dos">' + ns.map((n, i) => '<button type="button" class="cfx-dm-bt" data-cop="' + esc(n) + '">📋 Copiar ' + (i + 1) + '</button>').join('') + '</div>' +
-        (yaApunta(det.ns, ns) ? '<p class="cfx-dm-ok">✅ Ya apunta a CodeFix: falta que Cloudflare lo confirme (minutos a 24 h).</p>' : '<p class="cfx-dm-sub">Se pegan UNA vez. Puede tardar hasta 24 h; te avisamos cuando funcione 🔒. Copiamos tus registros actuales (ej. correo): revisa que tu correo siga llegando.</p>')
+        (yaApunta(det.ns, ns) ? '<p class="cfx-dm-ok">✅ Ya apunta a CodeFix: falta que Cloudflare lo confirme (minutos a 24 h). Lo revisamos solos cada 10 min y te avisamos.</p>' : '<p class="cfx-dm-sub">Se pegan UNA vez. Puede tardar hasta 24 h; lo revisamos solos cada 10 min y te avisamos cuando funcione 🔒. Copiamos tus registros actuales (ej. correo): revisa que tu correo siga llegando.</p>')
         : '<p class="cfx-dm-sub">Cuando CodeFix lo active verás aquí los 2 servidores DNS para pegar (te avisamos por la campanita).</p>') + '</div>';
   }
 
