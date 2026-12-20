@@ -3117,12 +3117,12 @@
   // Clave de la opción del Más (o del módulo) → categoría. Las claves de módulos calzan con cfx_modulo_categoria (prueba g207).
   const CAT_DE = {};
   Object.entries({
-    negocio: 'perfil negocio negocios tienda misredes horario tiempos servicios equipo dominio estacionamientos sucursales despacho otro_negocio n-ojo',
-    ventas: 'caja encargos tallas ofertas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar contador acuerdo escalonado avisovence aviso_vence tarifas descuentos carritos carrito mercadolibre courier usadas certificadas tradein calculadora webhooks',
-    clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
+    negocio: 'perfil negocio negocios tienda misredes horario tiempos servicios equipo dominio estacionamientos sucursales despacho otro_negocio n-ojo webhooks',  // G210: + webhooks
+    ventas: 'caja encargos tallas ofertas cierre cierre_caja boleta links abono pagos productos n-bolsa stock proveedores ordenes presupuesto comprobantes cobranza conexiones fijos gastos_fijos pagar cuentas_pagar acuerdo escalonado avisovence aviso_vence tarifas descuentos mercadolibre courier usadas certificadas tradein calculadora',
+    clientes: 'clientes n-usuarios chat n-chat mensajes calificaciones carrito carritos sellos puntos cupones n-ticket giftcards membresia membresias suscripciones recurrentes plan_mant planes frecuentes recordatorios recordar volver garantias pasaporte aviso_lista mantencion',
     atraer: 'enlace milink compartir promos promoapp campanas redes agenda_redes estudio resenas portafolio destacar medicion',
     operacion: 'espera avisame antifalta calendario acceso domicilio reservas arriendos ficha',
-    analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias',
+    analisis: 'analisis estadisticas stats n-grafico resumen reportes ganancias contador',  // G210: contador → Números · carrito → Clientes · webhooks → Tu negocio
     inteligencia: 'ia asistente',
     plan: 'plan premium modulos invitar verificar'
   }).forEach(([c, ks]) => ks.split(' ').forEach((k) => { CAT_DE[k] = c; }));
