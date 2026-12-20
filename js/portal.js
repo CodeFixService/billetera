@@ -34,6 +34,8 @@
     if (!codigo && /[?&]garantia=[0-9a-f]{20,40}/.test(location.search) && window.CFX_GARANTIAS) { const g = el('div', { class: 'tarjeta' }); pintar(g); return CFX_GARANTIAS.publico(g, { rpc: (f, x) => rpc(f, x) }); }
     // G209 e 📅 Link de un arriendo (c/?arriendo=…): ver y firmar el contrato aunque no traiga el código de la cuenta.
     if (!codigo && /[?&]arriendo=[0-9a-f]{32}/.test(location.search) && window.CFX_ARRIENDOS) { const g = el('div', { class: 'tarjeta' }); pintar(g); return CFX_ARRIENDOS.publico(g, { rpc: (f, x) => rpc(f, x) }); }
+    // G209 f 💬 Link de una oferta (c/?oferta=…): ver la respuesta y aceptar la contraoferta aunque no traiga el código de la cuenta.
+    if (!codigo && /[?&]oferta=[0-9a-f]{32}/.test(location.search) && window.CFX_OFERTAS) { const g = el('div', { class: 'tarjeta' }); pintar(g); return CFX_OFERTAS.publico(g, { rpc: (f, x) => rpc(f, x) }); }
     if (!codigo) return pintar(el('div', { class: 'tarjeta centro' }, el('h1', null, 'Link incompleto'), el('p', null, 'Abre el link completo que te envió el negocio por WhatsApp.')));
     if (sesion) { try { return await cargar(); } catch (e) { if (e.pista !== 'SESION') return pintarError(e); sesion = null; } }
     pedirPin();
@@ -114,7 +116,8 @@
     setTimeout(() => { const ga = el('div'), ta = el('div'); g209.append(ta, ga);
       if (window.CFX_TALLAS) CFX_TALLAS.publico(ta, { rpc: (f, x) => rpc(f, x), llave: codigo });
       if (window.CFX_GARANTIAS) CFX_GARANTIAS.publico(ga, { rpc: (f, x) => rpc(f, x) });
-      if (window.CFX_ARRIENDOS) { const ar = el('div'); g209.append(ar); CFX_ARRIENDOS.publico(ar, { rpc: (f, x) => rpc(f, x), llave: codigo }); } }, 0);  // G209 e 📅 arriendos
+      if (window.CFX_ARRIENDOS) { const ar = el('div'); g209.append(ar); CFX_ARRIENDOS.publico(ar, { rpc: (f, x) => rpc(f, x), llave: codigo }); }
+      if (window.CFX_OFERTAS) { const of = el('div'); g209.append(of); CFX_OFERTAS.publico(of, { rpc: (f, x) => rpc(f, x), llave: codigo }); } }, 0);  // G209 e 📅 arriendos · G209 f 💬 ofertas
     const porConfirmar = D.movimientos.filter((m) => m.tipo === 'cargo' && m.confirmacion === 'pendiente' && !m.anulado);
     const cuotasProx = D.cuotas.filter((v) => v.estado === 'activa').flatMap((v) => v.cuotas.filter((q) => q.pagado < q.monto).map((q) => ({ ...q, venta: v.descripcion }))).sort((a, b) => a.vence < b.vence ? -1 : 1);
     const prox = cuotasProx[0];

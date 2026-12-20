@@ -244,10 +244,10 @@
     const [v, a, b] = h.split('/');
     S.vista = v;
     document.querySelectorAll('#nav a').forEach((x) => x.classList.toggle('activo', x.dataset.v === v || (v === 'cliente' && x.dataset.v === 'clientes') ||
-      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos'].includes(v) && x.dataset.v === 'mas')));
+      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas'].includes(v) && x.dataset.v === 'mas')));
     const vistas = { inicio: vInicio, caja: vCaja, clientes: vClientes, cliente: vCliente, anotar: vAnotar, mas: vMas, comprobantes: vComprobantes, reportes: vReportes,
       productos: vProductos, ayudantes: vMas, ajustes: vAjustes, plan: vPlan, avisos: vAvisos, cuenta: vCuenta, ayuda: vAyuda, pendientes: vPendientes, soporte: vSoporte,
-      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence, encargos: vEncargos, garantias: vGarantias, ficha: vFicha, tallas: vTallas, arriendos: vArriendos };
+      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence, encargos: vEncargos, garantias: vGarantias, ficha: vFicha, tallas: vTallas, arriendos: vArriendos, ofertas: vOfertas };
     const fn = vistas[v] || vInicio;
     if (!silencioso) window.scrollTo(0, 0);
     Promise.resolve(fn(a, b)).catch(error);
@@ -1249,6 +1249,7 @@
       window.CFX_FICHA && { k: 'ficha', ico: '📋', t: 'Ficha técnica', d: 'Tus campos para lo que vendes o atiendes', dato: mod('ficha') ? '' : '🧩', grupo: g, ir: '#ficha' },  // G209 d (núcleo)
       window.CFX_TALLAS && { k: 'tallas', ico: '📏', t: 'Guía de tallas', d: 'Tu cliente ve su talla en su link', dato: mod('tallas') ? '' : '🧩', grupo: g, ir: '#tallas' },  // G209 d (núcleo)
       window.CFX_ARRIENDOS && { k: 'arriendos', ico: '📅', t: 'Arriendos', d: 'Arrienda por hora, día o mes', dato: mod('arriendos') ? '' : '🧩', grupo: g, ir: '#arriendos' },  // G209 e (núcleo)
+      window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: 3 días para responder', dato: mod('ofertas') ? '' : '🧩', grupo: g, ir: '#ofertas' },  // G209 f (núcleo)
       d && { k: 'pagar', ico: '📤', t: 'Cuentas por pagar', d: 'Lo que debes a proveedores', dato: mod('cuentas_pagar') ? '' : '🧩', grupo: g, ir: '#pagar' },
       { k: 'cierre', ico: '💵', t: 'Caja: abrir y cerrar', d: 'Cuadra el efectivo de cada turno', dato: mod('cierre_caja') ? '' : '🧩', grupo: g, ir: '#cierre' },
       d && { k: 'avisovence', ico: '🔔', t: 'Aviso de vencimiento', d: 'Le avisamos solo al cliente', dato: mod('aviso_vence') ? '' : '🧩', grupo: g, ir: '#avisovence' },
@@ -2470,6 +2471,13 @@
     const z = el('div');
     pintar(el('h2', null, '📅 Arriendos'), z);
     return CFX_ARRIENDOS.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }), negocio: (S.neg && S.neg.nombre) || '', link: (tk) => RAIZ + 'c/?arriendo=' + tk });
+  }
+  // 💬 Ofertas con plazo (G209 f · núcleo CFX_OFERTAS): el cliente ofrece desde su portal; el link de la respuesta abre su portal (c/?oferta=…).
+  function vOfertas() {
+    if (!mod('ofertas')) return sinModulo('ofertas', '💬 Ofertas de clientes');
+    const z = el('div');
+    pintar(el('h2', null, '💬 Ofertas de clientes'), z);
+    return CFX_OFERTAS.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }), negocio: (S.neg && S.neg.nombre) || '', link: (tk) => RAIZ + 'c/?oferta=' + tk });
   }
   // 📦 Encargos con abono (G209 c · núcleo CFX_ENCARGOS): el abono y el saldo entran a la caja como ingreso; la devolución, como gasto.
   function vEncargos() {
