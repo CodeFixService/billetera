@@ -78,7 +78,7 @@
     const bt = h('button', { type: 'button', class: 'cfx-fi-bt pri anc', onclick: async () => {
       const campos = [...marcas.values()].filter(([ch]) => ch.checked).map(([, c]) => c);
       bt.disabled = true;
-      try { await o.rpc('cfx_ficha_cfg_guardar', { p_plantilla: sel, p_campos: campos }); aviso('✅ Ficha guardada'); listo(); } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
+      try { await o.rpc('cfx_ficha_cfg_guardar', { p_plantilla: sel, p_campos: campos }); aviso('✅ Ficha guardada'); listo(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ficha'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
     } }, 'Guardar campos');
     pintar();
     z.replaceChildren(h('div', { class: 'cfx-fi-c' }, h('h3', null, '⚙️ Campos de tu ficha'), h('p', { class: 'cfx-fi-sut' }, 'Elige una plantilla y marca lo que quieres anotar. Lo ya escrito nunca se borra.'),
@@ -90,7 +90,7 @@
     estilo();
     z.replaceChildren(h('p', { class: 'cfx-fi-sut' }, 'Cargando…'));
     let d, l = [];
-    try { d = await o.rpc('cfx_ficha_cfg', {}); if (d.activo) l = (await o.rpc('cfx_ficha_lista', {})) || []; } catch (e) { z.replaceChildren(h('p', { class: 'cfx-fi-sut' }, '⚠️ ' + (e.message || e))); return; }
+    try { d = await o.rpc('cfx_ficha_cfg', {}); if (d.activo) l = (await o.rpc('cfx_ficha_lista', {})) || []; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ficha'); z.replaceChildren(h('p', { class: 'cfx-fi-sut' }, '⚠️ ' + (e.message || e))); return; }
     const recargar = () => panel(z, o);
     const R = h('div', { class: 'cfx-fi' });
     if (!d.activo) {
@@ -111,7 +111,7 @@
       h('b', null, f.titulo || 'Ficha'), h('div', { class: 'cfx-fi-sut' }, 'Actualizada ' + fecha(f.updated_at)), tabla(d.campos, f.datos),
       d.dueno ? h('div', { class: 'cfx-fi-acc' }, h('button', { type: 'button', class: 'cfx-fi-bt', 'aria-label': 'Borrar ficha', onclick: async () => {
         if (!await confirmar('¿Borrar la ficha "' + (f.titulo || '') + '"?')) return;
-        try { await o.rpc('cfx_ficha_borrar', { p_id: f.id }); recargar(); } catch (e) { aviso('⚠️ ' + (e.message || e)); } } }, '🗑️')) : null)));
+        try { await o.rpc('cfx_ficha_borrar', { p_id: f.id }); recargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ficha'); aviso('⚠️ ' + (e.message || e)); } } }, '🗑️')) : null)));
     R.append(h('div', { class: 'cfx-fi-c' }, h('h3', null, 'Últimas fichas'), l.length ? [barra, lista] : h('p', { class: 'cfx-fi-sut' }, 'Se llenan desde cada orden, reserva o producto (botón 📋 Ficha técnica).')));
     z.replaceChildren(R);
     if (l.length && window.CFX_FILTRO && window.CFX_FILTRO.montar) window.CFX_FILTRO.montar(barra, { en: lista, buscar: 'Buscar patente, modelo, serie…', fecha: true, orden: true, clave: 'cfx-fichas', min: 4, vacio: 'Ninguna ficha coincide' });
@@ -133,7 +133,7 @@
         const bt = h('button', { type: 'button', class: 'cfx-fi-bt pri anc', onclick: async () => {
           bt.disabled = true;
           try { const r = await o.rpc('cfx_ficha_guardar', { p_tipo: o.ref_tipo || '', p_ref: String(o.ref_id), p_titulo: o.titulo || '', p_datos: Object.fromEntries(ctl.map(([c, x]) => [c.k, x.value])) });
-            d.ficha = r; pintar(); } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
+            d.ficha = r; pintar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ficha'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
         } }, 'Guardar ficha');
         zona.replaceChildren(h('div', { class: 'cfx-fi-l' }, ctl.map(([c, x]) => h('label', null, c.t + (c.u ? ' (' + c.u + ')' : ''), x)), bt,
           h('button', { type: 'button', class: 'cfx-fi-bt anc', onclick: pintar }, 'Cancelar')));

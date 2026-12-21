@@ -208,7 +208,7 @@
           if (/^#/.test(x.ir)) { if (location.hash === x.ir) window.dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = x.ir; }
           else location.href = x.ir;
         } else if (x.accion) x.accion();
-      } catch (e) { if (window.CFX_AVISO && CFX_AVISO.mostrar) CFX_AVISO.mostrar('No se pudo abrir: ' + e.message); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'buscar'); if (window.CFX_AVISO && CFX_AVISO.mostrar) CFX_AVISO.mostrar('No se pudo abrir: ' + e.message); }
     }
     function cerrar() { R.hidden = true; R.innerHTML = ''; I.setAttribute('aria-expanded', 'false'); X.hidden = !I.value; items = []; sel = -1; }
     function fila(x, P, i) {
@@ -269,7 +269,7 @@
       sel = Math.max(-1, Math.min(i, bs.length - 1));
       if (sel >= 0) { bs[sel].classList.add('on'); bs[sel].scrollIntoView({ block: 'nearest' }); }
     }
-    const preparar = () => { if (preparado) return; preparado = true; try { if (cfg.preparar) cfg.preparar(); } catch (e) { /* la app sigue igual */ } setTimeout(recordarMenu, 300); };
+    const preparar = () => { if (preparado) return; preparado = true; try { if (cfg.preparar) cfg.preparar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'buscar · preparar'); /* la app sigue igual */ } setTimeout(recordarMenu, 300); };
 
     I.addEventListener('focus', () => { preparar(); pintar(); });
     I.addEventListener('input', () => { clearTimeout(tm); X.hidden = !I.value; Object.keys(abiertos).forEach((k) => delete abiertos[k]); tm = setTimeout(pintar, 160); });

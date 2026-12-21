@@ -55,7 +55,7 @@
       if (o.listo) await o.listo();
       await aviso('✅', 'Listo', 'Reporte "' + nombre + '" limpio. Empiezas de cero.');
       return true;
-    } catch (e) {
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'limpiar');
       await aviso('⚠️', 'No se pudo limpiar', (e && e.message) || String(e));
       return false;
     } finally {

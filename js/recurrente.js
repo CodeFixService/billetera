@@ -36,7 +36,7 @@
     z.innerHTML = '<p class="cfx-rc-sut">Cargando…</p>';
     let d, cli = [], prods = [];
     try { [d, cli, prods] = await Promise.all([r1(rpc, 'cfx_recurrente_lista'), o.clientes ? o.clientes().catch(() => []) : [], o.productos ? o.productos().catch(() => []) : []]); }
-    catch (e) { z.innerHTML = '<p class="cfx-rc-mal">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message || e) + '</p>'; return; }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'recurrente'); z.innerHTML = '<p class="cfx-rc-mal">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message || e) + '</p>'; return; }
     cli = cli || []; prods = (prods || []).filter((p) => p && p.nombre);
     try { const id = new URL(location.href).searchParams.get('cfx_rec'); if (id) await rpc('cfx_recurrente_revisar', { p_id: id }); } catch (e) { /* sin red */ }
     const L = d.items || [], R = d.resumen || {};
@@ -160,7 +160,7 @@
           window.open('https://wa.me/' + wa(x.whatsapp) + '?text=' + encodeURIComponent('Hola ' + x.nombre + ' 👋 Para que tu compra de ' + (x.tienda || '') + ' (' + plata(x.total) + ', ' + cadaTxt(x.cada) + ') se pague sola, autoriza tu tarjeta aquí: ' + r.url), '_blank', 'noopener');
           aviso('📲 Link enviado: queda ⚡ cuando lo autorice'); return;
         }
-      } catch (e) { D().avisar('⚠️ ' + (e.message || e)); } finally { b.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'recurrente'); D().avisar('⚠️ ' + (e.message || e)); } finally { b.disabled = false; }
     };
   }
 
@@ -188,7 +188,7 @@
           const m = await D().pedir('⚡ Pago automático: autorizas tu tarjeta 1 vez en Mercado Pago y se cobra sola ' + cadaTxt(x.cada) + ' (' + plata(x.total) + '). Lo puedes pausar aquí cuando quieras. Tu correo de Mercado Pago:', x.correo || '', { si: 'Ir a Mercado Pago' });
           if (!m) return; const r = await r1(rpc, 'cfx_recurrente_auto', { p_id: x.id, p_correo: m, p_volver: volver(x.id) }); location.href = r.url; return;
         }
-      } catch (e) { D().avisar('⚠️ ' + (e.message || e)); } finally { b.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'recurrente'); D().avisar('⚠️ ' + (e.message || e)); } finally { b.disabled = false; }
     };
   }
   window.CFX_RECURRENTE = { montar, mias };

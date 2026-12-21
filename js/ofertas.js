@@ -78,7 +78,7 @@
       try {
         const r = await o.rpc('cfx_oferta_guardar', { p: { que: f.que.value, precio: f.precio.value.trim() ? num(f.precio.value) : null, oferta: num(f.oferta.value), nombre: f.nombre.value, tel: f.tel.value, nota: f.nota.value } });
         aviso('💬 Oferta ' + r.codigo + ' anotada · tienes 3 días'); listo(r);
-      } catch (er) { aviso('⚠️ ' + (er.message || er)); } finally { bt.disabled = false; }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'ofertas'); aviso('⚠️ ' + (er.message || er)); } finally { bt.disabled = false; }
     } }, 'Guardar oferta');
     z.replaceChildren(h('div', { class: 'cfx-of-c' }, h('h3', null, '➕ Anotar oferta'), h('label', null, 'Producto', f.que),
       h('div', { class: 'cfx-of-dos' }, h('label', null, 'Precio publicado', f.precio), h('label', null, 'Ofrece', f.oferta)),
@@ -95,7 +95,7 @@
         const r = await o.rpc('cfx_oferta_responder', { p_id: e.id, p_accion: k, p_monto: monto || null, p_nota: nota || null });
         aviso((k === 'aceptar' ? '✅ Aceptada' : k === 'contra' ? '🔁 Contraoferta enviada' : '❌ Rechazada') + (r.avisado ? ' · el cliente ya recibió el aviso' : wa(e.tel) ? ' · avísale por WhatsApp' : ''));
         recargar();
-      } catch (er) { aviso('⚠️ ' + (er.message || er)); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'ofertas'); aviso('⚠️ ' + (er.message || er)); }
     };
     if (e.estado === 'pendiente') {
       acc.append(
@@ -133,7 +133,7 @@
     estilo();
     z.replaceChildren(h('p', { class: 'cfx-of-sut' }, 'Cargando…'));
     let d;
-    try { d = await o.rpc('cfx_oferta_lista', {}); } catch (e) { z.replaceChildren(h('p', { class: 'cfx-of-sut' }, '⚠️ ' + (e.message || e))); return; }
+    try { d = await o.rpc('cfx_oferta_lista', {}); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ofertas'); z.replaceChildren(h('p', { class: 'cfx-of-sut' }, '⚠️ ' + (e.message || e))); return; }
     const recargar = () => panel(z, o);
     const R = h('div', { class: 'cfx-of' });
     const cu = d.cuenta || {};
@@ -173,7 +173,7 @@
     const hacer = async (k, txt) => {
       if (!(await confirmar(txt))) return;
       try { await o.rpc('cfx_oferta_cliente', { p_token: t, p_accion: k }); aviso(k === 'aceptar' ? '✅ ¡Listo! Pasa a buscarlo' : k === 'retirar' ? 'Oferta retirada' : 'Respuesta enviada'); }
-      catch (er) { aviso('⚠️ ' + (er.message || er)); }
+      catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'ofertas'); aviso('⚠️ ' + (er.message || er)); }
       repintar();
     };
     if (e.estado === 'contra') acc.append(
@@ -225,7 +225,7 @@
         guardar(r.token);
         zona.replaceChildren(h('div', { class: 'cfx-of-c' }, h('p', null, '✅ ¡Oferta enviada! El negocio tiene 3 días para responder; te avisamos por WhatsApp.'), h('div', { class: 'cfx-of-big' }, r.codigo)));
         alListo();
-      } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { env.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ofertas'); aviso('⚠️ ' + (e.message || e)); } finally { env.disabled = false; }
     } }, 'Enviar oferta');
     zona.replaceChildren(h('div', { class: 'cfx-of-c' }, h('label', null, 'Producto', f.que), prods.length && !fijo ? h('datalist', { id: dl }, prods.slice(0, 300).map((p) => h('option', { value: String(p.que || p.nombre || '') }))) : null,
       precio, h('label', null, '¿Cuánto ofreces?', f.oferta), h('div', { class: 'cfx-of-dos' }, h('label', null, 'Tu nombre', f.nombre), h('label', null, 'WhatsApp', f.tel)),

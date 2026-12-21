@@ -489,7 +489,7 @@
   const fechaAv = (f) => { try { return f ? new Date(f).toLocaleString('es', { dateStyle: 'short', timeStyle: 'short' }) : ''; } catch (e) { return ''; } };
   async function contarAvisos() {
     if (!CFG.avisos || typeof CFG.avisos.lista !== 'function') return;
-    try { avL = (await CFG.avisos.lista()) || []; avN = avL.filter((x) => !x.leido).length; pintarBoya(); } catch (e) { /* sin red */ }
+    try { avL = (await CFG.avisos.lista()) || []; avN = avL.filter((x) => !x.leido).length; pintarBoya(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda · avisos'); /* sin red */ }
   }
   async function ventanaAvisos() {
     const A = CFG.avisos, h = hoja('<span class="cfx-hm-ic no-ico">' + SVG_CAMPANA + '</span><span class="cfx-hm-tx">Avisos</span>', contarAvisos);
@@ -512,7 +512,7 @@
       if (ev.target.closest('.cfx-av-todos')) {
         const T = '¿Borrar todos tus avisos? Solo verás los que lleguen desde ahora.';
         if (!(await (window.CFX_DIALOGO ? CFX_DIALOGO.confirmar(T, { si: 'Borrar' }) : confirm(T)))) return;
-        await salirTodos(); try { await A.limpiar(); avL = []; } catch (e) { aviso((e && e.message) || 'No se pudo borrar.'); } return pintar();
+        await salirTodos(); try { await A.limpiar(); avL = []; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); aviso((e && e.message) || 'No se pudo borrar.'); } return pintar();
       }
       const f = ev.target.closest('.cfx-av-f'); if (f) abrirAviso(+f.dataset.i, pintar);
     };
@@ -596,7 +596,7 @@
     h.zona.innerHTML = '<p style="margin:4px 0 14px">' + (on ? 'Los avisos están activos: te llegan al teléfono aunque la app esté cerrada.' : 'Activa los avisos para enterarte al tiro, aunque la app esté cerrada.') + '</p>' +
       (!on && I && I.activarPush ? '<button type="button" class="cfx-pf-si" style="width:100%">Activar avisos</button><p class="cfx-av-err" style="color:#dc2626;margin:8px 0 0"></p>' : '');
     const b = h.zona.querySelector('button'); if (!b) return;
-    b.onclick = async () => { b.disabled = true; try { await I.activarPush(); h.zona.querySelector('p').textContent = 'Listo: los avisos quedaron activos.'; b.remove(); } catch (e) { b.disabled = false; h.zona.querySelector('.cfx-av-err').textContent = (e && e.message) || 'No se pudo activar.'; } };
+    b.onclick = async () => { b.disabled = true; try { await I.activarPush(); h.zona.querySelector('p').textContent = 'Listo: los avisos quedaron activos.'; b.remove(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); b.disabled = false; h.zona.querySelector('.cfx-av-err').textContent = (e && e.message) || 'No se pudo activar.'; } };
   }
   // Inicio: la primera pantalla de la app en esta sesión. Cerrar sesión: la función de la app, su botón, o se borra la sesión guardada.
   function inicio() { cerrar(); let u = ''; try { u = sessionStorage.getItem('cfx-inicio') || ''; } catch (e) { /* nada */ } location.href = u || RAIZ; }
@@ -1046,7 +1046,7 @@
         const L = await rpc('cfx_registro_lista', { p_limite: 300 });
         l.innerHTML = L.length ? L.map((x) => '<div class="cfx-reg-f"><b>' + esc(x.accion) + '</b><span>' + esc(x.detalle || '') + '</span><small>' + esc(x.quien || '') + ' · ' + new Date(x.creado).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small></div>').join('')
           : '<p style="margin:8px 0;color:var(--cfx-texto-2,#5b6472)">Sin cambios registrados.</p>';
-      } catch (x) { l.innerHTML = '<p>' + esc(x.message || x) + '</p>'; }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); l.innerHTML = '<p>' + esc(x.message || x) + '</p>'; }
     };
     caja.querySelector('.cfx-reg-b').onclick = (ev) => {
       const b = ev.target.closest('[data-d]'); if (!b) return;
@@ -1056,7 +1056,7 @@
       c.querySelector('[data-si]').onclick = async (e) => {
         e.target.disabled = true;
         try { const n = await rpc('cfx_registro_borrar', { p_dias: d }); cerrar(); aviso('🧹 Registro borrado (' + n + ')'); pintar(); if (o.recargar) o.recargar(); }
-        catch (x) { e.target.disabled = false; aviso(x.message || String(x)); }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); e.target.disabled = false; aviso(x.message || String(x)); }
       };
     };
     pintar();
@@ -1245,12 +1245,12 @@
           : '<p>Aún no hay mensajes. ¡Cuéntanos en qué te ayudamos!</p>';
         cuerpo.scrollTop = cuerpo.scrollHeight;
         if (estado.sin_leer) { estado.sin_leer = 0; pintarBoya(); }
-      } catch (x) { lista.innerHTML = '<p>' + esc(x.message || x) + '</p>'; }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); lista.innerHTML = '<p>' + esc(x.message || x) + '</p>'; }
     }
     caja.querySelector('[data-enviar]').onclick = async (ev) => {
       const t = ta.value.trim(); if (!t) return;
       ev.target.disabled = true; err.textContent = '';
-      try { await rpc('cfx_chat_enviar', { p_texto: t }); ta.value = ''; await cargar(); } catch (x) { err.textContent = (x && x.message) || String(x); }
+      try { await rpc('cfx_chat_enviar', { p_texto: t }); ta.value = ''; await cargar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); err.textContent = (x && x.message) || String(x); }
       ev.target.disabled = false;
     };
     await cargar();
@@ -1288,7 +1288,7 @@
     fi.onchange = async () => {
       const f = fi.files && fi.files[0]; if (!f) return; err.textContent = '';
       try { foto = window.CFX_ACHICAR ? await CFX_ACHICAR(f, 'comprobante') : await new Promise((ok, mal) => { if (f.size > 280000) return mal(new Error('La foto es muy pesada')); const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = mal; r.readAsDataURL(f); }); }
-      catch (x) { foto = null; err.textContent = (x && x.message) || 'No se pudo leer la foto'; }
+      catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); foto = null; err.textContent = (x && x.message) || 'No se pudo leer la foto'; }
       pintarFoto();
     };
     async function mias() {
@@ -1313,7 +1313,7 @@
         caja.querySelector('.ca-cuerpo').innerHTML = '<p style="font-size:40px;text-align:center;margin:10px 0">✅</p><h3 style="text-align:center;margin:0 0 6px">¡Gracias por avisarnos!</h3>' +
           '<p style="text-align:center;margin:0">Lo revisamos y te llega un aviso con la respuesta.</p><div data-mias></div>';
         ev.target.remove(); mias();
-      } catch (x) { err.textContent = /Could not find|does not exist|PGRST202/i.test((x && x.message) || '') ? 'Esta opción llega con la próxima actualización de la app (máx. 10 minutos).' : (x && x.message) || String(x); ev.target.disabled = false; }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'ayuda'); err.textContent = /Could not find|does not exist|PGRST202/i.test((x && x.message) || '') ? 'Esta opción llega con la próxima actualización de la app (máx. 10 minutos).' : (x && x.message) || String(x); ev.target.disabled = false; }
     };
     mias();
     ta.focus();
@@ -1476,7 +1476,7 @@
     z.onchange = async (ev) => {
       const i = ev.target.closest('[data-c]'); if (!i) return;
       i.disabled = true;
-      try { c = await R('cfx_consent_guardar', { p_tipo: i.dataset.c, p_si: i.checked }); aviso(i.checked ? '✓ Aceptado' : '✓ Ya no te llegan'); } catch (e) { i.checked = !i.checked; aviso((e && e.message) || 'No se pudo guardar.'); }
+      try { c = await R('cfx_consent_guardar', { p_tipo: i.dataset.c, p_si: i.checked }); aviso(i.checked ? '✓ Aceptado' : '✓ Ya no te llegan'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); i.checked = !i.checked; aviso((e && e.message) || 'No se pudo guardar.'); }
       i.disabled = false;
     };
     z.onclick = async (ev) => {
@@ -1494,7 +1494,7 @@
           z.querySelector('[data-form]').hidden = true; z.querySelector('[data-txt]').value = ''; aviso('✓ Solicitud enviada');
         }
         L = await R('cfx_derechos_mios'); lista();
-      } catch (e) { aviso((e && e.message) || 'No se pudo. Revisa tu internet.'); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); aviso((e && e.message) || 'No se pudo. Revisa tu internet.'); }
       b.disabled = false;
     };
   }
@@ -1596,7 +1596,7 @@
         if (b.dataset.a === 'share' && navigator.share) { try { await navigator.share({ text: txt, url: link }); } catch (e) { /* cancelado */ } }
         else { try { await navigator.clipboard.writeText(link); b.querySelector('b').textContent = '¡Copiado!'; } catch (e) { /* sin permiso */ } }
       };
-    } catch (e) { caja.querySelector('#caRef').innerHTML = '<p>' + esc(e.message) + '</p>'; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); caja.querySelector('#caRef').innerHTML = '<p>' + esc(e.message) + '</p>'; }
   }
   // ---------- Bloqueo con PIN (si la cuenta tiene uno): al abrir la app y después de 5 min en segundo plano ----------
   let pinFuera = 0;
@@ -1841,7 +1841,7 @@
         '.cfx-promo .cfx-pr-msg{min-height:1.2em;color:var(--cfx-texto-2,#5b6472)}.cfx-promo .cfx-pr-foto{max-width:120px;max-height:120px;border-radius:var(--cfx-radio-chico,12px);display:block;margin-top:6px}';
       document.head.appendChild(st);
     }
-    let d; try { d = await rpc('cfx_promos_mias'); } catch (e) { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; return; }
+    let d; try { d = await rpc('cfx_promos_mias'); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; return; }
     let ed = null, foto = '';
     const hoy = new Date().toISOString().slice(0, 10);
     const estado = (x) => !x.activo ? '⏸️ Pausada' : x.hasta && x.hasta < hoy ? '⌛ Terminó' : x.desde && x.desde > hoy ? '📅 Desde el ' + fecha(x.desde) : '🟢 Al aire';
@@ -1868,7 +1868,7 @@
       const v = z.querySelector('#cfxPrFv'), msg = (t) => { const m = z.querySelector('.cfx-pr-msg'); if (m) m.textContent = t; };
       if (v && foto) v.innerHTML = '<img class="cfx-pr-foto" alt="Foto de la promo" src="' + esc(window.CFX_URL(foto)) + '"> <button type="button" class="small alt" data-pr="sinfoto">Quitar foto</button>';
       const fi = z.querySelector('#cfxPrF');
-      if (fi) fi.onchange = async () => { const f = fi.files && fi.files[0]; if (!f) return; try { foto = await achicarPromo(f); pintar(); } catch (e) { msg('⚠️ ' + e.message); } };
+      if (fi) fi.onchange = async () => { const f = fi.files && fi.files[0]; if (!f) return; try { foto = await achicarPromo(f); pintar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); msg('⚠️ ' + e.message); } };
       z.querySelector('.cfx-promo').onclick = async (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         const q = (s) => (z.querySelector(s) || {}).value || '';
@@ -1891,7 +1891,7 @@
             await rpc('cfx_promo_borrar', { p_id: x.id });
           } else await rpc('cfx_promo_guardar', { p: Object.assign({}, x, { activo: !x.activo }) });
           d = await rpc('cfx_promos_mias'); pintar();
-        } catch (e) { b.disabled = false; msg('⚠️ ' + (e.message || e)); }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda'); b.disabled = false; msg('⚠️ ' + (e.message || e)); }
       };
     }
     pintar();
@@ -1967,7 +1967,7 @@
     const cargarRs = () => (cargaRs = cargaRs || new Promise((ok, no) => { const s = document.createElement('script'); s.src = String(yo || '').replace(/[^/]*$/, '') + 'resenas.js';
       s.onload = () => (window.CFX_RESENAS.cargador ? no(new Error('Actualiza la app')) : ok()); s.onerror = () => { cargaRs = null; no(new Error('No se pudo cargar. Revisa tu conexión.')); }; document.head.appendChild(s); }));
     window.CFX_RESENAS = {
-      pedir(link, o) { if (!/^https:\/\//.test(String(link || '').trim())) return false; cargarRs().then(() => window.CFX_RESENAS.pedir(link, o)).catch(() => {}); return true; },
+      pedir(link, o) { if (!/^https:\/\//.test(String(link || '').trim())) return false; cargarRs().then(() => window.CFX_RESENAS.pedir(link, o)).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda · reseñas'); }); return true; },
       panel(z, o) { return cargarRs().then(() => window.CFX_RESENAS.panel(z, o)).catch((e) => { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; }); },
       cargador: true };
   }
@@ -1989,7 +1989,7 @@
       s.onload = () => (window.CFX_ENCARGOS.cargador ? no(new Error('Actualiza la app')) : ok()); s.onerror = () => { cargaEn = null; no(new Error('No se pudo cargar. Revisa tu conexión.')); }; document.head.appendChild(s); }));
     window.CFX_ENCARGOS = {
       panel(z, o) { return cargarEn().then(() => window.CFX_ENCARGOS.panel(z, o)).catch((e) => { z.innerHTML = '<p class="muted">⚠️ ' + esc(e.message || e) + '</p>'; }); },
-      publico(z, o) { return cargarEn().then(() => window.CFX_ENCARGOS.publico(z, o)).catch(() => {}); },
+      publico(z, o) { return cargarEn().then(() => window.CFX_ENCARGOS.publico(z, o)).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda · encargos'); }); },
       cargador: true };
   }
   // G209 d 🛡️ Garantías · 📋 Ficha técnica · 📏 Guía de tallas · G209 e 📅 Arriendos · G209 f 💬 Ofertas (núcleo): cada archivo se carga recién al usarlo.
@@ -2640,7 +2640,7 @@
       const S = rdRueda(), osc = q('.cfx-rd-osc'); cv.width = cv.height = S.width; cv.getContext('2d').drawImage(S, 0, 0);
       let pend = 0, ult = 0, cola = 0;
       // La app de atrás se prueba como máximo cada 120 ms (y siempre al soltar): el dedo y la rueda van a 60 cuadros por segundo.
-      const probarYa = () => { clearTimeout(cola); cola = 0; ult = performance.now(); try { op.alProbar(cols[0], degOn ? cols[1] : ''); } catch (e) { /* la app no pudo probar */ } };
+      const probarYa = () => { clearTimeout(cola); cola = 0; ult = performance.now(); try { op.alProbar(cols[0], degOn ? cols[1] : ''); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ayuda · colores'); /* la app no pudo probar */ } };
       const probarLuego = (ahora) => { if (!op.alProbar) return; if (ahora) return probarYa(); const f = 120 - (performance.now() - ult); if (f <= 0) probarYa(); else if (!cola) cola = setTimeout(probarYa, f); };
       function pintar(probar) {
         const c = hexHsv(hsv[0], hsv[1], hsv[2]); cols[idx] = c; osc.style.opacity = String(1 - hsv[2]);

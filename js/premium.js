@@ -150,9 +150,9 @@
       m.innerHTML = '<h3 class="cfxp-sec">' + IC('🧩 ', 'apps') + 'Módulos</h3><p class="cfxp-sub">Packs y módulos sueltos: sumas solo lo que tu negocio usa.</p><div></div>';
       caja.appendChild(m);
       const t = window.CFX_MODULOS_TIENDA.montar(m.lastChild, { rpc: o.rpc, alCambiar: (o.modulos && o.modulos.alCambiar) || (() => setTimeout(() => location.reload(), 1500)) });
-      if (t && t.cargar) Promise.resolve(t.cargar()).then((D) => { if (D && caja.isConnected) { T = D; montar(null); } }).catch(() => { /* sin tienda: queda igual */ });
+      if (t && t.cargar) Promise.resolve(t.cargar()).then((D) => { if (D && caja.isConnected) { T = D; montar(null); } }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'premium · tienda'); /* sin tienda: queda igual */ });
     }
-    if (o.rpc) Promise.resolve().then(() => o.rpc('cfx_pago_estado')).then((cx) => { if (cx && caja.isConnected) montar(cx); }).catch(() => { /* sin precios: queda igual */ });
+    if (o.rpc) Promise.resolve().then(() => o.rpc('cfx_pago_estado')).then((cx) => { if (cx && caja.isConnected) montar(cx); }).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'premium · precios'); /* sin precios: queda igual */ });
     return caja;
   }
   window.CFX_PLAN = { pintar: pintarPlan };

@@ -46,7 +46,7 @@
     // Escape (y "atrás" del teclado) también la cierra, igual que tocar afuera.
     capa.addEventListener('cancel', (ev) => { ev.preventDefault(); cerrar(); });
     let e = null;
-    try { e = await o.rpc('cfx_verif_estado'); } catch (x) { caja.innerHTML = '<p class="cp-err">' + esc(x.message) + '</p><button type="button" data-x>Cerrar</button>'; return; }
+    try { e = await o.rpc('cfx_verif_estado'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'verificar'); caja.innerHTML = '<p class="cp-err">' + esc(x.message) + '</p><button type="button" data-x>Cerrar</button>'; return; }
     if (e && e.estado !== 'rechazada') {
       caja.innerHTML = '<h2>' + IC('🪪 ', 'carnet') + 'Verificación</h2><div class="cp-ok">' + (e.estado === 'aprobada' ? IC('✅ ', 'ok', 'verde') + 'Tu identidad está verificada.' : IC('⏳ ', 'arena') + 'Tu verificación está en revisión. Te avisamos apenas la revisemos.') + '</div><button type="button" data-x style="width:100%">Cerrar</button>';
       return;
@@ -65,7 +65,7 @@
     caja.addEventListener('input', (ev) => { if (ev.target.id === 'cvRut') { o._rutIn = ev.target.value; o._rut = rutCompleto(ev.target.value); const v = caja.querySelector('#cvRutV'); if (v) v.textContent = o._rut ? 'Tu RUT: ' + o._rut : ''; } if (ev.target.id === 'cvDoc') o._doc = ev.target.value; });
     caja.addEventListener('change', async (ev) => {
       const f = ev.target.dataset && ev.target.dataset.f; if (!f || !ev.target.files[0]) return;
-      try { fotos[f] = await achicar(ev.target.files[0]); pintar(); } catch (x) { caja.querySelector('#cvErr').textContent = x.message; }
+      try { fotos[f] = await achicar(ev.target.files[0]); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'verificar'); caja.querySelector('#cvErr').textContent = x.message; }
     });
     caja.addEventListener('click', async (ev) => {
       const b = ev.target.closest('[data-enviar]'); if (!b) return;
@@ -76,7 +76,7 @@
       try {
         await o.rpc('cfx_verif_enviar', { p_rut: o._rut, p_documento: o._doc || '', p_frente: fotos.frente, p_reverso: fotos.reverso, p_selfie: fotos.selfie });
         caja.innerHTML = '<h2>' + IC('✅ ', 'ok', 'verde') + '¡Enviada!</h2><div class="cp-ok">Te avisamos apenas la revisemos.</div><button type="button" data-x style="width:100%">Cerrar</button>';
-      } catch (x) { err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = 'Enviar'; }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'verificar'); err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = 'Enviar'; }
     });
   }
   window.CFX_VERIFICAR = { abrir, rutOk };

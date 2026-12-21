@@ -39,7 +39,7 @@
     z.classList.add('cfx-cj'); z.dataset.cfxCierre = '1';
     z.innerHTML = '<p class="cfx-cj-sut">Cargando…</p>';
     let e;
-    try { e = await r1(rpc, 'cfx_caja_estado', {}); } catch (x) { z.innerHTML = '<p class="cfx-cj-mal">' + IC('⚠️ ', 'alerta', 'ambar') + esc(x.message || x) + '</p>'; return; }
+    try { e = await r1(rpc, 'cfx_caja_estado', {}); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'cierre'); z.innerHTML = '<p class="cfx-cj-mal">' + IC('⚠️ ', 'alerta', 'ambar') + esc(x.message || x) + '</p>'; return; }
     if (!e.puede) {  // módulo apagado o sin derecho: se dice y se ofrece (nunca en silencio)
       z.innerHTML = '<div class="cfx-cj-c" data-cj="modulo"><b>' + IC('🧩 ', 'apps') + 'Abrir y cerrar caja es un módulo</b>' +
         '<p class="cfx-cj-sut">Partes con tu efectivo, vendes y al cerrar cuentas: ves al tiro si cuadra, sobra o falta. Queda el historial de cada cierre.</p>' +
@@ -81,12 +81,12 @@
       z.querySelector('[data-cj="abrir"]').onclick = async (ev) => {
         const b = ev.currentTarget; b.disabled = true;
         try { await r1(rpc, 'cfx_caja_abrir', { p_inicial: num(ini.value), p_nota: '' }); aviso('✅ Caja abierta con ' + plata(num(ini.value))); montar(z, o); if (o.alCambiar) o.alCambiar('abierta'); }
-        catch (x) { b.disabled = false; aviso(x.message || x); }
+        catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'cierre'); b.disabled = false; aviso(x.message || x); }
       };
       const re = z.querySelector('[data-cj="reabrir"]');
       if (re) re.onclick = async () => {
         if (!(await D().confirmar('¿Reabrir la última caja? Vuelves a contar y cerrar.', { si: 'Reabrir', no: 'Cancelar' }))) return;
-        try { await r1(rpc, 'cfx_caja_reabrir', {}); montar(z, o); if (o.alCambiar) o.alCambiar('abierta'); } catch (x) { aviso(x.message || x); }
+        try { await r1(rpc, 'cfx_caja_reabrir', {}); montar(z, o); if (o.alCambiar) o.alCambiar('abierta'); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'cierre'); aviso(x.message || x); }
       };
       return;
     }
@@ -131,7 +131,7 @@
         const r = await r1(rpc, 'cfx_caja_cerrar', { p_contado: num(con.value), p_retiro: num(ret.value), p_nota: q('#cjNota').value.trim(), p_mov: fuente === 'base' ? null : movAhora() });
         aviso('✅ Caja cerrada: ' + difPlano(r.turno ? r.turno.diferencia : 0) + '. Ya puedes abrirla otra vez.');
         montar(z, o); if (o.alCambiar) o.alCambiar('cerrada');
-      } catch (x) { b.disabled = false; aviso(x.message || x); }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'cierre'); b.disabled = false; aviso(x.message || x); }
     };
   }
   window.CFX_CIERRE = { montar };

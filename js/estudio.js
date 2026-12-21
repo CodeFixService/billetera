@@ -75,7 +75,7 @@
     const rpc = o.rpc, ui = { v: 'idea', red: 'instagram', idea: null, semana: null, det: null };
     let D = { puede: false, lista: [] };
     z.innerHTML = '<p class="e-sub">' + IC('⏳ ', 'arena') + 'Cargando…</p>';
-    try { [D] = await Promise.all([rpc('cfx_estudio_mio'), cargarLibs()]); } catch (e) { z.innerHTML = '<p class="muted">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message || e) + '</p>'; return; }
+    try { [D] = await Promise.all([rpc('cfx_estudio_mio'), cargarLibs()]); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'estudio'); z.innerHTML = '<p class="muted">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message || e) + '</p>'; return; }
     if (!D || !Array.isArray(D.lista)) D = { puede: false, lista: [] };
     const L = D.lista;
     const conf = () => L.find((i) => i.tipo === 'conf');
@@ -204,7 +204,7 @@
     };
     function leerArchivo(cb) {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.csv,.txt,text/csv';
-      inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { const txt = window.Importador.decodificar(await f.arrayBuffer()); await cb(window.Importador.analizar(txt, f.name), f.name); pintar(); } catch (e) { toast('⚠️ ' + (e.message || e)); } };
+      inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { const txt = window.Importador.decodificar(await f.arrayBuffer()); await cb(window.Importador.analizar(txt, f.name), f.name); pintar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'estudio'); toast('⚠️ ' + (e.message || e)); } };
       inp.click();
     }
     const subirBase = () => leerArchivo(async (r) => {
@@ -425,7 +425,7 @@
         if (a === 'guardarM') { const nm = {}; z.querySelectorAll('[data-m]').forEach((i) => { if (i.value !== '') nm[i.dataset.m] = Math.max(0, Math.round(+i.value) || 0); }); await guardar([{ id: ui.det, estado: 'publicada', datos: Object.assign({}, get(ui.det).datos, { m: nm }) }]); toast('✅ Métricas guardadas: el motor ya aprende de esta'); ui.det = null; ui.v = 'semana'; return pintar(); }
         if (a === 'pedido') return window.open('https://wa.me/?text=' + encodeURIComponent(window.Motor.mensajePedido(idea, nombre)), '_blank', 'noopener');
         if (a === 'borrar') { if (!(await (window.CFX_DIALOGO ? CFX_DIALOGO.confirmar('¿Borrar esta idea?', { si: 'Borrar' }) : Promise.resolve(false)))) return; await borrar([ui.det]); ui.det = null; ui.v = 'semana'; return pintar(); }
-      } catch (e) { b.disabled = false; toast('⚠️ ' + (e.message || e)); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'estudio'); b.disabled = false; toast('⚠️ ' + (e.message || e)); }
     };
     pintar();
   }

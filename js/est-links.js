@@ -317,7 +317,7 @@
               Object.keys(r.m).forEach((k) => { const i = z.querySelector('[data-elm="' + k + '"]'); if (i && i.value === '') { i.value = r.m[k]; i.classList.add('lleno'); n++; } });
             }
             est.textContent = n ? '✅ Leí ' + n + ' número' + (n > 1 ? 's' : '') + ' (en verde). Revísalos y corrige si alguno no calza.' : '⚠️ No encontré números con nombre. Prueba con el pantallazo de "Estadísticas" o escríbelos.';
-          } catch (er) { est.textContent = '⚠️ ' + (er.message || er); } finally { b.disabled = false; }
+          } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'est-links'); est.textContent = '⚠️ ' + (er.message || er); } finally { b.disabled = false; }
         };
         inp.click(); return;
       }
@@ -330,7 +330,7 @@
         try {
           await o.alGuardar({ link: info ? info.link : (q('link').value.trim().slice(0, 200) || ''), red, formato: FORMATO_TIPO[tipo] || o.formato || '', fecha: q('fecha').value || null, hora,
             tema: q('tema') ? q('tema').value.trim().slice(0, 60) : '', titulo: q('titulo') ? q('titulo').value.trim().slice(0, 200) : '', m });
-        } catch (er) { b.disabled = false; (window.CFX_AVISO || (() => 0))('⚠️ ' + (er.message || er)); }
+        } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'est-links'); b.disabled = false; (window.CFX_AVISO || (() => 0))('⚠️ ' + (er.message || er)); }
       }
     };
   }

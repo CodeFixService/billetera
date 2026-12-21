@@ -134,7 +134,7 @@
     try {
       e = await Promise.race([o.rpc('cfx_pago_estado'), new Promise((_, no) => setTimeout(() => no(new Error('No pudimos cargar los planes (sin respuesta). Revisa tu conexión e inténtalo de nuevo.')), 15000))]);
       if (!e || typeof e !== 'object') throw new Error('No pudimos cargar los planes. Inténtalo de nuevo en un rato.');
-    } catch (x) {
+    } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos');
       if (abierta !== capa) return;  // ya la cerraron
       caja.innerHTML = '<p class="cp-err">' + esc(x.message || x) + '</p><div class="cp-fila"><button type="button" class="cp-si" data-re>Reintentar</button><button type="button" data-x>Cerrar</button></div>';
       caja.querySelector('[data-x]').onclick = cerrar; caja.querySelector('[data-re]').onclick = () => abrir(o); return;
@@ -193,7 +193,7 @@
           const r = await o.rpc('cfx_mp_revisar');
           if (r && r.aprobado) { mpMarca(false); armarListo(caja, r.pago); obligatorio = false; clearInterval(vigia); if (o.alPagar) o.alPagar(); return; }
           caja.querySelector('#cpErr').textContent = AUTO[u.medio] + ' aún no lo aprueba. Si ya pagaste, espera 1 minuto: se activa solo.'; b.disabled = false;
-        } catch (x) { caja.querySelector('#cpErr').textContent = (x && x.message) || String(x); b.disabled = false; }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); caja.querySelector('#cpErr').textContent = (x && x.message) || String(x); b.disabled = false; }
       });
     } else if (u && u.estado === 'pendiente') {
       caja.innerHTML = '<h2>' + IC('⏳ ', 'arena') + 'Pago en revisión</h2><div class="cp-ok">Recibimos tu comprobante de <b>' + pesos(u.monto) + '</b>. Normalmente lo revisamos en 5 a 10 minutos y te llega un aviso apenas se active.</div>' + pie;
@@ -272,7 +272,7 @@
       caja.addEventListener('change', async (ev) => {
         if (ev.target.id === 'cpRenovar') { o._renovar = ev.target.checked; o._pagado = ''; pintar(); return; }
         if (ev.target.id !== 'cpFoto' || !ev.target.files[0]) return;
-        try { foto = await achicar(ev.target.files[0]); pintar(); } catch (x) { caja.querySelector('#cpErr').textContent = x.message; }
+        try { foto = await achicar(ev.target.files[0]); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); caja.querySelector('#cpErr').textContent = x.message; }
       });
       caja.addEventListener('click', async (ev) => {
         const b = ev.target.closest('[data-p],[data-m],[data-copiar],[data-d],[data-enviar],[data-cupon],[data-sincupon],[data-key],[data-mp],[data-subq],[data-subrev],[data-motivo]'); if (!b) return;
@@ -293,7 +293,7 @@
               if (o.alPagar) o.alPagar(); return abrir(o);
             }
             const q = caja.querySelector('[data-subq]'); if (q) { q.dataset.listo = '1'; q.click(); }
-          } catch (x) { if (err) err.textContent = (x && x.message) || String(x); b.disabled = false; }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); if (err) err.textContent = (x && x.message) || String(x); b.disabled = false; }
           return;
         }
         if (b.dataset.p) { plan = L[+b.dataset.p]; o._pagado = ''; pintar(); }
@@ -308,7 +308,7 @@
             } else cupon = { codigo: cod, pct: await o.rpc('cfx_cupon_ver', { p_codigo: cod }) };
             o._pagado = ''; pintar();
           }
-          catch (x) { caja.querySelector('#cpErr').textContent = (x && x.message) || String(x); }
+          catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); caja.querySelector('#cpErr').textContent = (x && x.message) || String(x); }
         } else if ('sincupon' in b.dataset) { cupon = null; o._pagado = ''; pintar(); }
         else if ('key' in b.dataset) return;
         else if ('subq' in b.dataset || 'subrev' in b.dataset) {
@@ -320,7 +320,7 @@
             if ('subq' in b.dataset) { const r = await o.rpc('cfx_mp_sub_quitar', { p_producto: pr ? pr.clave : null }); if (!r || !r.ok) throw new Error((r && r.error) || 'Mercado Pago no respondió'); }
             else { const r = await o.rpc('cfx_mp_revisar'); if (r && r.aprobado) { armarListo(caja, r.pago); obligatorio = false; clearInterval(vigia); if (o.alPagar) o.alPagar(); return; } }
             return abrir(o);
-          } catch (x) { if (err) err.textContent = (x && x.message) || String(x); b.disabled = false; }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); if (err) err.textContent = (x && x.message) || String(x); b.disabled = false; }
         }
         else if ('mp' in b.dataset && o._renovar) {
           const err = caja.querySelector('#cpErr'), txt = b.textContent, correo = ((caja.querySelector('#cpMpCorreo') || {}).value || '').trim();
@@ -330,7 +330,7 @@
             const r = await o.rpc('cfx_mp_suscribir', { p_periodo: plan.k, p_producto: pr ? pr.clave : null, p_email: correo, p_volver: location.href.split('#')[0] });
             if (!r || !r.ok) throw new Error((r && r.error) || 'Mercado Pago no respondió');
             mpMarca(true); location.href = r.url;
-          } catch (x) { err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = txt; }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = txt; }
         }
         else if ('mp' in b.dataset) {
           // G85: ⚡ el cobro lo arma la base (mismo total que se ve aquí) y abre Mercado Pago; al volver se confirma solo.
@@ -341,7 +341,7 @@
             if (r && r.aprobado) { armarListo(caja, (await o.rpc('cfx_mp_revisar').catch(() => ({}))).pago); obligatorio = false; clearInterval(vigia); if (o.alPagar) o.alPagar(); return; }
             if (!r || !r.ok) throw new Error((r && r.error) || AUTO[medio] + ' no respondió');
             mpMarca(true); location.href = r.url;
-          } catch (x) { err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = txt; }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = txt; }
         }
         else if (b.dataset.m) { medio = b.dataset.m; o._pagado = ''; pintar(); }
         else if ('copiar' in b.dataset) { await copiar(String(monto())); b.textContent = '✓ Monto copiado'; }
@@ -368,7 +368,7 @@
             }
             caja.innerHTML = '<h2>' + IC('✅ ', 'ok', 'verde') + '¡Recibido!</h2><div class="cp-ok">Ya nos llegó tu comprobante. Lo revisamos en 5 a 10 minutos y te llega un aviso apenas se active. Puedes cerrar esta ventana.</div>' + pie;
             if (o.alPagar) o.alPagar();
-          } catch (x) { err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = 'Enviar comprobante'; }
+          } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); err.textContent = (x && x.message) || String(x); b.disabled = false; b.textContent = 'Enviar comprobante'; }
         }
       });
     }
@@ -381,7 +381,7 @@
           if (r && r.error) throw new Error(r.error);
           caja.innerHTML = '<h2>' + IC('🎉 ', 'chispa') + '¡Listo!</h2><div class="cp-ok">' + esc(r.nombre || 'Premium') + ' activo por ' + r.dias + ' días.</div><button type="button" data-x style="width:100%;margin-top:10px">Continuar</button>';
           obligatorio = false; clearInterval(vigia); if (o.alPagar) o.alPagar();
-        } catch (x) { caja.querySelector('#cpKeyErr').textContent = (x && x.message) || String(x); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); caja.querySelector('#cpKeyErr').textContent = (x && x.message) || String(x); }
         return;
       }
       const gr = ev.target.closest('[data-gratis]');
@@ -392,7 +392,7 @@
           caja.innerHTML = '<h2>' + IC('🎉 ', 'chispa') + '¡Listo!</h2><div class="cp-ok">' + IC('⭐ ', 'estrella', 'oro') + 'Eres Premium hasta el <b>' + new Date(r.hasta).toLocaleDateString('es-CL') + '</b>. ¡Gracias!</div>' +
             '<button type="button" class="cp-si" data-x style="width:100%;margin-top:10px">Continuar</button>';
           recargar = true; if (o.alPagar) o.alPagar();
-        } catch (x) { gr.disabled = false; const er = caja.querySelector('#cpGratisErr'); if (er) er.textContent = (x && x.message) || String(x); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); gr.disabled = false; const er = caja.querySelector('#cpGratisErr'); if (er) er.textContent = (x && x.message) || String(x); }
         return;
       }
       const pp = ev.target.closest('[data-propro]');
@@ -403,7 +403,7 @@
           caja.innerHTML = '<h2>' + IC('🎉 ', 'chispa') + '¡Listo!</h2><div class="cp-ok">' + IC('⭐ ', 'estrella', 'oro') + 'Premium gratis hasta el <b>' + new Date(r.hasta).toLocaleDateString('es-CL') + '</b>. Al terminar vuelves a gratis y no pierdes nada.</div>' +
             '<button type="button" class="cp-si" data-x style="width:100%;margin-top:10px">Continuar</button>';
           recargar = true; if (o.alPrueba) o.alPrueba(r);
-        } catch (x) { pp.disabled = false; const er = caja.querySelector('#cpProErr'); if (er) er.textContent = (x && x.message) || String(x); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); pp.disabled = false; const er = caja.querySelector('#cpProErr'); if (er) er.textContent = (x && x.message) || String(x); }
         return;
       }
       const ci = ev.target.closest('[data-compi]');
@@ -510,7 +510,7 @@
     const para = o.para || 'tus cobros';
     const avisar = (t) => (window.CFX_DIALOGO ? window.CFX_DIALOGO.avisar(t) : null);
     let m = {};
-    try { m = await o.rpc('cfx_mp_neg_estado') || {}; } catch (x) { el.innerHTML = '<p class="cp-mpn-nota">' + IC('⚠️ ', 'alerta', 'ambar') + esc(x.message || x) + '</p>'; return; }
+    try { m = await o.rpc('cfx_mp_neg_estado') || {}; } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); el.innerHTML = '<p class="cp-mpn-nota">' + IC('⚠️ ', 'alerta', 'ambar') + esc(x.message || x) + '</p>'; return; }
     if (!m.dueno) { el.innerHTML = ''; el.hidden = true; return; }
     flowNegocio(el, o);
     el.hidden = false; el.classList.add('cfx-mpn');
@@ -533,7 +533,7 @@
         await o.rpc('cfx_mp_neg_guardar', a === 'quitar' ? { p_token: null, p_activo: null } : { p_token: el.querySelector('#cfxMpnTok').value, p_activo: on ? on.checked : true });
         avisar(a === 'quitar' ? 'Mercado Pago desconectado' : '⚡ Mercado Pago guardado');
         mpNegocio(el, o);
-      } catch (x) { avisar(x.message || String(x)); e.target.disabled = false; }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); avisar(x.message || String(x)); e.target.disabled = false; }
     };
   }
   // G107 💳 Flow PROPIO del negocio (Webpay): tarjeta hermana, justo debajo de la de Mercado Pago (las llaves quedan solo en el servidor).
@@ -568,7 +568,7 @@
           : { p_apikey: k || null, p_secret: sc || null, p_activo: on ? on.checked : true, p_sandbox: el.querySelector('#cfxFlnSb').checked });
         avisar(a === 'quitar' ? 'Flow desconectado' : '💳 Webpay con Flow guardado');
         flowNegocio(mpEl, o, propio);
-      } catch (x) { avisar(x.message || String(x)); e.target.disabled = false; }
+      } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'pagos'); avisar(x.message || String(x)); e.target.disabled = false; }
     };
   }
   // G107: botones para el CLIENTE según lo que tenga el negocio (medios = { mp, flow }; sin medios = base vieja → solo MP).
@@ -741,7 +741,7 @@
     let vivo = null;
     async function cargar(bajar) {
       let r;
-      try { r = await o.rpc('cfx_hilo_ver', { p_ref: o.ref }); } catch (e) { r = { ok: false, error: e.message }; }
+      try { r = await o.rpc('cfx_hilo_ver', { p_ref: o.ref }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pagos'); r = { ok: false, error: e.message }; }
       if (!el.isConnected) { clearInterval(vivo); return; }
       if (!r || !r.ok) { el.innerHTML = '<p class="ch-n">' + IC('💬 ', 'chat') + esc((r && r.error) || 'Chat no disponible') + '</p>'; return; }
       const l = r.mensajes || [];
@@ -758,7 +758,7 @@
         const v = tx.value.trim(); if (!v) return;
         bt.disabled = true;
         try { const x = await o.rpc('cfx_hilo_enviar', { p_ref: o.ref, p_texto: v }); if (!x || !x.ok) throw new Error((x && x.error) || 'No se pudo enviar'); tx.value = ''; await cargar(true); }
-        catch (e) { avisar(e.message || String(e)); } finally { bt.disabled = false; }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'pagos'); avisar(e.message || String(e)); } finally { bt.disabled = false; }
       };
     }
     cargar(true);
@@ -828,7 +828,7 @@
       const box = b.parentElement.querySelector('[data-cfx-acc]');
       if (!r || !r.ok) { avisar((r && r.error) || 'No se pudo canjear'); return; }
       b.remove(); box.innerHTML = (r.vence ? '<small>' + IC('📅 ', 'calendario') + 'Vale hasta el ' + esc(new Date(r.vence).toLocaleDateString('es-CL')) + '</small><br>' : '') + '<span style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(r.acceso) + '</span> <button type="button" class="small alt" data-cfx-copiar="' + esc(r.acceso) + '">' + IC('📋 ', 'portapapeles') + 'Copiar</button>';
-    } catch (err) { avisar(err.message || String(err)); } finally { b.disabled = false; }
+    } catch (err) { window.CFX_ERRORES && CFX_ERRORES.falla(err, 'pagos'); avisar(err.message || String(err)); } finally { b.disabled = false; }
   });
   window.CFX_TIPO = { TIPOS, PERIODOS, adivinar, de, entregas, chip, montar, poner, acceso, rpc: null };
 })();

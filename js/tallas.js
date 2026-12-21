@@ -130,7 +130,7 @@
     estilo();
     z.replaceChildren(h('p', { class: 'cfx-ta-sut' }, 'Cargando…'));
     let d;
-    try { d = await o.rpc('cfx_tallas_cfg', {}); } catch (e) { z.replaceChildren(h('p', { class: 'cfx-ta-sut' }, '⚠️ ' + (e.message || e))); return; }
+    try { d = await o.rpc('cfx_tallas_cfg', {}); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'tallas'); z.replaceChildren(h('p', { class: 'cfx-ta-sut' }, '⚠️ ' + (e.message || e))); return; }
     const R = h('div', { class: 'cfx-ta' });
     if (!d.activo) {
       R.append(h('div', { class: 'cfx-ta-c' }, h('h3', null, '📏 Guía de tallas'),
@@ -160,7 +160,7 @@
         });
         bt.disabled = true;
         try { d = await o.rpc('cfx_tallas_guardar', { p: { guias: Object.keys(ch).filter((k) => ch[k].checked), tablas: tb, nota: nota.value } }); aviso('✅ Guía guardada'); calculadora(previa, d, o.guia); }
-        catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'tallas'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
       } }, 'Guardar');
       R.append(h('div', { class: 'cfx-ta-c' }, h('h3', null, '📏 Qué guías muestras'), Object.keys(NOMBRES).map((k) => h('label', { class: 'cfx-ta-chk' }, ch[k], NOMBRES[k])),
         h('label', null, 'Nota', nota)), h('h3', null, 'Tus tablas (opcional)'), tablas, bt);

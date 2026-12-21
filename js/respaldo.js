@@ -241,7 +241,7 @@
     nodo.addEventListener('change', async (e) => {
       if (e.target.dataset.pl !== 'arch') return;
       const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-      try { mostrar(await window.CFX_RESPALDO.leer(f)); } catch (er) { vista.innerHTML = '<div class="cfx-pl-res cfx-pl-err">' + IC('⚠️ ', 'alerta', 'ambar') + E(er.message) + '</div>'; }
+      try { mostrar(await window.CFX_RESPALDO.leer(f)); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'respaldo'); vista.innerHTML = '<div class="cfx-pl-res cfx-pl-err">' + IC('⚠️ ', 'alerta', 'ambar') + E(er.message) + '</div>'; }
     });
     nodo.addEventListener('click', async (e) => {
       const b = e.target.closest('[data-pl]'); if (!b) return;
@@ -259,7 +259,7 @@
             (er.length ? '<p class="cfx-pl-err" style="margin:6px 0 0">' + IC('⚠️ ', 'alerta', 'ambar') + er.length + ' no se cargaron:</p><ul>' + er.slice(0, 30).map((x) => '<li>Fila ' + E(x.fila) + ': ' + E(x.msg) + '</li>').join('') + '</ul>' : '') + '</div>';
           actual = null;
           if (o.listo) o.listo(r);
-        } catch (er) { b.disabled = false; b.textContent = antes; vista.insertAdjacentHTML('beforeend', '<p class="cfx-pl-err">' + IC('⚠️ ', 'alerta', 'ambar') + E(er.message) + ' — no se cargó nada, prueba de nuevo.</p>'); }
+        } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'respaldo'); b.disabled = false; b.textContent = antes; vista.insertAdjacentHTML('beforeend', '<p class="cfx-pl-err">' + IC('⚠️ ', 'alerta', 'ambar') + E(er.message) + ' — no se cargó nada, prueba de nuevo.</p>'); }
       }
     });
   }

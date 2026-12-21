@@ -26,13 +26,13 @@
   async function activarRegalo(rpc, clave, b) {
     if (b) b.disabled = true;
     try { const r = await rpc('cfx_modulo_campana', { p_modulo: clave }); aviso('🎁 ¡Listo! Lo tienes gratis hasta el ' + fecha(r.hasta)); return true; }
-    catch (x) { if (b) b.disabled = false; if (window.CFX_DIALOGO) window.CFX_DIALOGO.avisar((x && x.message) || String(x)); return false; }
+    catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'modulos'); if (b) b.disabled = false; if (window.CFX_DIALOGO) window.CFX_DIALOGO.avisar((x && x.message) || String(x)); return false; }
   }
   // G95: 🎁 prueba gratis de un módulo o pack (una vez por correo). Devuelve true si quedó activo.
   async function activarPrueba(rpc, clave, b) {
     if (b) b.disabled = true;
     try { const r = await rpc('cfx_modulo_probar', { p_item: clave }); aviso('🎁 ¡Listo! Gratis hasta el ' + fecha(r.hasta)); return true; }
-    catch (x) { if (b) b.disabled = false; if (window.CFX_DIALOGO) window.CFX_DIALOGO.avisar((x && x.message) || String(x)); return false; }
+    catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'modulos'); if (b) b.disabled = false; if (window.CFX_DIALOGO) window.CFX_DIALOGO.avisar((x && x.message) || String(x)); return false; }
   }
   const diasDe = (D, x) => (x && x.prueba_dias != null ? x.prueba_dias : D.prueba_dias);  // G195: días de prueba de la ficha (o el general)
   const puedePrueba = (D, x, pack) => !!(D && D.dueno && diasDe(D, pack ? null : x) > 0 && !(x && x.nota) && (pack ? !D.prueba_pack : !x.prueba_usada && !x.plan && !x.regalo));
@@ -196,7 +196,7 @@
         '<p class="cfxm-err" id="cfxmErr"></p></div>';
     }
     async function cargar() {
-      if (eq) eq.cargar(); try { D = await o.rpc('cfx_modulos_tienda'); pintar(); } catch (x) { zona.innerHTML = '<p class="cfxm-err">' + esc((x && x.message) || x) + '</p>'; }
+      if (eq) eq.cargar(); try { D = await o.rpc('cfx_modulos_tienda'); pintar(); } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'modulos'); zona.innerHTML = '<p class="cfxm-err">' + esc((x && x.message) || x) + '</p>'; }
       return D;
     }
     el.onclick = async (ev) => {
@@ -217,7 +217,7 @@
           const r = await o.rpc('cfx_modulo_cupon_usar', { p_codigo: cod, p_item: el.querySelector('#cfxmCupM').value });
           if (!r.ok) throw new Error('Este cupón es de descuento: úsalo al pagar.');
           aviso('🏷️ ¡Listo! Gratis hasta el ' + fecha(r.hasta)); await cargar(); if (o.alCambiar) o.alCambiar(D);
-        } catch (x) { err.textContent = (x && x.message) || String(x); b.disabled = false; }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'modulos'); err.textContent = (x && x.message) || String(x); b.disabled = false; }
         return;
       }
       if (b.dataset.gratis) { if (await activarPrueba(o.rpc, b.dataset.gratis, b)) { await cargar(); if (o.alCambiar) o.alCambiar(D); } return; }
@@ -228,7 +228,7 @@
           if (r && r.error) throw new Error(r.error);
           await cargar(); if (o.alCambiar) o.alCambiar(D);
           if (window.CFX_DIALOGO) window.CFX_DIALOGO.avisar('🎉 ' + (r.nombre || 'Listo') + ' activo por ' + r.dias + ' días.');
-        } catch (x) { err.textContent = (x && x.message) || String(x); b.disabled = false; }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'modulos'); err.textContent = (x && x.message) || String(x); b.disabled = false; }
         return;
       }
       if (b.dataset.per) { anual = b.dataset.per === 'a'; pintar(); return; }
@@ -423,7 +423,7 @@
         const r = await o.rpc('cfx_modulo_probar', { p_item: x.clave });
         aviso('🎁 ¡Listo! Gratis hasta el ' + fecha(r.hasta));
         cerrar(); if (o.alCambiar) o.alCambiar();
-      } catch (e) { g.disabled = false; d.querySelector('.cfxd-err').textContent = (e && e.message) || String(e); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'modulos'); g.disabled = false; d.querySelector('.cfxd-err').textContent = (e && e.message) || String(e); }
     });
     try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
     ver(0);

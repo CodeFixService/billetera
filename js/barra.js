@@ -226,7 +226,7 @@
     if (falta > 1) f.style.marginTop = ((parseFloat(getComputedStyle(f).marginTop) || 0) + falta) + 'px';
   }
   function apilar() {
-    try { pieAbajo(); } catch (e) { /* nada */ }
+    try { pieAbajo(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'barra · pie'); }
     espacioAbajo();
     if (innerWidth >= 900) return;
     cabeceraAlto();
@@ -427,7 +427,7 @@
     // Siempre abajo, sobre la barra (o más arriba si el elemento señalado está ahí abajo): ancho completo, letra chica y hasta 2 líneas.
     if (r.bottom > innerHeight - 150) p.style.bottom = Math.max(84, innerHeight - r.top + 10) + 'px';
     document.body.appendChild(p);
-    if (!pzQuieto() && mover) { try { mover(); } catch (e) { /* nada */ } }
+    if (!pzQuieto() && mover) { try { mover(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'barra · mover'); } }
     const fuera = () => { removeEventListener('pointerdown', fuera, true); p.remove(); pzOn = false; pzUlt = Date.now(); };
     addEventListener('pointerdown', fuera, true);
     setTimeout(fuera, 3600);

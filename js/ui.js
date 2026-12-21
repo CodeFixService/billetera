@@ -152,7 +152,7 @@
       if (camp && camp.parentNode === cab) cab.insertBefore(K.mini, camp); else cab.appendChild(K.mini);
     }
   }
-  function abrirPedido() { if (typeof K.abrir === 'function') try { K.abrir(); } catch (e) { /* la app sigue */ } }
+  function abrirPedido() { if (typeof K.abrir === 'function') try { K.abrir(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ui · abrir pedido'); /* la app sigue */ } }
   function pintar() {
     if (!K.n && !K.f) return;
     armar();
@@ -1285,7 +1285,7 @@
       ocupado = true; pintarTicket();
       let res;
       try { res = await o.cobrar(v); }
-      catch (e) { ocupado = false; pintarTicket(); aviso('⚠️ ' + ((e && e.message) || e || 'No se pudo cobrar')); return; }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ui'); ocupado = false; pintarTicket(); aviso('⚠️ ' + ((e && e.message) || e || 'No se pudo cobrar')); return; }
       ocupado = false;
       if (res === false) { pintarTicket(); return; }  // la app canceló (ej.: cerró el cobro con tarjeta)
       vaciar();
