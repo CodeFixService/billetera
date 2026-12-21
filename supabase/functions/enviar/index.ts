@@ -35,7 +35,7 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   return n;
 }
 
-const VERSION = '1.4.2';
+const VERSION = '1.4.3';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -130,6 +130,16 @@ async function limpiar() {
 }
 
 const RUBROS = ['almacen', 'feria', 'catalogo', 'emprendimiento', 'servicios', 'educacion', 'club', 'personal', 'otro'];
+// G211 🔒 ¿Quien llama es el administrador? (mismo chequeo que crear_usuario)
+async function esAdmin(req: Request) {
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!jwt) return false;
+  const sb = db();
+  const { data: who } = await sb.auth.getUser(jwt);
+  if (!who?.user) return false;
+  const { data } = await sb.rpc('srv_es_admin', { p_uid: who.user.id });
+  return !!data;
+}
 async function crearUsuario(req: Request, b: { email?: string; clave?: string; nombre?: string; rubro?: string; dias_pro?: number }) {
   const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
   const sb = db();
@@ -166,6 +176,22 @@ async function qrEntrar(b: { token?: string; secreto?: string }) {
   return { ok: true, token_hash: data.properties.hashed_token };
 }
 
+// G211 · 🔒 Quién gatilla el POST sin acción (push, cola, limpieza): el cron de la base (manda { cron: cfx_cron_clave() }), la clave de servicio
+// o, con `sesion`, alguien con sesión iniciada (las apps "empujan" el push al tiro). Base vieja sin cfx_cron_clave: pasa como antes.
+// deno-lint-ignore no-explicit-any
+async function llamadaInterna(s: any, req: Request, body: { cron?: unknown } | null, sesion = false): Promise<boolean> {
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+  const srv = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+  if (srv && jwt === srv) return true;
+  const { data: k, error } = await s.rpc('cfx_cron_clave');
+  if (error) return error.code === 'PGRST202' || error.code === '42883';
+  if (typeof k === 'string' && k !== '' && String(body?.cron || '') === k) return true;
+  if (!sesion || !jwt) return false;
+  const { data } = await s.auth.getUser(jwt);
+  return !!data?.user;
+}
+const NO_AUTORIZADO = { ok: false, error: 'No autorizado: solo el cron de la base, el administrador o una sesión iniciada' };
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   // G99 a ⚡ Aviso de Mercado Pago (webhook): no se confía en lo que llega; la base vuelve a preguntarle a MP por esa referencia.
@@ -175,8 +201,9 @@ Deno.serve(async (req) => {
     if (body?.accion === 'ping') return json({ ok: true, version: VERSION, servicio: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') });
     if (body?.accion === 'qr_entrar') return json(await qrEntrar(body));
     if (body?.accion === 'foto') return json(await subirFoto(body));
-    if (body?.accion === 'limpiar') return json(await limpiar());
+    if (body?.accion === 'limpiar') return json((await llamadaInterna(db(), req, body) || await esAdmin(req)) ? await limpiar() : NO_AUTORIZADO);  // G211 🔒 cron o admin
     if (body?.accion === 'crear_usuario') return json(await crearUsuario(req, body));
+    if (!(await llamadaInterna(db(), req, body))) return json(NO_AUTORIZADO, 401);
     return json(await enviarCola());
   } catch (e) {
     return json({ ok: false, error: String((e as Error)?.message || e) }, 500);
