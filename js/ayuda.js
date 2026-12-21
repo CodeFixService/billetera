@@ -1686,6 +1686,7 @@
     if (!o || !o.rpc) return;
     const primera = !R;
     R = o.rpc; APP = o.app || APP; NOMBRE_APP = o.marca || NOMBRE_APP;
+    IA_PEND.splice(0).forEach((f) => f());  // G211 p3: menús armados antes de iniciar suman 🧠 ahora
     setTimeout(domRevisar, 1500);  // G206: después de que la app termine de cargar
     if ('equipo_redes' in o) EQUIPO_REDES = !!o.equipo_redes;  // G142 c: la app dice si esta cuenta atiende en un negocio (barbero, mecánico…)
     if (primera) R('cfx_sitio').then((s) => { try { if (s && typeof s === 'object') localStorage.setItem('cfx:sitio', JSON.stringify({ dominio: s.dominio || '', url: s.url || '', activo: !!s.activo })); } catch (e) { /* nada */ } }).catch(() => { /* base sin la función todavía */ });
@@ -3208,11 +3209,16 @@
   // G208 🧠 Asistente IA (módulo 'ia', llega APAGADO): si el CM lo prende, aparece solo en el ☰ Más de cada app (categoría Inteligencia) y en el 🔎 buscador.
   const IA_ITEM = (o) => ({ k: 'ia', ico: '🧠', t: 'Asistente IA', d: 'Escribe, dicta o saca una foto y te llevo a la opción con los datos listos',
     accion: () => window.CFX_IA.abrir(), grupo: o.categorias ? CFX_CATEGORIAS.nombre('inteligencia', o.nombres) : '', cfxCat: o.categorias ? 'inteligencia' : undefined, cfxNucleo: true });
-  let iaFuente = false;
-  const conIA = (el, h, o) => { if (!R || !h || !h.sumar) return;
-    window.CFX_MODULOS.cargar().then((m) => { if (!m || m.ia !== true || !el.isConnected) return; h.sumar(IA_ITEM(o));
+  // G211 p3: antes se sumaba solo si la promesa llegaba con el menú ya pegado en la página y el núcleo iniciado (R); si no, 🧠 aparecía y desaparecía.
+  //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
+  let iaFuente = false, MOD_V = null; const IA_PEND = [];
+  const conIA = (el, h, o) => { if (!el || !h || !h.sumar) return; el.cfxMenuH = h;
+    const poner = (m) => { if (!m || m.ia !== true || el.cfxMenuH !== h) return; h.sumar(IA_ITEM(o));
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
-        window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } }); };
+        window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } };
+    if (MOD_V) return poner(MOD_V);
+    const ir = () => window.CFX_MODULOS.cargar().then(poner);
+    if (R) ir(); else IA_PEND.push(ir); };
   window.CFX_MENU = { montar: (el, items, o) => { MENU_USADO = true; o = o || {}; if (o.categorias) items = CFX_CATEGORIAS.agrupar(items, o);
     const h = perfil(el, o.perfil, { items, menu: true, buscarEn: o.buscarEn, buscar: o.buscar }); conIA(el, h, o); return h; }, hoja, cerrar: cerrarHojas };
 
@@ -3221,7 +3227,7 @@
   //    CFX_MODULOS.cargar(rpc) → { chat: true, … } · await CFX_MODULOS.activo('chat', rpc) → true/false
   let MOD = null;
   window.CFX_MODULOS = {
-    cargar(rpc) { if (!MOD) MOD = Promise.resolve().then(() => (rpc || R)('cfx_modulos')).then((m) => m || {}).catch(() => { MOD = null; return {}; }); return MOD; },
+    cargar(rpc) { if (!MOD) MOD = Promise.resolve().then(() => (rpc || R)('cfx_modulos')).then((m) => { MOD_V = m || {}; return MOD_V; }).catch(() => { MOD = null; return {}; }); return MOD; },
     async activo(k, rpc) { return (await window.CFX_MODULOS.cargar(rpc))[k] !== false; }
   };
   // La app pudo pedirlo antes de que este archivo cargara (CFX_AYUDA_PEND = { rpc, app }).
