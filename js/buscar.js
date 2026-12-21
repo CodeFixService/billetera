@@ -4,7 +4,7 @@
    Busca solo (sin que la app haga nada):
      - 🧭 Pantallas: los botones de la barra de abajo / menú del lado (también los que pasaron al ⋯ Más).
      - ☰ Opciones del Más y de los Ajustes (CFX_MENU / CFX_AJUSTES): las que están armadas y las que se vieron antes en este
-       equipo (se recuerdan; al tocarlas abre el Más y la opción).
+       equipo (se recuerdan; al tocarlas abre el Más y la opción). Cada opción puede traer extra: 'palabras clave' (G212).
      - 📑 Pestañas de cada pantalla ([data-cfx-pestanas], nav.tabs.sub) que ya estén dibujadas.
    La app suma lo suyo:
      CFX_BUSCAR.montar(nodo, {
@@ -88,7 +88,7 @@
     const m = vivos().filter((r) => r.menu);
     if (!m.length) return;
     const L = [];
-    m.forEach((r) => (r.L() || []).forEach((s) => { if (s && s.k && s.t && s.k !== 'salir' && !/^cfx-barra-/.test(s.k)) L.push({ k: s.k, t: limpio(s.t), d: limpio(s.d || ''), g: s.grupo || '', ic: typeof s.ico === 'string' && !/^\s*</.test(s.ico) ? s.ico : '' }); }));
+    m.forEach((r) => (r.L() || []).forEach((s) => { if (s && s.k && s.t && s.k !== 'salir' && !/^cfx-barra-/.test(s.k)) L.push({ k: s.k, t: limpio(s.t), d: limpio(s.d || ''), e: limpio(s.extra || ''), g: s.grupo || '', ic: typeof s.ico === 'string' && !/^\s*</.test(s.ico) ? s.ico : '' }); }));
     if (L.length) guardar(LLAVE + ':menu', L.slice(0, 200));
   }
 
@@ -117,10 +117,10 @@
     vivos().forEach((r) => (r.L() || []).forEach((s) => {
       if (!s || !s.t || s.k === 'salir') return;
       enVivo.add(s.k);
-      push({ t: s.t, d: s.d || '', g: s.grupo === 'Configuración' ? 'Ajustes' : s.grupo || (r.menu ? 'Más' : 'Ajustes'), ico: s.ico, accion: () => r.abrir(s.k) });
+      push({ t: s.t, d: s.d || '', extra: s.extra || '', g: s.grupo === 'Configuración' ? 'Ajustes' : s.grupo || (r.menu ? 'Más' : 'Ajustes'), ico: s.ico, accion: () => r.abrir(s.k) });
     }));
     // 4) Lo del Más visto antes en este equipo (aún no armado ahora)
-    leer(LLAVE + ':menu', []).forEach((s) => { if (!enVivo.has(s.k)) push({ t: s.t, d: s.d, g: s.g === 'Configuración' ? 'Ajustes' : s.g || 'Más', ico: s.ic, accion: () => abrirDelMenu(s.k, cfg) }); });
+    leer(LLAVE + ':menu', []).forEach((s) => { if (!enVivo.has(s.k)) push({ t: s.t, d: s.d, extra: s.e || '', g: s.g === 'Configuración' ? 'Ajustes' : s.g || 'Más', ico: s.ic, accion: () => abrirDelMenu(s.k, cfg) }); });
     // 5) Pestañas de cada pantalla ya dibujadas
     d.querySelectorAll('[data-cfx-pestanas] > button, nav.tabs.sub > button, [data-cfx-pestanas] > a').forEach((b) => {
       const t = textoDe(b); if (!t || b.disabled) return;

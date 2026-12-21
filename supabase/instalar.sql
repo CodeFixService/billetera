@@ -10612,6 +10612,20 @@ begin
 end $$;
 revoke all on function public.cfx_fotos_sin_cuenta() from public, anon;
 grant execute on function public.cfx_fotos_sin_cuenta() to authenticated;
+
+-- G212 🖼️ Fotos viejas (base64 → Storage): cada app con fotos base64 define cfx_fotos_viejas/cfx_foto_pasar con SUS tablas.
+-- La que no tiene (Billetera, Estaciona, CM) recibe aquí unas vacías: CFX_NUBE.pasarViejas ya no pide una función que no existe.
+-- Solo se crean si faltan (la de la app, antes o después, manda).
+do $$ begin
+  if to_regprocedure('public.cfx_fotos_viejas()') is null then
+    execute 'create function public.cfx_fotos_viejas() returns table (t text, id text, i int, foto text) language sql stable set search_path = '''' as ''select null::text, null::text, null::int, null::text where false''';
+  end if;
+  if to_regprocedure('public.cfx_foto_pasar(text, text, int, int, text)') is null then
+    execute 'create function public.cfx_foto_pasar(p_t text, p_id text, p_i int, p_largo int, p_nueva text) returns boolean language sql stable set search_path = '''' as ''select false''';
+  end if;
+  revoke all on function public.cfx_fotos_viejas(), public.cfx_foto_pasar(text, text, int, int, text) from public, anon;
+  grant execute on function public.cfx_fotos_viejas(), public.cfx_foto_pasar(text, text, int, int, text) to authenticated;
+end $$;
 -- ---------------------------------------------------------------------
 -- CodeFix · G140 🎨 Personalizar (igual en las 7 apps; lo reparte nucleo/sincronizar.py).
 --   Lo que cada persona elige en Mi perfil → 🎨 Personalizar (colores a su gusto, letra y barra de abajo) queda en su cuenta:

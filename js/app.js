@@ -1251,7 +1251,7 @@
       window.CFX_ARRIENDOS && { k: 'arriendos', ico: '📅', t: 'Arriendos', d: 'Arrienda por hora, día o mes', dato: mod('arriendos') ? '' : '🧩', grupo: g, ir: '#arriendos' },  // G209 e (núcleo)
       window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: 3 días para responder', dato: mod('ofertas') ? '' : '🧩', grupo: g, ir: '#ofertas' },  // G209 f (núcleo)
       d && { k: 'pagar', ico: '📤', t: 'Cuentas por pagar', d: 'Lo que debes a proveedores', dato: mod('cuentas_pagar') ? '' : '🧩', grupo: g, ir: '#pagar' },
-      { k: 'cierre', ico: '💵', t: 'Caja: abrir y cerrar', d: 'Cuadra el efectivo de cada turno', dato: mod('cierre_caja') ? '' : '🧩', grupo: g, ir: '#cierre' },
+      { k: 'cierre', ico: '💵', t: 'Caja: abrir y cerrar', d: 'Cuadra el efectivo de cada turno', extra: 'cierre de caja cuadrar arqueo', dato: mod('cierre_caja') ? '' : '🧩', grupo: g, ir: '#cierre' },
       d && { k: 'avisovence', ico: '🔔', t: 'Aviso de vencimiento', d: 'Le avisamos solo al cliente', dato: mod('aviso_vence') ? '' : '🧩', grupo: g, ir: '#avisovence' },
       d && window.CodeFixVitrina && CodeFixVitrina.redes && { k: 'misredes', ico: '📱', t: 'Mis redes', d: 'Instagram, TikTok… con ícono para tus clientes', grupo: g, ir: '#misredes' },  // G141 a (núcleo)
       d && { k: 'estudio', ico: '🎬', t: 'Estudio de contenido', d: 'Ideas para tus redes listas para copiar', dato: mod('estudio') ? '' : '🧩', grupo: g, ir: '#estudio' },  // G112 d (núcleo)
