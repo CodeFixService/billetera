@@ -1,464 +1,176 @@
-/* CodeFix · Núcleo · Diseño común de todas las apps (mismo archivo en cada repositorio).
-   Misma familia visual (la de la Billetera): fondo, tarjetas, textos, bordes, radios, sombras, letra y modo oscuro.
-   Cada app conserva SU color de marca (--brand / --marca), y el que elige el negocio en la app sigue mandando
-   (se aplica en línea sobre <html> y le gana a este archivo). Se carga DESPUÉS del CSS propio de cada app.
-   Las variables tienen los nombres de todas las apps (brand/bg/card/text… y marca/fondo/tarjeta/texto…). */
-/* G143 🔤 UNA letra para las 7 apps (alojada aquí: sin Google, funciona sin internet). Variables: todos los grosores en 1 archivo,
-   así Delgada/Normal/Gruesa se notan (la letra del sistema de Android solo trae 400/500/700). Se elige en Mi perfil → 🎨 Personalizar → 🔤 Letra. */
-@font-face { font-family: "CFX Inter"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(vendor/letras/inter.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "CFX Roboto"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(vendor/letras/roboto.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "CFX Open Sans"; font-style: normal; font-weight: 300 800; font-display: swap; src: url(vendor/letras/open-sans.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "CFX Montserrat"; font-style: normal; font-weight: 100 900; font-display: swap; src: url(vendor/letras/montserrat.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "CFX Nunito"; font-style: normal; font-weight: 200 1000; font-display: swap; src: url(vendor/letras/nunito.woff2) format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-:root {
-  --cfx-fondo: #f3f5f7; --cfx-tarjeta: #ffffff; --cfx-campo: #f7f9fb; --cfx-texto: #111827; --cfx-texto-2: #5b6472;
-  --cfx-borde: #dce3ea; --cfx-sombra: 0 1px 2px rgba(15, 23, 42, .07), 0 6px 18px -6px rgba(15, 23, 42, .14);
-  --cfx-radio: 14px; --cfx-radio-chico: 12px;
-  --cfx-letra-sis: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --cfx-letra: "CFX Inter", var(--cfx-letra-sis);
-  --cfx-ok: #16a34a; --cfx-mal: #dc2626; --cfx-aviso: #ea580c;
-}
-:root, :root[data-theme="light"] {
-  /* nombres de CodeFix Apps, Barbería, BiciTaller, Estaciona y Centro de Mando */
-  --bg: var(--cfx-fondo); --card: var(--cfx-tarjeta); --card2: var(--cfx-campo); --field: var(--cfx-campo);
-  --text: var(--cfx-texto); --ink: var(--cfx-texto); --muted: var(--cfx-texto-2); --line: var(--cfx-borde);
-  --shadow: var(--cfx-sombra); --radius: var(--cfx-radio); --radius-sm: var(--cfx-radio-chico); --r: var(--cfx-radio); --r-sm: var(--cfx-radio-chico);
-  --font: var(--cfx-letra); --ok: var(--cfx-ok); --bad: var(--cfx-mal);
-  /* nombres de la Billetera */
-  --fondo: var(--cfx-fondo); --tarjeta: var(--cfx-tarjeta); --texto: var(--cfx-texto); --texto-2: var(--cfx-texto-2);
-  --borde: var(--cfx-borde); --sombra: var(--cfx-sombra); --radio: var(--cfx-radio);
-}
-/* Modo oscuro: automático según el celular, o el que elija la persona en la app */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not(.claro):not(.light) {
-    --cfx-fondo: #0e1318; --cfx-tarjeta: #161d25; --cfx-campo: #1b232d; --cfx-texto: #e8edf2; --cfx-texto-2: #9aa6b2;
-    --cfx-borde: #2d3a49; --cfx-sombra: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 22px -10px rgba(0, 0, 0, .75);
-  }
-}
-:root[data-theme="dark"], html.dark, html.oscuro, body.dark, body.oscuro {
-  --cfx-fondo: #0e1318; --cfx-tarjeta: #161d25; --cfx-campo: #1b232d; --cfx-texto: #e8edf2; --cfx-texto-2: #9aa6b2;
-  --cfx-borde: #2d3a49; --cfx-sombra: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 22px -10px rgba(0, 0, 0, .75);
-  --bg: var(--cfx-fondo); --card: var(--cfx-tarjeta); --card2: var(--cfx-campo); --field: var(--cfx-campo);
-  --text: var(--cfx-texto); --ink: var(--cfx-texto); --muted: var(--cfx-texto-2); --line: var(--cfx-borde); --shadow: var(--cfx-sombra);
-  --fondo: var(--cfx-fondo); --tarjeta: var(--cfx-tarjeta); --texto: var(--cfx-texto); --texto-2: var(--cfx-texto-2);
-  --borde: var(--cfx-borde); --sombra: var(--cfx-sombra);
-}
-/* Detalles comunes que dan la misma "familia" sin cambiar cómo funciona cada pantalla */
-body { font-family: var(--cfx-letra); -webkit-font-smoothing: antialiased; }
-input, select, textarea, button { font-family: inherit; }
-/* G87 G 🔤 Los textos se quedan dentro de su caja: una palabra o link largo se parte en vez de salirse del borde.
-   La barra de abajo y lo que la app corta con "…" (nowrap) no cambian. */
-body { overflow-wrap: anywhere; }
-:is(h1, h2, h3, h4, p, li, label, td, th, small, b, strong, .card, .tarjeta) { overflow-wrap: anywhere; min-width: 0; }
-pre, code, kbd { white-space: pre-wrap; overflow-wrap: anywhere; }
-:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 45%, transparent); outline-offset: 2px; }
-/* ===== Núcleo 1.2 · Barra de abajo común (nucleo/barra.js): [principal][principal][ + ][principal][Más] =====
-   En celulares y tablets. En computador cada app mantiene su menú (barra lateral, etc.). */
-@media (max-width: 899px) {
-  nav.cfx-barra {
-    position: fixed !important; left: 0 !important; right: 0 !important; bottom: 0 !important; top: auto !important; width: auto !important; z-index: 40;
-    display: grid !important; grid-template-columns: repeat(var(--cfx-n, 5), minmax(0, 1fr)) !important; align-items: end; gap: 0 !important;
-    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)) !important; margin: 0 !important; border: 0 !important; border-top: 1px solid var(--cfx-borde) !important; border-radius: 0 !important;
-    background: var(--cfx-tarjeta) !important; box-shadow: 0 -4px 18px rgba(15, 23, 42, .06) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important;
-  }
-  nav.cfx-barra > a, nav.cfx-barra > button {
-    display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-end !important; gap: 3px !important;
-    min-width: 0 !important; width: auto !important; height: auto !important; min-height: 50px !important; margin: 0 !important; padding: 4px 2px !important;
-    border: 0 !important; border-radius: 12px !important; background: none !important; box-shadow: none !important;
-    color: var(--cfx-texto-2) !important; font: 600 11px/1.15 var(--cfx-letra) !important; text-align: center !important; text-decoration: none !important;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; transform: none !important;
-    -webkit-tap-highlight-color: transparent; outline: none;  /* sin mancha oscura al tocar (Android) */
-  }
-  nav.cfx-barra > :focus-visible { outline: 2px solid var(--brand, var(--marca, #2563eb)); outline-offset: 2px; }
-  nav.cfx-barra > a > small, nav.cfx-barra > button > small { font: inherit !important; margin: 0 !important; }
-  nav.cfx-barra > a > span:first-child, nav.cfx-barra > button > span:first-child, nav.cfx-barra .cfx-ico {
-    display: grid !important; place-items: center !important; width: 26px !important; height: 26px !important; margin: 0 auto !important; padding: 0 !important;
-    font-size: 21px !important; line-height: 1 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; color: inherit !important; transform: none !important; filter: none !important;
-  }
-  nav.cfx-barra svg { width: 23px !important; height: 23px !important; display: block; margin: 0 auto; }
-  /* G143: el ícono que viene de un emoji (iconos.js .ic-e) traía margen a la derecha: se aplastaba (18 px) y quedaba corrido. */
-  nav.cfx-barra .ic-e { display: grid !important; place-items: center !important; margin: 0 !important; width: auto !important; height: auto !important; }
-  nav.cfx-barra svg { flex: none !important; }
-  nav.cfx-barra > .on, nav.cfx-barra > .activo, nav.cfx-barra > [aria-current="page"], nav.cfx-barra > .cfx-mas-on { color: var(--brand, var(--marca, #2563eb)) !important; }
-  nav.cfx-barra > .on::before, nav.cfx-barra > .activo::before, nav.cfx-barra > .cfx-mas-on::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: currentColor; }
-  /* El + grande, con color, un poco más arriba que el resto */
-  nav.cfx-barra > .cfx-mas { overflow: visible; color: var(--cfx-texto) !important; font-size: 0 !important; justify-content: center !important; }  /* solo el +, sin texto */
-  nav.cfx-barra > .cfx-mas::before { display: none; }
-  nav.cfx-barra > .cfx-mas .cfx-ico, nav.cfx-barra > .cfx-mas > svg:first-child, nav.cfx-barra > .cfx-mas > span:first-child {
-    width: 56px !important; height: 56px !important; margin: -22px auto 0 !important; border-radius: 50% !important;
-    background: var(--brand, var(--marca, #2563eb)) !important; color: var(--cfx-mas-ink, #111827) !important;
-    box-shadow: 0 6px 16px color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 45%, transparent), 0 0 0 4px var(--cfx-tarjeta) !important;
-  }
-  nav.cfx-barra > .cfx-mas span svg { width: 28px !important; height: 28px !important; margin: 0 !important; }
-  nav.cfx-barra > .cfx-mas > svg:first-child { padding: 14px !important; box-sizing: border-box !important; }
-  nav.cfx-barra > .cfx-mas:active > :first-child { transform: scale(.94); }
-  nav.cfx-barra .cfx-oculto { display: none !important; }
-  nav.cfx-barra .badge, nav.cfx-barra .punto { position: absolute !important; top: 2px !important; left: calc(50% + 6px) !important; right: auto !important; }
-  body.cfx-con-barra { padding-bottom: calc(78px + env(safe-area-inset-bottom)) !important; }
-}
-/* G140 🎨 Barra a tu gusto (Mi perfil → 🎨 Personalizar): tipo y tamaño. Solo celular y tablet; en computador queda el menú lateral. */
-@media (max-width: 899px) {
-  :root[data-cfx-btipo="flotante"] nav.cfx-barra, :root[data-cfx-btipo="pildora"] nav.cfx-barra {
-    left: 10px !important; right: 10px !important; bottom: calc(10px + env(safe-area-inset-bottom)) !important; padding: 6px 4px !important;
-    border: 1px solid var(--cfx-borde) !important; border-radius: 24px !important; box-shadow: 0 10px 28px rgba(15, 23, 42, .16) !important;
-  }
-  :root:is([data-cfx-btipo="flotante"], [data-cfx-btipo="pildora"]) body.cfx-con-barra { padding-bottom: calc(92px + env(safe-area-inset-bottom)) !important; }
-  :root[data-cfx-btipo="iconos"] nav.cfx-barra > :is(a, button):not(.cfx-mas):not(.cfx-x) { font-size: 0 !important; gap: 0 !important; justify-content: center !important; min-height: 48px !important; }
-  :root[data-cfx-btipo="iconos"] nav.cfx-barra > :is(a, button) > small { display: none !important; }
-  :root[data-cfx-btipo="iconos"] nav.cfx-barra > :is(a, button):not(.cfx-mas) > :is(span:first-child, .cfx-ico) { width: 30px !important; height: 30px !important; font-size: 25px !important; }
-  :root[data-cfx-btipo="etiquetas"] nav.cfx-barra > :is(a, button):not(.cfx-mas) { font-size: 12.5px !important; font-weight: 700 !important; gap: 4px !important; }
-  :root[data-cfx-btipo="pildora"] nav.cfx-barra > :is(.on, .activo, [aria-current="page"], .cfx-mas-on)::before { display: none !important; }
-  :root[data-cfx-btipo="pildora"] nav.cfx-barra > :is(.on, .activo, [aria-current="page"], .cfx-mas-on):not(.cfx-mas) > :is(span:first-child, .cfx-ico) {
-    width: 52px !important; border-radius: 999px !important; background: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 16%, transparent) !important;
-  }
-  :root[data-cfx-btam="chica"] nav.cfx-barra > :is(a, button):not(.cfx-mas) { min-height: 44px !important; font-size: 10px !important; }
-  :root[data-cfx-btam="chica"] nav.cfx-barra > :is(a, button):not(.cfx-mas) > :is(span:first-child, .cfx-ico) { width: 22px !important; height: 22px !important; font-size: 18px !important; }
-  :root[data-cfx-btam="chica"] nav.cfx-barra > :is(a, button):not(.cfx-mas) svg { width: 20px !important; height: 20px !important; }
-  :root[data-cfx-btam="grande"] nav.cfx-barra > :is(a, button):not(.cfx-mas) { min-height: 60px !important; font-size: 13px !important; }
-  :root[data-cfx-btam="grande"] nav.cfx-barra > :is(a, button):not(.cfx-mas) > :is(span:first-child, .cfx-ico) { width: 32px !important; height: 32px !important; font-size: 26px !important; }
-  :root[data-cfx-btam="grande"] nav.cfx-barra > :is(a, button):not(.cfx-mas) svg { width: 28px !important; height: 28px !important; }
-  :root[data-cfx-btam="grande"] nav.cfx-barra > .cfx-mas .cfx-ico, :root[data-cfx-btam="grande"] nav.cfx-barra > .cfx-mas > span:first-child, :root[data-cfx-btam="grande"] nav.cfx-barra > .cfx-mas > svg:first-child { width: 62px !important; height: 62px !important; }
-  :root[data-cfx-btam="grande"] body.cfx-con-barra { padding-bottom: calc(90px + env(safe-area-inset-bottom)) !important; }
-  :root[data-cfx-btam="grande"]:is([data-cfx-btipo="flotante"], [data-cfx-btipo="pildora"]) body.cfx-con-barra { padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important; }
-}
-/* Vista previa de la barra dentro de 🎨 Personalizar (se ve igual en celular y computador). */
-.cfx-pe-prev { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); align-items: end; margin: 6px 0 10px; padding: 6px 4px; border-top: 1px solid var(--cfx-borde);
-  background: var(--cfx-barra, var(--cfx-tarjeta)); color: var(--cfx-barra-ink, var(--cfx-texto-2)); border-radius: 12px; overflow: hidden; }
-.cfx-pe-prev > span { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; font: 600 11px/1.15 var(--cfx-letra); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 2px; }
-.cfx-pe-prev > span > i { font-style: normal; display: grid; place-items: center; width: 26px; height: 26px; font-size: 21px; line-height: 1; }
-.cfx-pe-prev > span > i > * { width: 23px !important; height: 23px !important; font-size: inherit !important; margin: 0 !important; background: none !important; }
-.cfx-pe-prev > span.on { color: var(--cfx-barra-on, var(--brand, var(--marca, #2563eb))); }
-.cfx-pe-prev > b { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 auto; border-radius: 50%; background: var(--brand, var(--marca, #2563eb)); color: var(--cfx-mas-ink, #111827); font-size: 24px; }
-.cfx-pe-prev[data-tipo="flotante"], .cfx-pe-prev[data-tipo="pildora"] { margin: 6px 8px 12px; border: 1px solid var(--cfx-borde); border-radius: 22px; box-shadow: 0 8px 20px rgba(15, 23, 42, .14); }
-.cfx-pe-prev[data-tipo="iconos"] > span { font-size: 0; gap: 0; } .cfx-pe-prev[data-tipo="iconos"] > span > i { font-size: 25px; width: 30px; height: 30px; }
-.cfx-pe-prev[data-tipo="etiquetas"] > span { font-size: 12.5px; font-weight: 700; }
-.cfx-pe-prev[data-tipo="pildora"] > span.on > i { width: 48px; border-radius: 999px; background: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 16%, transparent); }
-.cfx-pe-prev[data-tam="chica"] > span { font-size: 10px; } .cfx-pe-prev[data-tam="chica"] > span > i { font-size: 18px; width: 22px; height: 22px; }
-.cfx-pe-prev[data-tam="grande"] > span { font-size: 13px; } .cfx-pe-prev[data-tam="grande"] > span > i { font-size: 26px; width: 32px; height: 32px; }
-.cfx-pe-prev[data-tipo="iconos"] > span { font-size: 0 !important; }
-.cfx-pe-tipos { margin-bottom: 10px; }
-.cfx-pe-txt { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; margin: 6px 0; }
-.cfx-pe-txt > i { font-style: normal; display: grid; place-items: center; font-size: 20px; } .cfx-pe-txt > i > * { width: 22px !important; height: 22px !important; margin: 0 !important; background: none !important; }
-.cfx-pe-txt > input { min-width: 0; }
-.cfx-pe-txt > button { min-width: 40px; min-height: 40px; border-radius: 10px; border: 1px solid var(--cfx-borde); background: var(--cfx-campo); color: var(--cfx-texto); cursor: pointer; }
-.cfx-pe-temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin: 6px 0 10px; }
-.cfx-pe-temas > button { display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 12px; border: 2px solid var(--cfx-borde); background: var(--cfx-tarjeta); color: var(--cfx-texto); font: 600 12px var(--cfx-letra); cursor: pointer; }
-.cfx-pe-temas > button.on { border-color: var(--brand, var(--marca, #2563eb)); }
-.cfx-pe-temas > button > .cfx-pe-mu { display: block; width: 100%; height: 26px; border-radius: 8px; border: 1px solid rgba(127, 127, 127, .3); }
-.cfx-pe-temas > button > b { font: inherit; text-align: center; }
-.cfx-pe-fab { width: 100%; margin: 24px 0 12px !important; /* G156: con aire arriba (estaba pegado) */ min-height: 44px; border-radius: 12px; border: 1px dashed var(--cfx-borde); background: none; color: var(--cfx-texto); font: 700 14px var(--cfx-letra); cursor: pointer; }
-/* Computador (900 px o más): la misma barra pasa a ser un menú lateral. Se ven todos los botones (sin "Más" ni repetidos) y el + arriba. */
-@media (min-width: 900px) {
-  nav.cfx-barra {
-    position: fixed !important; top: 0 !important; bottom: 0 !important; left: 0 !important; right: auto !important; width: 220px !important; height: auto !important; z-index: 40;
-    display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 4px !important;
-    padding: 76px 10px 16px !important; margin: 0 !important; border: 0 !important; border-right: 1px solid var(--cfx-borde) !important; border-radius: 0 !important;
-    background: var(--cfx-tarjeta) !important; box-shadow: none !important; overflow-y: auto !important; transform: none !important; backdrop-filter: none !important;
-  }
-  nav.cfx-barra > a, nav.cfx-barra > button {
-    display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 12px !important; flex: none !important;
-    width: 100% !important; min-width: 0 !important; height: auto !important; min-height: 44px !important; margin: 0 !important; padding: 10px 12px !important;
-    border: 0 !important; border-radius: 12px !important; background: none !important; box-shadow: none !important; transform: none !important;
-    color: var(--cfx-texto-2) !important; font: 600 14px/1.2 var(--cfx-letra) !important; text-align: left !important; text-decoration: none !important;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; cursor: pointer;
-  }
-  nav.cfx-barra > a:hover, nav.cfx-barra > button:hover { background: var(--cfx-campo) !important; }
-  nav.cfx-barra > a > small, nav.cfx-barra > button > small { font: inherit !important; margin: 0 !important; }
-  nav.cfx-barra > a > span:first-child, nav.cfx-barra > button > span:first-child, nav.cfx-barra .cfx-ico {
-    display: grid !important; place-items: center !important; flex: none !important; width: 24px !important; height: 24px !important; margin: 0 !important; padding: 0 !important;
-    font-size: 19px !important; line-height: 1 !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; color: inherit !important;
-  }
-  nav.cfx-barra svg { width: 20px !important; height: 20px !important; display: block; margin: 0 !important; padding: 0 !important; }
-  nav.cfx-barra .ic-e { margin: 0 !important; } nav.cfx-barra svg { flex: none !important; }
-  nav.cfx-barra > .on, nav.cfx-barra > .activo, nav.cfx-barra > [aria-current="page"] {
-    color: var(--brand, var(--marca, #2563eb)) !important; background: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 12%, transparent) !important;
-  }
-  nav.cfx-barra > .on::before, nav.cfx-barra > .activo::before, nav.cfx-barra > .cfx-mas::before { display: none !important; }
-  nav.cfx-barra > .cfx-mas { order: -1; align-self: center !important; width: 52px !important; min-height: 52px !important; height: 52px !important; padding: 0 !important; margin-bottom: 12px !important; border-radius: 50% !important;
-    justify-content: center !important; font-size: 0 !important; background: var(--brand, var(--marca, #2563eb)) !important; border: 0 !important; box-shadow: none !important; outline: none !important; color: var(--cfx-mas-ink, #111827) !important; }
-  nav.cfx-barra > .cfx-mas:hover { filter: brightness(1.08); background: var(--brand, var(--marca, #2563eb)) !important; transform: none; }  /* G178: en PC vuelve el círculo de color (como en el celular) */
-  /* G178: el + de PC limpio: sin sombra difuminada, anillo, marco ni recuadro (también contra el color de barra de ayuda.js). */
-  :root:root:root nav.cfx-barra > .cfx-mas, :root:root:root nav.cfx-barra > .cfx-mas:is(:hover, :focus, :focus-visible, :active), :root:root:root nav.cfx-barra > .cfx-mas * { outline: none !important; box-shadow: none !important; border: 0 !important; }
-  nav.cfx-barra > .cfx-mas *, :root:root:root nav.cfx-barra > .cfx-mas > :first-child { background: none !important; }
-  nav.cfx-barra > .cfx-mas .cfx-ico, nav.cfx-barra > .cfx-mas > svg:first-child, nav.cfx-barra > .cfx-mas > span:first-child { width: 26px !important; height: 26px !important; margin: 0 !important; background: none !important; color: inherit !important; }
-  nav.cfx-barra > .cfx-mas svg { width: 26px !important; height: 26px !important; }
-  nav.cfx-barra .cfx-oculto { display: flex !important; }
-  nav.cfx-barra > .cfx-menu { display: none !important; }
-  nav.cfx-barra .badge, nav.cfx-barra .punto, nav.cfx-barra .num { position: static !important; margin-left: auto !important; transform: none !important; }
-  body.cfx-con-barra { padding-left: 220px !important; padding-bottom: 24px !important; }
-  body.cfx-con-barra .cfx-hoja { left: 232px !important; }
-}
-@media (max-width: 360px) { nav.cfx-barra > a, nav.cfx-barra > button { font-size: 10px !important; } nav.cfx-barra > .cfx-mas .cfx-ico { width: 50px !important; height: 50px !important; } }
-/* Menú en cuadrícula (igual en todas las apps): Más / Ajustes = tarjetas; dentro de cada sección, pestañas en tira. */
-.cfx-grilla { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)) !important; gap: 10px !important; grid-auto-rows: 1fr !important; padding: 0 !important; margin: 0 0 12px !important;
-  list-style: none !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-.cfx-grilla > li { display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important; }
-.cfx-grilla > a, .cfx-grilla > button, .cfx-grilla > li > a {
-  display: flex !important; flex-direction: column !important; align-items: flex-start !important; justify-content: flex-start !important; gap: 6px !important;
-  width: 100% !important; height: 100% !important; min-height: 112px !important; margin: 0 !important; padding: 14px !important; box-sizing: border-box; position: relative;
-  border-radius: 18px !important; background: var(--cfx-tarjeta) !important; border: 1px solid var(--cfx-borde) !important; box-shadow: var(--cfx-sombra, none);
-  color: var(--cfx-texto) !important; font: 700 14px/1.25 var(--cfx-letra) !important; text-align: left !important; text-decoration: none !important; white-space: normal !important; cursor: pointer; }
-.cfx-grilla > a:hover, .cfx-grilla > button:hover, .cfx-grilla > li > a:hover { border-color: var(--brand, var(--marca, #2563eb)) !important; }
-.cfx-grilla .ic-caja, .cfx-grilla > button > span:first-child { font-size: 24px; }
-/* Todas las tarjetas del mismo alto (dos líneas de texto) y el cuadrado del ícono del mismo tamaño en todas. */
-.cfx-grilla .ic-caja { width: 40px !important; height: 40px !important; min-width: 40px !important; flex: none !important; }
-.cfx-grilla .chev, .cfx-grilla .flecha, .cfx-grilla a > .muted:last-child { display: none !important; }
-.cfx-grilla .badge, .cfx-grilla .num, .cfx-grilla .punto, .cfx-grilla .tag { position: absolute !important; top: 10px !important; right: 10px !important; }
-@media (max-width: 360px) { .cfx-grilla { grid-template-columns: 1fr 1fr !important; } }
-/* Hoja "Más" del núcleo */
-.cfx-mv { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .4); display: flex; align-items: flex-end; justify-content: center; opacity: 0; transition: opacity .18s; }
-.cfx-mv.on { opacity: 1; }
-.cfx-mh { width: 100%; max-width: 520px; background: var(--cfx-tarjeta); color: var(--cfx-texto); border-radius: 20px 20px 0 0; padding: 8px 14px calc(16px + env(safe-area-inset-bottom)); transform: translateY(20px); transition: transform .18s; }
-.cfx-mv.on .cfx-mh { transform: none; }
-.cfx-mh-asa { width: 40px; height: 4px; border-radius: 2px; background: var(--cfx-borde); margin: 4px auto 12px; }
-.cfx-mh-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.cfx-mh-op { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 78px; padding: 10px 4px; border-radius: 14px;
-  border: 1px solid var(--cfx-borde); background: var(--cfx-campo); color: var(--cfx-texto); font: 600 12px/1.2 var(--cfx-letra); text-align: center; cursor: pointer; }
-.cfx-mh-op svg { width: 24px; height: 24px; }
-.cfx-mh-op .badge, .cfx-mh-op .punto { display: none; }
-/* Núcleo 1.5 · Micrófono para dictar en los campos de texto (nucleo/voz.js) */
-.cfx-voz { display: grid; place-items: center; padding: 0 !important; min-height: 0 !important; border-radius: 50% !important; border: 0 !important;
-  background: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 14%, var(--cfx-tarjeta)) !important; color: var(--brand, var(--marca, #2563eb)) !important; box-shadow: 0 2px 8px rgba(15, 23, 42, .12) !important; cursor: pointer; }
-.cfx-voz svg { width: 60%; height: 60%; }
-.cfx-voz.on { background: var(--cfx-mal) !important; color: #fff !important; animation: cfxLatido 1s ease-in-out infinite; }
-@keyframes cfxLatido { 50% { transform: scale(1.1); } }
-/* Núcleo 2.2 · El + siempre al centro exacto de su círculo (celular y computador) */
-nav.cfx-barra > .cfx-mas .cfx-ico { display: grid !important; place-items: center !important; line-height: 0 !important; padding: 0 !important; box-sizing: border-box !important; text-indent: 0 !important; }
-nav.cfx-barra > .cfx-mas .cfx-ico svg { display: block !important; margin: 0 !important; flex: none !important; }
-/* Computador: el contenido de cada pestaña centrado y con ancho máximo (a la derecha del menú lateral, sin espacio vacío) */
-@media (min-width: 900px) {
-  body.cfx-con-barra main, body.cfx-con-barra .cfx-centro { width: auto !important; max-width: 960px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box; }
-  body.cfx-con-barra .con-nav { padding-left: 0 !important; }
-}
-/* ===== Núcleo 2.3 · Barra lista, espacio vacío, centrado y diseño moderno ===== */
-/* La barra de abajo no "salta" al cargar: se muestra cuando el núcleo ya la ordenó. */
-@media (max-width: 899px) {
-  html:not(.cfx-barra-lista) nav.nav:not(.cfx-barra), html:not(.cfx-barra-lista) nav.tabs:not(.sub):not(.cfx-barra), html:not(.cfx-barra-lista) nav#nav:not(.cfx-barra) { visibility: hidden; }
-  nav.cfx-barra > .cfx-vacio { display: block; min-height: 50px; }
-}
-@media (min-width: 900px) { nav.cfx-barra > .cfx-vacio { display: none !important; } }
-/* El + exactamente al centro de su círculo */
-nav.cfx-barra > .cfx-mas .cfx-ico, nav.cfx-barra > .cfx-mas .cfx-ico svg { transform: none; }
-nav.cfx-barra > .cfx-mas .cfx-ico svg { width: 28px !important; height: 28px !important; }
-/* Botones de ícono y flechas de volver: el símbolo siempre al centro del cuadro */
-.icono, .icon-btn, .btn-icono, .cfx-aj-volver, .icono-top {
-  display: inline-grid; place-items: center; line-height: 1 !important; text-align: center; }
-.icono[hidden], .icon-btn[hidden], .btn-icono[hidden], .icono-top[hidden] { display: none !important; }
-/* G156: un contador con hidden (0 avisos) NUNCA se ve, aunque la app le ponga display. */
-.badge[hidden], .num[hidden], .punto[hidden] { display: none !important; }
-/* G198: globo con 0 avisos (iconos.js lo marca .cfx-cero) = no se ve, en ninguna app. */
-.cfx-cero.cfx-cero, :is(.badge, .num, .cfx-badge).cfx-cero { display: none !important; }
-.icono > svg, .icon-btn > svg, .btn-icono > svg, .cfx-aj-volver > svg { display: block; margin: 0 !important; }
-/* Los textos siempre caben en su cuadro (palabras largas, correos y links se cortan bien) */
-.card, .tarjeta, .item, .cfx-grilla > *, .kpi, .stats > *, dialog, .modal-caja, .sheet, .hoja { overflow-wrap: anywhere; min-width: 0; }
-h1, h2, h3 { overflow-wrap: anywhere; }
-/* Botones: nunca partir una palabra a la mitad ("Efectiv-o"); en celular angosto, menos relleno para que quepa. */
-button, .btn, .chip, .pill { overflow-wrap: normal; word-break: normal; }
-@media (max-width: 360px) { .card button, .card .btn, .tarjeta button { padding-left: 10px; padding-right: 10px; gap: 4px; } }
-.cfx-grilla > button, .cfx-grilla > a { text-wrap: balance; }
-/* Tarjetas de menú (Ajustes / Más): el ícono en su cuadro con brillo de la marca */
-.cfx-aj > button > span:first-child { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; font-size: 22px !important;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 22%, transparent), color-mix(in srgb, #8b5cf6 16%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 30%, transparent); }
-/* Toque moderno: tarjetas que se elevan y brillan suave al tocarlas */
-.card, .tarjeta, .cfx-grilla > a, .cfx-grilla > button, .cfx-mh-op, .kpi { transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease; }
-@media (hover: hover) {
-  .cfx-grilla > a:hover, .cfx-grilla > button:hover, .cfx-mh-op:hover { transform: translateY(-2px);
-    box-shadow: 0 10px 28px -12px color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 55%, transparent) !important; }
-}
-.cfx-grilla > a:active, .cfx-grilla > button:active, .cfx-mh-op:active { transform: scale(.97); }
-/* Fondo "galáctico" suave (sin tapar el color de cada app) */
-body { background-image: radial-gradient(900px 480px at 0% -8%, color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 9%, transparent), transparent 70%),
-  radial-gradient(800px 420px at 105% 0%, color-mix(in srgb, #8b5cf6 7%, transparent), transparent 70%); background-attachment: fixed; background-repeat: no-repeat; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not(.claro):not(.light) body { background-image:
-  radial-gradient(900px 520px at 0% -10%, color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 18%, transparent), transparent 70%),
-  radial-gradient(800px 480px at 105% 0%, color-mix(in srgb, #8b5cf6 14%, transparent), transparent 70%); } }
-:root[data-theme="dark"] body, html.dark body, html.oscuro body { background-image: radial-gradient(900px 520px at 0% -10%, color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 18%, transparent), transparent 70%),
-  radial-gradient(800px 480px at 105% 0%, color-mix(in srgb, #8b5cf6 14%, transparent), transparent 70%); }
-/* ⚡ G185 d: mientras se eligen colores (rueda abierta o al cambiar tema/color) todo cambia al tiro, sin transiciones */
-html[data-cfx-ya] *, html[data-cfx-ya] *::before, html[data-cfx-ya] *::after { transition: none !important; }
-/* G185: con fondo propio o tema elegido (Personalizar) no queda el brillo del color de la app detrás: el fondo es el que elegiste */
-html.cfx-col-fondo body { background-image: none !important; }
-/* Las tarjetas ya NO se animan al bajar ni al volver a una pantalla: la página queda quieta (antes parecía que se recargaba). */
-@keyframes cfxEntra { from { opacity: .25; translate: 0 14px; scale: .985; } to { opacity: 1; translate: none; scale: none; } }
-/* Listas que se apilan al bajar (núcleo: barra.js marca .cfx-apilar): cada tarjeta queda pegada arriba y la siguiente se pone encima */
-@media (max-width: 899px) {
-  .cfx-apilar > .cfx-pila { position: sticky; top: calc(var(--cfx-top, 64px) + 8px + var(--cfx-i, 0) * 6px); z-index: 1;
-    box-shadow: 0 -6px 18px -10px rgba(15, 23, 42, .35), var(--cfx-sombra, none) !important; }
-  .cfx-apilar > .cfx-pila { scale: var(--cfx-esc, 1); filter: brightness(var(--cfx-luz, 1)); transform-origin: 50% 0; transition: scale .08s linear; animation: none !important; }
-}
-
-/* El + del centro: siempre de color neutro oscuro (no blanco), así no se pierde si el color de la app es claro o blanco. */
-:root { --cfx-mas-ink: #111827; }
-
-/* ---------- Animaciones (igual en las 7 apps, celular y escritorio). Solo transform/opacity: fluidas y sin saltos.
-   Si el teléfono pide "reducir movimiento", no hay animaciones. ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  :root { --cfx-ease: cubic-bezier(.2, .8, .2, 1); }
-  /* Cambio de pantalla o pestaña: la sección entra suave */
-  .view.on, .vista.on, section.on, [data-cfx-vista] { animation: cfxVista .2s var(--cfx-ease) both; }
-  /* Ventanas y hojas: suben desde abajo en celular, aparecen con zoom suave en escritorio */
-  dialog[open] > *, .modal:not([hidden]) .modal-caja, .sheet, .hoja { animation: cfxSube .2s var(--cfx-ease) both; }
-  dialog[open]::backdrop { animation: cfxFundido .18s ease both; }
-  .modal:not([hidden]) { animation: cfxFundido .2s ease both; }
-  @media (min-width: 700px) { dialog[open] > *, .modal:not([hidden]) .modal-caja { animation-name: cfxZoom; } }
-  /* Botones: se hunden un poco al tocarlos */
-  button, .btn, a.btn, .chip, .cfx-grilla > a, .cfx-grilla > button { transition: transform .14s var(--cfx-ease), background-color .2s, color .2s, border-color .2s, box-shadow .2s; }
-  button:active:not(:disabled), .btn:active, .chip:active, .cfx-grilla > a:active, .cfx-grilla > button:active { transform: scale(.96); }
-  /* Barra de abajo: el ícono elegido "salta" un poco */
-  nav.cfx-barra > a, nav.cfx-barra > button { transition: color .2s, background-color .25s; }
-  nav.cfx-barra > .on:not(.cfx-mas) svg, nav.cfx-barra > .activo:not(.cfx-mas) svg { animation: cfxPop .35s var(--cfx-ease); }
-  nav.cfx-barra > .cfx-mas > :first-child { transition: transform .18s var(--cfx-ease), box-shadow .2s; }
-  @media (hover: hover) { nav.cfx-barra > .cfx-mas:hover > :first-child { transform: translateY(-2px); } .card:hover, .cfx-grilla > a:hover, .cfx-grilla > button:hover { transition: transform .2s var(--cfx-ease), box-shadow .2s; } .cfx-grilla > a:hover, .cfx-grilla > button:hover { transform: translateY(-2px); } }
-  /* Insignias que cambian: pulso corto */
-  .badge.on, .num:not(:empty), .punto:not(.oculto) { animation: cfxPop .4s var(--cfx-ease); }
-}
-@keyframes cfxVista { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes cfxSube { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-@keyframes cfxZoom { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes cfxFundido { from { opacity: 0; } to { opacity: 1; } }
-@keyframes cfxPop { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } 100% { transform: none; } }
-
-/* El + del centro nunca muestra texto (tampoco mientras la barra se arma): solo el signo; el nombre queda para lectores de pantalla. */
-nav :is(.cfx-mas, .nuevo, .nav-mas, .mas-grande, [data-cfx-nuevo]) { font-size: 0 !important; }
-nav :is(.cfx-mas, .nuevo, .nav-mas, .mas-grande, [data-cfx-nuevo]) :is(small, .t, .txt, .label) { display: none !important; }
-
-/* ---------- Nítido (núcleo 2.12): bordes que se notan, sombras suaves, textos que no se cortan ---------- */
-.card, .tarjeta, .kpi { border-color: var(--cfx-borde); box-shadow: var(--cfx-sombra, none); }
-input::placeholder, textarea::placeholder { text-overflow: ellipsis; opacity: .75; }
-/* Tiras de filtros que no caben: se deslizan de lado y se desvanecen en la orilla (así se nota que hay más). */
-.cfx-desliza { overflow-x: auto !important; flex-wrap: nowrap !important; scrollbar-width: none; scroll-snap-type: x proximity; }
-.cfx-desliza::-webkit-scrollbar { display: none; }
-.cfx-desliza > * { flex: none !important; scroll-snap-align: center; }  /* G181: la opción elegida queda al medio */
-/* G180 (QA 0.2): difuminado más ancho (44 px) para que se note que la tira sigue; la pestaña tocada se corre fuera de él (ayuda.js verEntera). */
-.cfx-desliza { --cfx-difu: 44px; }
-.cfx-desliza.cfx-d-der { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--cfx-difu)), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - var(--cfx-difu)), transparent); }
-.cfx-desliza.cfx-d-izq { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--cfx-difu)); mask-image: linear-gradient(90deg, transparent, #000 var(--cfx-difu)); }
-.cfx-desliza.cfx-d-izq.cfx-d-der { -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--cfx-difu), #000 calc(100% - var(--cfx-difu)), transparent); mask-image: linear-gradient(90deg, transparent, #000 var(--cfx-difu), #000 calc(100% - var(--cfx-difu)), transparent); }
-/* Botones: el texto en una línea y el ícono al centro con el texto. */
-button, .btn, a.btn, .chip { align-items: center; }
-.chip, .seg > button, .tabs > button, .cp-tabs > button { white-space: nowrap; }
-/* ===== Núcleo 2.20 · Lo último de cada pestaña nunca queda bajo la barra ni el + (barra 62 px + mitad del + + 16 px) ===== */
-@media (max-width: 899px) {
-  body.cfx-con-barra { padding-bottom: calc(136px + env(safe-area-inset-bottom)) !important; }
-  body.cfx-con-barra .cfx-pad-barra { padding-bottom: calc(136px + env(safe-area-inset-bottom)) !important; }
-  /* G116: con el pie al final, el pie mismo deja el espacio del + (sin hueco grande debajo). */
-  body.cfx-con-barra.cfx-con-pie { padding-bottom: calc(66px + env(safe-area-inset-bottom)) !important; }
-  body.cfx-con-barra.cfx-con-pie .cfx-pie { padding-bottom: 30px !important; }
-}
-/* Botones chicos (chips, ✕) con alto táctil de 40 px */
-button.chip, a.chip, [role="button"].chip { min-height: 40px; }
-/* Computador: el contenido centrado, sin estirarse a todo el ancho; tarjetas de números en grilla pareja */
-@media (min-width: 900px) {
-  body.cfx-con-barra .con-nav > main, body.cfx-con-barra .cfx-centrado { max-width: 960px !important; margin-left: auto !important; margin-right: auto !important; }
-  /* Tarjetas de números: llenan la fila pareja (auto-fit), sin hueco a la derecha */
-  .stats, .kpis, .cfx-kpis { display: grid !important; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)) !important; gap: 12px !important; }
-}
-/* ===== Núcleo 2.31 · Barra de abajo que se esconde sola (celular y tablet) =====
-   Aparece al cargar, al cambiar de pantalla y al subir; se esconde al bajar o tras unos segundos sin usarla.
-   Queda una asa abajo al centro: tocarla (o deslizar hacia arriba) la vuelve a mostrar. */
-@media (max-width: 899px) {
-  nav.cfx-barra { transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .3s ease !important; }
-  nav.cfx-barra.cfx-escondida { transform: translateY(calc(100% + 40px)) !important; opacity: 0; pointer-events: none; }
-  .cfx-barra-asa { position: fixed; left: 50%; bottom: 0; z-index: 41; transform: translateX(-50%); width: 96px; height: calc(22px + env(safe-area-inset-bottom)); padding: 0 0 env(safe-area-inset-bottom); margin: 0;
-    border: 0; background: none; cursor: pointer; display: none; place-items: center; -webkit-tap-highlight-color: transparent; }
-  .cfx-barra-asa::before { content: ''; width: 44px; height: 5px; border-radius: 3px; background: var(--cfx-texto-2, #5b6472); opacity: .55; box-shadow: 0 0 0 2px var(--cfx-tarjeta, #fff); }
-  html.cfx-barra-oculta .cfx-barra-asa { display: grid; }
-  /* G138: escribiendo (teclado abierto) la barra de abajo y su asa no ocupan espacio */
-  html.cfx-teclado nav.cfx-barra, html.cfx-teclado .cfx-barra-asa { display: none !important; }
-}
-@media (min-width: 900px) { .cfx-barra-asa { display: none !important; } }
-@media (prefers-reduced-motion: reduce) { nav.cfx-barra { transition: none !important; } }
-/* ===== Núcleo 2.40 · U14 ===== */
-/* Etiquetas PRO/FREE/números: nunca se parten ("PR / O") ni se achican en una fila. */
-.pill, .pill.pro, .pill.gold, .cfx-plan { white-space: nowrap; flex: none; }
-/* Cifras: ícono arriba, número y texto abajo, sin cortes (CodeFix: <div class="cfx-cifras"><div><i>🔔</i><b>3</b><span>con avisos</span></div>…</div>). */
-.cfx-cifras { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; margin: 8px 0; list-style: none; padding: 0; }
-.cfx-cifras > * { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; text-align: center; padding: 10px 6px; border-radius: 12px; background: var(--cfx-suave, rgba(127,127,127,.08)); min-width: 0; }
-.cfx-cifras i { font-style: normal; font-size: 20px; line-height: 1; color: var(--cfx-acento, currentColor); }
-.cfx-cifras i svg, .cfx-cifras i .ic-e { width: 22px !important; height: 22px !important; margin: 0 !important; }
-.cfx-cifras b { font-size: 20px; line-height: 1.2; }
-.cfx-cifras span { font-size: 12px; line-height: 1.25; color: var(--cfx-texto-2, #5b6472); overflow-wrap: anywhere; }
-
-/* ---------- G20 · H1 Ultra responsivo (núcleo 2.57). Bootstrap 5.3.8 (solo utilidades: d-flex, gap-2, text-truncate, rounded-circle…) va en vendor/. ----------
-   Orilla pareja a los lados (16 px; 12 px en teléfonos de 360 o menos). Las tiras que se deslizan de lado empiezan y terminan en la orilla:
-   el difuminado cae sobre ese margen y no tapa la primera ni la última pestaña. */
-:root { --cfx-orilla: 16px; }
-@media (max-width: 360px) { :root { --cfx-orilla: 12px; } }
-.cfx-desliza { scroll-padding-inline: var(--cfx-orilla); }
-nav.tabs.sub.cfx-desliza, main > .cfx-desliza, .view > .cfx-desliza, main > section > .cfx-desliza { padding-left: var(--cfx-orilla) !important; padding-right: var(--cfx-orilla) !important; }
-main > .cfx-desliza, .view > .cfx-desliza, main > section > .cfx-desliza { margin-left: calc(-1 * var(--cfx-orilla)) !important; margin-right: calc(-1 * var(--cfx-orilla)) !important; }
-@media (max-width: 360px) { main { padding-left: var(--cfx-orilla) !important; padding-right: var(--cfx-orilla) !important; } }
-/* Íconos solos (sin palabras): botón redondo (ayuda.js marca .cfx-redondo). */
-.cfx-redondo { border-radius: 50% !important; padding: 0 !important; display: inline-grid !important; place-items: center;
-  width: var(--cfx-r, 40px) !important; height: var(--cfx-r, 40px) !important; min-width: 0 !important; min-height: 0 !important; flex: none !important; align-self: center; }
-/* Texto corto en el botón y la explicación abajo, sola y chica. */
-.cfx-nota-btn { display: block; margin: 6px 2px 0; font-size: 12.5px; line-height: 1.35; color: var(--cfx-texto-2, var(--muted, #5b6472)); }
-.cfx-nota-btn + button, .cfx-nota-btn + .btns { margin-top: 6px; }
-/* Nada se sale del ancho: imágenes, tablas y textos largos (correos, links) se ajustan. */
-img, video, canvas, svg { max-width: 100%; }
-.card, .tarjeta, .cfx-hm-zona { min-width: 0; overflow-wrap: anywhere; }
-.card button, .card .btn, .tarjeta button { overflow-wrap: normal; }
-/* G27: deslizar un menú de pestañas mueve solo ese menú (el gesto no pasa a la página ni a otro menú). */
-nav.tabs.sub, [role=tablist], [data-cfx-pestanas], .seg, .segs, .seg2, .tabs2, nav.cfx-barra { overscroll-behavior-x: contain; }
-
-/* G58 🎨 Íconos parejos: el azul de los íconos es el color de la app, y con "Colores a tu gusto → Íconos" cambian TODOS
-   (menús, títulos, tarjetas, pestañas y botones sin relleno). Verde, rojo y ámbar siguen diciendo bien/mal/ojo. */
-/* QA 1.1 · Ícono escrito en el código (<span class="ic-e"><svg><use href="#ic-carro"/></svg></span>): mismo tamaño y línea
-   que el que pone iconos.js, ya desde que se dibuja la página (antes de que cargue el script). */
-.ic-e { display: inline-flex; align-items: center; justify-content: center; vertical-align: -.17em; margin-right: .4em; flex: none; line-height: 1; }
-.ic-e.solo, .ic-e.en { margin-right: 0; }
-.ic-e svg { width: 1.12em; height: 1.12em; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ic-e.verde { color: #16a34a; } .ic-e.rojo { color: #dc2626; } .ic-e.ambar { color: #d97706; } .ic-e.oro { color: #f59e0b; } .ic-e.gris { color: #94a3b8; }
-html .ic-e.azul { color: var(--brand, var(--marca, #2563eb)); }
-html.cfx-col-ico .ic-e:not(.verde):not(.rojo):not(.ambar):not(.oro) { color: var(--cfx-icono) !important; }
-html.cfx-col-ico :is(button, .btn, .chip, [role=tab]):not(.ghost):not(.lnk):not(.alt):not(.sec):not(.cfx-fila):not(:is(nav.tabs, .seg, .segs, .tabs2) button:not(.on):not(.activo)) .ic-e:not(.verde):not(.rojo):not(.ambar):not(.oro) { color: inherit !important; }
-html.cfx-col-ico :is(nav.tabs, .seg, .segs, .tabs2) button:not(.on):not(.activo) .ic-e { color: var(--cfx-icono) !important; }
-
-/* ---------- G42e · Bootstrap 5.3.8 conectado al diseño CodeFix (núcleo 2.78) ----------
-   Las utilidades de Bootstrap (text-body-secondary, border, rounded-*, shadow, link-*…) usan los MISMOS colores de la app:
-   claro/oscuro, color de marca, Pro y 🎨 Colores a tu gusto (todo sale de var(--cfx-*)). No se carga el Bootstrap completo:
-   sus .btn/.card/.modal/.row/.toast chocarían con los de las apps. */
-:root, :root[data-bs-theme] {
-  --bs-body-bg: var(--cfx-fondo); --bs-body-color: var(--cfx-texto); --bs-emphasis-color: var(--cfx-texto);
-  --bs-secondary-color: var(--cfx-texto-2); --bs-tertiary-color: var(--cfx-texto-2); --bs-secondary-bg: var(--cfx-campo); --bs-tertiary-bg: var(--cfx-tarjeta);
-  --bs-border-color: var(--cfx-borde); --bs-border-color-translucent: color-mix(in srgb, var(--cfx-borde) 70%, transparent);
-  --bs-border-radius: var(--cfx-radio-chico); --bs-border-radius-sm: 8px; --bs-border-radius-lg: var(--cfx-radio); --bs-border-radius-xl: 20px; --bs-border-radius-xxl: 28px;
-  --bs-font-sans-serif: var(--cfx-letra); --bs-body-font-family: var(--cfx-letra);
-  --bs-primary: var(--brand, var(--marca, #2563eb)); --bs-link-color: var(--brand, var(--marca, #2563eb)); --bs-link-hover-color: var(--brand, var(--marca, #2563eb));
-  --bs-success: var(--cfx-ok); --bs-danger: var(--cfx-mal); --bs-warning: var(--cfx-aviso);
-  --bs-box-shadow: var(--cfx-sombra); --bs-box-shadow-sm: 0 1px 3px rgba(15, 23, 42, .1); --bs-focus-ring-color: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 30%, transparent);
-}
-/* G81 a · botones de un toque (chips) del núcleo: fila que envuelve, activo con el color de la app. */
-.cfx-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
-.cfx-chips .cfx-chip { flex: 1 1 auto; min-width: 0; min-height: 38px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--cfx-borde, #d0d5dd); background: transparent; color: inherit; font: inherit; font-size: 15px; line-height: 1.2; font-weight: 600; cursor: pointer; box-shadow: none; }
-.cfx-chips .cfx-chip.on { background: var(--brand, var(--marca, #2563eb)); border-color: var(--brand, var(--marca, #2563eb)); color: var(--cfx-mas-ink, #fff); }
-
-/* G113 b · 🗂️ CFX_CAJA (ui.js): elegir entre muchas opciones = botón con la elegida (imagen/ícono + nombre ▾);
-   al tocarlo se abre la lista hacia abajo. Misma caja en las 6 apps y el CM (antes: MisApps.cajaApps solo en el CM). */
-.ca { margin: 4px 0 10px; border: 1px solid var(--cfx-borde, #dce3ea); border-radius: 16px; background: var(--cfx-tarjeta, #fff); overflow: hidden; }
-.ca .ca-btn, .ca .ca-op { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 12px; margin: 0; border: 0; border-radius: 0; background: transparent; color: var(--cfx-texto, #111827); text-align: left; font: inherit; box-shadow: none; cursor: pointer; }
-.ca .ca-img { flex: none; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: color-mix(in srgb, var(--cfx-texto, #111827) 8%, transparent); display: inline-flex; align-items: center; justify-content: center; font-size: 20px; }
-.ca .ca-img.sin { display: inline-block; border: 1px solid var(--cfx-borde, #dce3ea); }
-.ca .ca-img.ca-punto { width: 14px; height: 14px; border-radius: 50%; margin: 0 13px; }
-.ca .ca-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
-.ca .ca-txt b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ca .ca-txt small { font-size: 12.5px; color: var(--cfx-texto-2, #6b7280); font-weight: 500; }
-.ca .ca-flecha { flex: none; width: 10px; height: 10px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); margin: 0 6px 4px; opacity: .7; transition: transform .15s; }
-.ca.abierta .ca-flecha { transform: rotate(-135deg); margin-bottom: -4px; }
-.ca .ca-lista { border-top: 1px solid var(--cfx-borde, #dce3ea); padding: 4px 0; max-height: 60vh; overflow-y: auto; }
-.ca .ca-fila { display: flex; align-items: center; }
-.ca .ca-fila .ca-op { min-height: 52px; }
-.ca .ca-fila .ca-img:not(.ca-punto) { width: 34px; height: 34px; border-radius: 9px; font-size: 18px; }
-.ca .ca-fila.on .ca-op { background: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 12%, transparent); }
-.ca .ca-fila.on .ca-txt b { color: var(--brand, var(--marca, #2563eb)); }
-.ca .ca-ok { flex: none; font-weight: 800; color: var(--brand, var(--marca, #2563eb)); }
-.ca .ca-ed { display: flex; gap: 6px; padding-right: 10px; flex: none; }
-.ca .ca-ed button { min-height: 34px; padding: 0 10px; font-size: 13px; }
-.ca .ca-cambiar { display: block; margin: 6px 12px 8px auto; }
-@media (min-width: 900px) { .ca { max-width: 520px; } }
-/* G144 b · REGLA: insignia o botón redondo = círculo perfecto. .cfx-num: contador (1 cifra = círculo; más cifras = píldora). .cfx-redondo: botón de solo ícono. */
-.cfx-num { box-sizing: border-box; display: inline-flex !important; align-items: center; justify-content: center; padding: 0 !important; min-width: 0 !important; min-height: 1.75em; aspect-ratio: 1; border-radius: 99px !important; line-height: 1; }
-.cfx-redondo { aspect-ratio: 1; min-height: 0 !important; min-width: 0; flex: none; padding: 0 !important; display: inline-grid !important; place-items: center; border-radius: 50% !important; }
-/* G196 · casillas/radios nunca gigantes: si la app da min-height/padding a todo input, aquí se anulan (el ancho/alto lo pone cada app). */
-input[type=checkbox], input[type=radio] { min-height: 0; padding: 0; }
+/* Copia reducida: se edita en centromando/nucleo/tema.css */
+@font-face{font-family:CFX Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/letras/inter.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:CFX Roboto;font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/letras/roboto.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:CFX Open Sans;font-style:normal;font-weight:300 800;font-display:swap;src:url(vendor/letras/open-sans.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:CFX Montserrat;font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/letras/montserrat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:CFX Nunito;font-style:normal;font-weight:200 1000;font-display:swap;src:url(vendor/letras/nunito.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--cfx-fondo: #f3f5f7;--cfx-tarjeta: #ffffff;--cfx-campo: #f7f9fb;--cfx-texto: #111827;--cfx-texto-2: #5b6472;--cfx-borde: #dce3ea;--cfx-sombra: 0 1px 2px rgba(15, 23, 42, .07), 0 6px 18px -6px rgba(15,
+23, 42, .14);--cfx-radio: 14px;--cfx-radio-chico: 12px;--cfx-letra-sis: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;--cfx-letra: "CFX Inter", var(--cfx-letra-sis);
+--cfx-ok: #16a34a;--cfx-mal: #dc2626;--cfx-aviso: #ea580c}:root,:root[data-theme=light]{--bg: var(--cfx-fondo);--card: var(--cfx-tarjeta);--card2: var(--cfx-campo);--field: var(--cfx-campo);--text: var(--cfx-texto);
+--ink: var(--cfx-texto);--muted: var(--cfx-texto-2);--line: var(--cfx-borde);--shadow: var(--cfx-sombra);--radius: var(--cfx-radio);--radius-sm: var(--cfx-radio-chico);--r: var(--cfx-radio);--r-sm: var(--cfx-radio-chico);
+--font: var(--cfx-letra);--ok: var(--cfx-ok);--bad: var(--cfx-mal);--fondo: var(--cfx-fondo);--tarjeta: var(--cfx-tarjeta);--texto: var(--cfx-texto);--texto-2: var(--cfx-texto-2);--borde: var(--cfx-borde);
+--sombra: var(--cfx-sombra);--radio: var(--cfx-radio)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]):not(.claro):not(.light){--cfx-fondo: #0e1318;--cfx-tarjeta: #161d25;--cfx-campo: #1b232d;
+--cfx-texto: #e8edf2;--cfx-texto-2: #9aa6b2;--cfx-borde: #2d3a49;--cfx-sombra: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 22px -10px rgba(0, 0, 0, .75)}}:root[data-theme=dark],html.dark,html.oscuro,
+body.dark,body.oscuro{--cfx-fondo: #0e1318;--cfx-tarjeta: #161d25;--cfx-campo: #1b232d;--cfx-texto: #e8edf2;--cfx-texto-2: #9aa6b2;--cfx-borde: #2d3a49;--cfx-sombra: 0 1px 0 rgba(255, 255, 255, .03) inset,
+0 8px 22px -10px rgba(0, 0, 0, .75);--bg: var(--cfx-fondo);--card: var(--cfx-tarjeta);--card2: var(--cfx-campo);--field: var(--cfx-campo);--text: var(--cfx-texto);--ink: var(--cfx-texto);--muted: var(--cfx-texto-2);
+--line: var(--cfx-borde);--shadow: var(--cfx-sombra);--fondo: var(--cfx-fondo);--tarjeta: var(--cfx-tarjeta);--texto: var(--cfx-texto);--texto-2: var(--cfx-texto-2);--borde: var(--cfx-borde);--sombra:
+var(--cfx-sombra)}body{font-family:var(--cfx-letra);-webkit-font-smoothing:antialiased}input,select,textarea,button{font-family:inherit}body{overflow-wrap:anywhere}:is(h1,h2,h3,h4,p,li,label,td,th,small,
+b,strong,.card,.tarjeta){overflow-wrap:anywhere;min-width:0}pre,code,kbd{white-space:pre-wrap;overflow-wrap:anywhere}:focus-visible{outline:3px solid color-mix(in srgb,var(--brand, var(--marca, #2563eb))
+45%,transparent);outline-offset:2px}@media(max-width:899px){nav.cfx-barra{position:fixed!important;inset:auto 0 0!important;width:auto!important;z-index:40;display:grid!important;grid-template-columns:repeat(var(--cfx-n,
+5),minmax(0,1fr))!important;align-items:end;gap:0!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom))!important;margin:0!important;border:0!important;border-top:1px solid var(--cfx-borde)!important;
+border-radius:0!important;background:var(--cfx-tarjeta)!important;box-shadow:0 -4px 18px #0f172a0f!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important}
+nav.cfx-barra>a,nav.cfx-barra>button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-end!important;gap:3px!important;min-width:0!important;width:auto!important;
+height:auto!important;min-height:50px!important;margin:0!important;padding:4px 2px!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:var(--cfx-texto-2)!important;
+font:600 11px/1.15 var(--cfx-letra)!important;text-align:center!important;text-decoration:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;transform:none!important;
+-webkit-tap-highlight-color:transparent;outline:none}nav.cfx-barra>:focus-visible{outline:2px solid var(--brand, var(--marca, #2563eb));outline-offset:2px}nav.cfx-barra>a>small,nav.cfx-barra>button>small{
+font:inherit!important;margin:0!important}nav.cfx-barra>a>span:first-child,nav.cfx-barra>button>span:first-child,nav.cfx-barra .cfx-ico{display:grid!important;place-items:center!important;width:26px!important;
+height:26px!important;margin:0 auto!important;padding:0!important;font-size:21px!important;line-height:1!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:inherit!important;
+transform:none!important;filter:none!important}nav.cfx-barra svg{width:23px!important;height:23px!important;display:block;margin:0 auto}nav.cfx-barra .ic-e{display:grid!important;place-items:center!important;
+margin:0!important;width:auto!important;height:auto!important}nav.cfx-barra svg{flex:none!important}nav.cfx-barra>.on,nav.cfx-barra>.activo,nav.cfx-barra>[aria-current=page],nav.cfx-barra>.cfx-mas-on{
+color:var(--brand, var(--marca, #2563eb))!important}nav.cfx-barra>.on:before,nav.cfx-barra>.activo:before,nav.cfx-barra>.cfx-mas-on:before{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;
+border-radius:0 0 3px 3px;background:currentColor}nav.cfx-barra>.cfx-mas{overflow:visible;color:var(--cfx-texto)!important;font-size:0!important;justify-content:center!important}nav.cfx-barra>.cfx-mas:before{
+display:none}nav.cfx-barra>.cfx-mas .cfx-ico,nav.cfx-barra>.cfx-mas>svg:first-child,nav.cfx-barra>.cfx-mas>span:first-child{width:56px!important;height:56px!important;margin:-22px auto 0!important;border-radius:50%!important;
+background:var(--brand, var(--marca, #2563eb))!important;color:var(--cfx-mas-ink, #111827)!important;box-shadow:0 6px 16px color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 45%,transparent),0 0 0 4px
+var(--cfx-tarjeta)!important}nav.cfx-barra>.cfx-mas span svg{width:28px!important;height:28px!important;margin:0!important}nav.cfx-barra>.cfx-mas>svg:first-child{padding:14px!important;box-sizing:border-box!important}
+nav.cfx-barra>.cfx-mas:active>:first-child{transform:scale(.94)}nav.cfx-barra .cfx-oculto{display:none!important}nav.cfx-barra .badge,nav.cfx-barra .punto{position:absolute!important;top:2px!important;
+left:calc(50% + 6px)!important;right:auto!important}body.cfx-con-barra{padding-bottom:calc(78px + env(safe-area-inset-bottom))!important}}@media(max-width:899px){:root[data-cfx-btipo=flotante] nav.cfx-barra,
+:root[data-cfx-btipo=pildora] nav.cfx-barra{left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;padding:6px 4px!important;border:1px solid var(--cfx-borde)!important;
+border-radius:24px!important;box-shadow:0 10px 28px #0f172a29!important}:root:is([data-cfx-btipo=flotante],[data-cfx-btipo=pildora]) body.cfx-con-barra{padding-bottom:calc(92px + env(safe-area-inset-bottom))!important}
+:root[data-cfx-btipo=iconos] nav.cfx-barra>:is(a,button):not(.cfx-mas):not(.cfx-x){font-size:0!important;gap:0!important;justify-content:center!important;min-height:48px!important}:root[data-cfx-btipo=iconos]
+nav.cfx-barra>:is(a,button)>small{display:none!important}:root[data-cfx-btipo=iconos] nav.cfx-barra>:is(a,button):not(.cfx-mas)>:is(span:first-child,.cfx-ico){width:30px!important;height:30px!important;
+font-size:25px!important}:root[data-cfx-btipo=etiquetas] nav.cfx-barra>:is(a,button):not(.cfx-mas){font-size:12.5px!important;font-weight:700!important;gap:4px!important}:root[data-cfx-btipo=pildora] nav.cfx-barra>
+:is(.on,.activo,[aria-current=page],.cfx-mas-on):before{display:none!important}:root[data-cfx-btipo=pildora] nav.cfx-barra>:is(.on,.activo,[aria-current=page],.cfx-mas-on):not(.cfx-mas)>:is(span:first-child,
+.cfx-ico){width:52px!important;border-radius:999px!important;background:color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 16%,transparent)!important}:root[data-cfx-btam=chica] nav.cfx-barra>:is(a,
+button):not(.cfx-mas){min-height:44px!important;font-size:10px!important}:root[data-cfx-btam=chica] nav.cfx-barra>:is(a,button):not(.cfx-mas)>:is(span:first-child,.cfx-ico){width:22px!important;height:22px!important;
+font-size:18px!important}:root[data-cfx-btam=chica] nav.cfx-barra>:is(a,button):not(.cfx-mas) svg{width:20px!important;height:20px!important}:root[data-cfx-btam=grande] nav.cfx-barra>:is(a,button):not(.cfx-mas){
+min-height:60px!important;font-size:13px!important}:root[data-cfx-btam=grande] nav.cfx-barra>:is(a,button):not(.cfx-mas)>:is(span:first-child,.cfx-ico){width:32px!important;height:32px!important;font-size:26px!important}
+:root[data-cfx-btam=grande] nav.cfx-barra>:is(a,button):not(.cfx-mas) svg{width:28px!important;height:28px!important}:root[data-cfx-btam=grande] nav.cfx-barra>.cfx-mas .cfx-ico,:root[data-cfx-btam=grande]
+nav.cfx-barra>.cfx-mas>span:first-child,:root[data-cfx-btam=grande] nav.cfx-barra>.cfx-mas>svg:first-child{width:62px!important;height:62px!important}:root[data-cfx-btam=grande] body.cfx-con-barra{padding-bottom:calc(90px
++ env(safe-area-inset-bottom))!important}:root[data-cfx-btam=grande]:is([data-cfx-btipo=flotante],[data-cfx-btipo=pildora]) body.cfx-con-barra{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}}
+.cfx-pe-prev{display:grid;grid-template-columns:repeat(var(--n, 5),minmax(0,1fr));align-items:end;margin:6px 0 10px;padding:6px 4px;border-top:1px solid var(--cfx-borde);background:var(--cfx-barra, var(--cfx-tarjeta));
+color:var(--cfx-barra-ink, var(--cfx-texto-2));border-radius:12px;overflow:hidden}.cfx-pe-prev>span{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;font:600 11px/1.15 var(--cfx-letra);
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 2px}.cfx-pe-prev>span>i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;font-size:21px;line-height:1}.cfx-pe-prev>
+span>i>*{width:23px!important;height:23px!important;font-size:inherit!important;margin:0!important;background:none!important}.cfx-pe-prev>span.on{color:var(--cfx-barra-on, var(--brand, var(--marca, #2563eb)))}
+.cfx-pe-prev>b{display:grid;place-items:center;width:44px;height:44px;margin:0 auto;border-radius:50%;background:var(--brand, var(--marca, #2563eb));color:var(--cfx-mas-ink, #111827);font-size:24px}.cfx-pe-prev[data-tipo=flotante],
+.cfx-pe-prev[data-tipo=pildora]{margin:6px 8px 12px;border:1px solid var(--cfx-borde);border-radius:22px;box-shadow:0 8px 20px #0f172a24}.cfx-pe-prev[data-tipo=iconos]>span{font-size:0;gap:0}.cfx-pe-prev[data-tipo=iconos]>
+span>i{font-size:25px;width:30px;height:30px}.cfx-pe-prev[data-tipo=etiquetas]>span{font-size:12.5px;font-weight:700}.cfx-pe-prev[data-tipo=pildora]>span.on>i{width:48px;border-radius:999px;background:color-mix(in
+srgb,var(--brand, var(--marca, #2563eb)) 16%,transparent)}.cfx-pe-prev[data-tam=chica]>span{font-size:10px}.cfx-pe-prev[data-tam=chica]>span>i{font-size:18px;width:22px;height:22px}.cfx-pe-prev[data-tam=grande]>
+span{font-size:13px}.cfx-pe-prev[data-tam=grande]>span>i{font-size:26px;width:32px;height:32px}.cfx-pe-prev[data-tipo=iconos]>span{font-size:0!important}.cfx-pe-tipos{margin-bottom:10px}.cfx-pe-txt{display:grid;
+grid-template-columns:34px 1fr auto;align-items:center;gap:8px;margin:6px 0}.cfx-pe-txt>i{font-style:normal;display:grid;place-items:center;font-size:20px}.cfx-pe-txt>i>*{width:22px!important;height:22px!important;
+margin:0!important;background:none!important}.cfx-pe-txt>input{min-width:0}.cfx-pe-txt>button{min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--cfx-borde);background:var(--cfx-campo);
+color:var(--cfx-texto);cursor:pointer}.cfx-pe-temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:6px 0 10px}.cfx-pe-temas>button{display:flex;flex-direction:column;
+gap:4px;padding:6px;border-radius:12px;border:2px solid var(--cfx-borde);background:var(--cfx-tarjeta);color:var(--cfx-texto);font:600 12px var(--cfx-letra);cursor:pointer}.cfx-pe-temas>button.on{border-color:var(--brand,
+var(--marca, #2563eb))}.cfx-pe-temas>button>.cfx-pe-mu{display:block;width:100%;height:26px;border-radius:8px;border:1px solid rgba(127,127,127,.3)}.cfx-pe-temas>button>b{font:inherit;text-align:center}
+.cfx-pe-fab{width:100%;margin:24px 0 12px!important;min-height:44px;border-radius:12px;border:1px dashed var(--cfx-borde);background:none;color:var(--cfx-texto);font:700 14px var(--cfx-letra);cursor:pointer}
+@media(min-width:900px){nav.cfx-barra{position:fixed!important;inset:0 auto 0 0!important;width:220px!important;height:auto!important;z-index:40;display:flex!important;flex-direction:column!important;
+align-items:stretch!important;justify-content:flex-start!important;gap:4px!important;padding:76px 10px 16px!important;margin:0!important;border:0!important;border-right:1px solid var(--cfx-borde)!important;
+border-radius:0!important;background:var(--cfx-tarjeta)!important;box-shadow:none!important;overflow-y:auto!important;transform:none!important;backdrop-filter:none!important}nav.cfx-barra>a,nav.cfx-barra>
+button{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;flex:none!important;width:100%!important;min-width:0!important;
+height:auto!important;min-height:44px!important;margin:0!important;padding:10px 12px!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;transform:none!important;
+color:var(--cfx-texto-2)!important;font:600 14px/1.2 var(--cfx-letra)!important;text-align:left!important;text-decoration:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;
+cursor:pointer}nav.cfx-barra>a:hover,nav.cfx-barra>button:hover{background:var(--cfx-campo)!important}nav.cfx-barra>a>small,nav.cfx-barra>button>small{font:inherit!important;margin:0!important}nav.cfx-barra>
+a>span:first-child,nav.cfx-barra>button>span:first-child,nav.cfx-barra .cfx-ico{display:grid!important;place-items:center!important;flex:none!important;width:24px!important;height:24px!important;margin:0!important;
+padding:0!important;font-size:19px!important;line-height:1!important;background:none!important;box-shadow:none!important;border-radius:0!important;color:inherit!important}nav.cfx-barra svg{width:20px!important;
+height:20px!important;display:block;margin:0!important;padding:0!important}nav.cfx-barra .ic-e{margin:0!important}nav.cfx-barra svg{flex:none!important}nav.cfx-barra>.on,nav.cfx-barra>.activo,nav.cfx-barra>
+[aria-current=page]{color:var(--brand, var(--marca, #2563eb))!important;background:color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 12%,transparent)!important}nav.cfx-barra>.on:before,nav.cfx-barra>
+.activo:before,nav.cfx-barra>.cfx-mas:before{display:none!important}nav.cfx-barra>.cfx-mas{order:-1;align-self:center!important;width:52px!important;min-height:52px!important;height:52px!important;padding:0!important;
+margin-bottom:12px!important;border-radius:50%!important;justify-content:center!important;font-size:0!important;background:var(--brand, var(--marca, #2563eb))!important;border:0!important;box-shadow:none!important;
+outline:none!important;color:var(--cfx-mas-ink, #111827)!important}nav.cfx-barra>.cfx-mas:hover{filter:brightness(1.08);background:var(--brand, var(--marca, #2563eb))!important;transform:none}:root:root:root
+nav.cfx-barra>.cfx-mas,:root:root:root nav.cfx-barra>.cfx-mas:is(:hover,:focus,:focus-visible,:active),:root:root:root nav.cfx-barra>.cfx-mas *{outline:none!important;box-shadow:none!important;border:0!important}
+nav.cfx-barra>.cfx-mas *,:root:root:root nav.cfx-barra>.cfx-mas>:first-child{background:none!important}nav.cfx-barra>.cfx-mas .cfx-ico,nav.cfx-barra>.cfx-mas>svg:first-child,nav.cfx-barra>.cfx-mas>span:first-child{
+width:26px!important;height:26px!important;margin:0!important;background:none!important;color:inherit!important}nav.cfx-barra>.cfx-mas svg{width:26px!important;height:26px!important}nav.cfx-barra .cfx-oculto{
+display:flex!important}nav.cfx-barra>.cfx-menu{display:none!important}nav.cfx-barra .badge,nav.cfx-barra .punto,nav.cfx-barra .num{position:static!important;margin-left:auto!important;transform:none!important}
+body.cfx-con-barra{padding-left:220px!important;padding-bottom:24px!important}body.cfx-con-barra .cfx-hoja{left:232px!important}}@media(max-width:360px){nav.cfx-barra>a,nav.cfx-barra>button{font-size:10px!important}
+nav.cfx-barra>.cfx-mas .cfx-ico{width:50px!important;height:50px!important}}.cfx-grilla{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:10px!important;grid-auto-rows:1fr!important;
+padding:0!important;margin:0 0 12px!important;list-style:none!important;background:none!important;border:0!important;box-shadow:none!important}.cfx-grilla>li{display:block!important;margin:0!important;
+padding:0!important;border:0!important}.cfx-grilla>a,.cfx-grilla>button,.cfx-grilla>li>a{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;
+gap:6px!important;width:100%!important;height:100%!important;min-height:112px!important;margin:0!important;padding:14px!important;box-sizing:border-box;position:relative;border-radius:18px!important;background:var(--cfx-tarjeta)!important;
+border:1px solid var(--cfx-borde)!important;box-shadow:var(--cfx-sombra, none);color:var(--cfx-texto)!important;font:700 14px/1.25 var(--cfx-letra)!important;text-align:left!important;text-decoration:none!important;
+white-space:normal!important;cursor:pointer}.cfx-grilla>a:hover,.cfx-grilla>button:hover,.cfx-grilla>li>a:hover{border-color:var(--brand, var(--marca, #2563eb))!important}.cfx-grilla .ic-caja,.cfx-grilla>
+button>span:first-child{font-size:24px}.cfx-grilla .ic-caja{width:40px!important;height:40px!important;min-width:40px!important;flex:none!important}.cfx-grilla .chev,.cfx-grilla .flecha,.cfx-grilla a>
+.muted:last-child{display:none!important}.cfx-grilla .badge,.cfx-grilla .num,.cfx-grilla .punto,.cfx-grilla .tag{position:absolute!important;top:10px!important;right:10px!important}@media(max-width:360px){
+.cfx-grilla{grid-template-columns:1fr 1fr!important}}.cfx-mv{position:fixed;inset:0;z-index:90;background:#0006;display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s}
+.cfx-mv.on{opacity:1}.cfx-mh{width:100%;max-width:520px;background:var(--cfx-tarjeta);color:var(--cfx-texto);border-radius:20px 20px 0 0;padding:8px 14px calc(16px + env(safe-area-inset-bottom));transform:translateY(20px);
+transition:transform .18s}.cfx-mv.on .cfx-mh{transform:none}.cfx-mh-asa{width:40px;height:4px;border-radius:2px;background:var(--cfx-borde);margin:4px auto 12px}.cfx-mh-grid{display:grid;grid-template-columns:repeat(3,1fr);
+gap:8px}.cfx-mh-op{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:10px 4px;border-radius:14px;border:1px solid var(--cfx-borde);background:var(--cfx-campo);
+color:var(--cfx-texto);font:600 12px/1.2 var(--cfx-letra);text-align:center;cursor:pointer}.cfx-mh-op svg{width:24px;height:24px}.cfx-mh-op .badge,.cfx-mh-op .punto{display:none}.cfx-voz{display:grid;
+place-items:center;padding:0!important;min-height:0!important;border-radius:50%!important;border:0!important;background:color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 14%,var(--cfx-tarjeta))!important;
+color:var(--brand, var(--marca, #2563eb))!important;box-shadow:0 2px 8px #0f172a1f!important;cursor:pointer}.cfx-voz svg{width:60%;height:60%}.cfx-voz.on{background:var(--cfx-mal)!important;color:#fff!important;
+animation:cfxLatido 1s ease-in-out infinite}@keyframes cfxLatido{50%{transform:scale(1.1)}}nav.cfx-barra>.cfx-mas .cfx-ico{display:grid!important;place-items:center!important;line-height:0!important;padding:0!important;
+box-sizing:border-box!important;text-indent:0!important}nav.cfx-barra>.cfx-mas .cfx-ico svg{display:block!important;margin:0!important;flex:none!important}@media(min-width:900px){body.cfx-con-barra main,
+body.cfx-con-barra .cfx-centro{width:auto!important;max-width:960px!important;margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}body.cfx-con-barra .con-nav{padding-left:0!important}}
+@media(max-width:899px){html:not(.cfx-barra-lista) nav.nav:not(.cfx-barra),html:not(.cfx-barra-lista) nav.tabs:not(.sub):not(.cfx-barra),html:not(.cfx-barra-lista) nav#nav:not(.cfx-barra){visibility:hidden}
+nav.cfx-barra>.cfx-vacio{display:block;min-height:50px}}@media(min-width:900px){nav.cfx-barra>.cfx-vacio{display:none!important}}nav.cfx-barra>.cfx-mas .cfx-ico,nav.cfx-barra>.cfx-mas .cfx-ico svg{transform:none}
+nav.cfx-barra>.cfx-mas .cfx-ico svg{width:28px!important;height:28px!important}.icono,.icon-btn,.btn-icono,.cfx-aj-volver,.icono-top{display:inline-grid;place-items:center;line-height:1!important;text-align:center}
+.icono[hidden],.icon-btn[hidden],.btn-icono[hidden],.icono-top[hidden],.badge[hidden],.num[hidden],.punto[hidden]{display:none!important}.cfx-cero.cfx-cero,:is(.badge,.num,.cfx-badge).cfx-cero{display:none!important}
+.icono>svg,.icon-btn>svg,.btn-icono>svg,.cfx-aj-volver>svg{display:block;margin:0!important}.card,.tarjeta,.item,.cfx-grilla>*,.kpi,.stats>*,dialog,.modal-caja,.sheet,.hoja{overflow-wrap:anywhere;min-width:0}
+h1,h2,h3{overflow-wrap:anywhere}button,.btn,.chip,.pill{overflow-wrap:normal;word-break:normal}@media(max-width:360px){.card button,.card .btn,.tarjeta button{padding-left:10px;padding-right:10px;gap:4px}}
+.cfx-grilla>button,.cfx-grilla>a{text-wrap:balance}.cfx-aj>button>span:first-child{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;font-size:22px!important;background:linear-gradient(135deg,color-mix(in
+srgb,var(--brand, var(--marca, #2563eb)) 22%,transparent),color-mix(in srgb,#8b5cf6 16%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 30%,transparent)}
+.card,.tarjeta,.cfx-grilla>a,.cfx-grilla>button,.cfx-mh-op,.kpi{transition:transform .14s ease,box-shadow .14s ease,border-color .14s ease}@media(hover:hover){.cfx-grilla>a:hover,.cfx-grilla>button:hover,
+.cfx-mh-op:hover{transform:translateY(-2px);box-shadow:0 10px 28px -12px color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 55%,transparent)!important}}.cfx-grilla>a:active,.cfx-grilla>button:active,
+.cfx-mh-op:active{transform:scale(.97)}body{background-image:radial-gradient(900px 480px at 0% -8%,color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 9%,transparent),transparent 70%),radial-gradient(800px
+420px at 105% 0%,color-mix(in srgb,#8b5cf6 7%,transparent),transparent 70%);background-attachment:fixed;background-repeat:no-repeat}@media(prefers-color-scheme:dark){:root:not([data-theme=light]):not(.claro):not(.light)
+body{background-image:radial-gradient(900px 520px at 0% -10%,color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 18%,transparent),transparent 70%),radial-gradient(800px 480px at 105% 0%,color-mix(in
+srgb,#8b5cf6 14%,transparent),transparent 70%)}}:root[data-theme=dark] body,html.dark body,html.oscuro body{background-image:radial-gradient(900px 520px at 0% -10%,color-mix(in srgb,var(--brand, var(--marca,
+#2563eb)) 18%,transparent),transparent 70%),radial-gradient(800px 480px at 105% 0%,color-mix(in srgb,#8b5cf6 14%,transparent),transparent 70%)}html[data-cfx-ya] *,html[data-cfx-ya] *:before,html[data-cfx-ya]
+*:after{transition:none!important}html.cfx-col-fondo body{background-image:none!important}@keyframes cfxEntra{0%{opacity:.25;translate:0 14px;scale:.985}to{opacity:1;translate:none;scale:none}}@media(max-width:899px){
+.cfx-apilar>.cfx-pila{position:sticky;top:calc(var(--cfx-top, 64px) + 8px + var(--cfx-i, 0) * 6px);z-index:1;box-shadow:0 -6px 18px -10px #0f172a59,var(--cfx-sombra, none)!important}.cfx-apilar>.cfx-pila{
+scale:var(--cfx-esc, 1);filter:brightness(var(--cfx-luz, 1));transform-origin:50% 0;transition:scale .08s linear;animation:none!important}}:root{--cfx-mas-ink: #111827}@media(prefers-reduced-motion:no-preference){
+:root{--cfx-ease: cubic-bezier(.2, .8, .2, 1)}.view.on,.vista.on,section.on,[data-cfx-vista]{animation:cfxVista .2s var(--cfx-ease) both}dialog[open]>*,.modal:not([hidden]) .modal-caja,.sheet,.hoja{animation:cfxSube
+.2s var(--cfx-ease) both}dialog[open]::backdrop{animation:cfxFundido .18s ease both}.modal:not([hidden]){animation:cfxFundido .2s ease both}@media(min-width:700px){dialog[open]>*,.modal:not([hidden]) .modal-caja{
+animation-name:cfxZoom}}button,.btn,a.btn,.chip,.cfx-grilla>a,.cfx-grilla>button{transition:transform .14s var(--cfx-ease),background-color .2s,color .2s,border-color .2s,box-shadow .2s}button:active:not(:disabled),
+.btn:active,.chip:active,.cfx-grilla>a:active,.cfx-grilla>button:active{transform:scale(.96)}nav.cfx-barra>a,nav.cfx-barra>button{transition:color .2s,background-color .25s}nav.cfx-barra>.on:not(.cfx-mas)
+svg,nav.cfx-barra>.activo:not(.cfx-mas) svg{animation:cfxPop .35s var(--cfx-ease)}nav.cfx-barra>.cfx-mas>:first-child{transition:transform .18s var(--cfx-ease),box-shadow .2s}@media(hover:hover){nav.cfx-barra>
+.cfx-mas:hover>:first-child{transform:translateY(-2px)}.card:hover,.cfx-grilla>a:hover,.cfx-grilla>button:hover{transition:transform .2s var(--cfx-ease),box-shadow .2s}.cfx-grilla>a:hover,.cfx-grilla>
+button:hover{transform:translateY(-2px)}}.badge.on,.num:not(:empty),.punto:not(.oculto){animation:cfxPop .4s var(--cfx-ease)}}@keyframes cfxVista{0%{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cfxSube{0%{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}@keyframes cfxZoom{0%{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}@keyframes cfxFundido{0%{opacity:0}to{
+opacity:1}}@keyframes cfxPop{0%{transform:scale(.85)}60%{transform:scale(1.08)}to{transform:none}}nav :is(.cfx-mas,.nuevo,.nav-mas,.mas-grande,[data-cfx-nuevo]){font-size:0!important}nav :is(.cfx-mas,
+.nuevo,.nav-mas,.mas-grande,[data-cfx-nuevo]) :is(small,.t,.txt,.label){display:none!important}.card,.tarjeta,.kpi{border-color:var(--cfx-borde);box-shadow:var(--cfx-sombra, none)}input::placeholder,textarea::placeholder{
+text-overflow:ellipsis;opacity:.75}.cfx-desliza{overflow-x:auto!important;flex-wrap:nowrap!important;scrollbar-width:none;scroll-snap-type:x proximity}.cfx-desliza::-webkit-scrollbar{display:none}.cfx-desliza>
+*{flex:none!important;scroll-snap-align:center}.cfx-desliza{--cfx-difu: 44px}.cfx-desliza.cfx-d-der{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - var(--cfx-difu)),transparent);mask-image:linear-gradient(90deg,#000
+calc(100% - var(--cfx-difu)),transparent)}.cfx-desliza.cfx-d-izq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--cfx-difu));mask-image:linear-gradient(90deg,transparent,#000 var(--cfx-difu))}
+.cfx-desliza.cfx-d-izq.cfx-d-der{-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--cfx-difu),#000 calc(100% - var(--cfx-difu)),transparent);mask-image:linear-gradient(90deg,transparent,#000
+var(--cfx-difu),#000 calc(100% - var(--cfx-difu)),transparent)}button,.btn,a.btn,.chip{align-items:center}.chip,.seg>button,.tabs>button,.cp-tabs>button{white-space:nowrap}@media(max-width:899px){body.cfx-con-barra,
+body.cfx-con-barra .cfx-pad-barra{padding-bottom:calc(136px + env(safe-area-inset-bottom))!important}body.cfx-con-barra.cfx-con-pie{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}body.cfx-con-barra.cfx-con-pie
+.cfx-pie{padding-bottom:30px!important}}button.chip,a.chip,[role=button].chip{min-height:40px}@media(min-width:900px){body.cfx-con-barra .con-nav>main,body.cfx-con-barra .cfx-centrado{max-width:960px!important;
+margin-left:auto!important;margin-right:auto!important}.stats,.kpis,.cfx-kpis{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))!important;gap:12px!important}}@media(max-width:899px){
+nav.cfx-barra{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s ease!important}nav.cfx-barra.cfx-escondida{transform:translateY(calc(100% + 40px))!important;opacity:0;pointer-events:none}.cfx-barra-asa{
+position:fixed;left:50%;bottom:0;z-index:41;transform:translate(-50%);width:96px;height:calc(22px + env(safe-area-inset-bottom));padding:0 0 env(safe-area-inset-bottom);margin:0;border:0;background:none;
+cursor:pointer;display:none;place-items:center;-webkit-tap-highlight-color:transparent}.cfx-barra-asa:before{content:"";width:44px;height:5px;border-radius:3px;background:var(--cfx-texto-2, #5b6472);opacity:.55;
+box-shadow:0 0 0 2px var(--cfx-tarjeta, #fff)}html.cfx-barra-oculta .cfx-barra-asa{display:grid}html.cfx-teclado nav.cfx-barra,html.cfx-teclado .cfx-barra-asa{display:none!important}}@media(min-width:900px){
+.cfx-barra-asa{display:none!important}}@media(prefers-reduced-motion:reduce){nav.cfx-barra{transition:none!important}}.pill,.pill.pro,.pill.gold,.cfx-plan{white-space:nowrap;flex:none}.cfx-cifras{width:100%;
+box-sizing:border-box;display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:8px 0;list-style:none;padding:0}.cfx-cifras>*{display:flex;flex-direction:column;align-items:center;
+justify-content:flex-start;gap:2px;text-align:center;padding:10px 6px;border-radius:12px;background:var(--cfx-suave, rgba(127,127,127,.08));min-width:0}.cfx-cifras i{font-style:normal;font-size:20px;line-height:1;
+color:var(--cfx-acento, currentColor)}.cfx-cifras i svg,.cfx-cifras i .ic-e{width:22px!important;height:22px!important;margin:0!important}.cfx-cifras b{font-size:20px;line-height:1.2}.cfx-cifras span{
+font-size:12px;line-height:1.25;color:var(--cfx-texto-2, #5b6472);overflow-wrap:anywhere}:root{--cfx-orilla: 16px}@media(max-width:360px){:root{--cfx-orilla: 12px}}.cfx-desliza{scroll-padding-inline:var(--cfx-orilla)}
+nav.tabs.sub.cfx-desliza,main>.cfx-desliza,.view>.cfx-desliza,main>section>.cfx-desliza{padding-left:var(--cfx-orilla)!important;padding-right:var(--cfx-orilla)!important}main>.cfx-desliza,.view>.cfx-desliza,
+main>section>.cfx-desliza{margin-left:calc(-1 * var(--cfx-orilla))!important;margin-right:calc(-1 * var(--cfx-orilla))!important}@media(max-width:360px){main{padding-left:var(--cfx-orilla)!important;padding-right:var(--cfx-orilla)!important}}
+.cfx-redondo{border-radius:50%!important;padding:0!important;display:inline-grid!important;place-items:center;width:var(--cfx-r, 40px)!important;height:var(--cfx-r, 40px)!important;min-width:0!important;
+min-height:0!important;flex:none!important;align-self:center}.cfx-nota-btn{display:block;margin:6px 2px 0;font-size:12.5px;line-height:1.35;color:var(--cfx-texto-2, var(--muted, #5b6472))}.cfx-nota-btn+
+button,.cfx-nota-btn+.btns{margin-top:6px}img,video,canvas,svg{max-width:100%}.card,.tarjeta,.cfx-hm-zona{min-width:0;overflow-wrap:anywhere}.card button,.card .btn,.tarjeta button{overflow-wrap:normal}
+nav.tabs.sub,[role=tablist],[data-cfx-pestanas],.seg,.segs,.seg2,.tabs2,nav.cfx-barra{overscroll-behavior-x:contain}.ic-e{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.17em;
+margin-right:.4em;flex:none;line-height:1}.ic-e.solo,.ic-e.en{margin-right:0}.ic-e svg{width:1.12em;height:1.12em;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic-e.verde{color:#16a34a}.ic-e.rojo{color:#dc2626}.ic-e.ambar{color:#d97706}.ic-e.oro{color:#f59e0b}.ic-e.gris{color:#94a3b8}html .ic-e.azul{color:var(--brand, var(--marca, #2563eb))}html.cfx-col-ico
+.ic-e:not(.verde):not(.rojo):not(.ambar):not(.oro){color:var(--cfx-icono)!important}html.cfx-col-ico :is(button,.btn,.chip,[role=tab]):not(.ghost):not(.lnk):not(.alt):not(.sec):not(.cfx-fila):not(:is(nav.tabs,
+.seg,.segs,.tabs2) button:not(.on):not(.activo)) .ic-e:not(.verde):not(.rojo):not(.ambar):not(.oro){color:inherit!important}html.cfx-col-ico :is(nav.tabs,.seg,.segs,.tabs2) button:not(.on):not(.activo)
+.ic-e{color:var(--cfx-icono)!important}:root,:root[data-bs-theme]{--bs-body-bg: var(--cfx-fondo);--bs-body-color: var(--cfx-texto);--bs-emphasis-color: var(--cfx-texto);--bs-secondary-color: var(--cfx-texto-2);
+--bs-tertiary-color: var(--cfx-texto-2);--bs-secondary-bg: var(--cfx-campo);--bs-tertiary-bg: var(--cfx-tarjeta);--bs-border-color: var(--cfx-borde);--bs-border-color-translucent: color-mix(in srgb, var(--cfx-borde)
+70%, transparent);--bs-border-radius: var(--cfx-radio-chico);--bs-border-radius-sm: 8px;--bs-border-radius-lg: var(--cfx-radio);--bs-border-radius-xl: 20px;--bs-border-radius-xxl: 28px;--bs-font-sans-serif:
+var(--cfx-letra);--bs-body-font-family: var(--cfx-letra);--bs-primary: var(--brand, var(--marca, #2563eb));--bs-link-color: var(--brand, var(--marca, #2563eb));--bs-link-hover-color: var(--brand, var(--marca,
+#2563eb));--bs-success: var(--cfx-ok);--bs-danger: var(--cfx-mal);--bs-warning: var(--cfx-aviso);--bs-box-shadow: var(--cfx-sombra);--bs-box-shadow-sm: 0 1px 3px rgba(15, 23, 42, .1);--bs-focus-ring-color:
+color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 30%, transparent)}.cfx-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.cfx-chips .cfx-chip{flex:1 1 auto;min-width:0;min-height:38px;
+padding:6px 10px;border-radius:999px;border:1px solid var(--cfx-borde, #d0d5dd);background:transparent;color:inherit;font:inherit;font-size:15px;line-height:1.2;font-weight:600;cursor:pointer;box-shadow:none}
+.cfx-chips .cfx-chip.on{background:var(--brand, var(--marca, #2563eb));border-color:var(--brand, var(--marca, #2563eb));color:var(--cfx-mas-ink, #fff)}.ca{margin:4px 0 10px;border:1px solid var(--cfx-borde,
+#dce3ea);border-radius:16px;background:var(--cfx-tarjeta, #fff);overflow:hidden}.ca .ca-btn,.ca .ca-op{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;margin:0;border:0;
+border-radius:0;background:transparent;color:var(--cfx-texto, #111827);text-align:left;font:inherit;box-shadow:none;cursor:pointer}.ca .ca-img{flex:none;width:40px;height:40px;border-radius:10px;object-fit:cover;
+background:color-mix(in srgb,var(--cfx-texto, #111827) 8%,transparent);display:inline-flex;align-items:center;justify-content:center;font-size:20px}.ca .ca-img.sin{display:inline-block;border:1px solid
+var(--cfx-borde, #dce3ea)}.ca .ca-img.ca-punto{width:14px;height:14px;border-radius:50%;margin:0 13px}.ca .ca-txt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}.ca .ca-txt b{font-size:16px;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ca .ca-txt small{font-size:12.5px;color:var(--cfx-texto-2, #6b7280);font-weight:500}.ca .ca-flecha{flex:none;width:10px;height:10px;border-right:2.5px
+solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin:0 6px 4px;opacity:.7;transition:transform .15s}.ca.abierta .ca-flecha{transform:rotate(-135deg);margin-bottom:-4px}
+.ca .ca-lista{border-top:1px solid var(--cfx-borde, #dce3ea);padding:4px 0;max-height:60vh;overflow-y:auto}.ca .ca-fila{display:flex;align-items:center}.ca .ca-fila .ca-op{min-height:52px}.ca .ca-fila
+.ca-img:not(.ca-punto){width:34px;height:34px;border-radius:9px;font-size:18px}.ca .ca-fila.on .ca-op{background:color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 12%,transparent)}.ca .ca-fila.on .ca-txt
+b{color:var(--brand, var(--marca, #2563eb))}.ca .ca-ok{flex:none;font-weight:800;color:var(--brand, var(--marca, #2563eb))}.ca .ca-ed{display:flex;gap:6px;padding-right:10px;flex:none}.ca .ca-ed button{
+min-height:34px;padding:0 10px;font-size:13px}.ca .ca-cambiar{display:block;margin:6px 12px 8px auto}@media(min-width:900px){.ca{max-width:520px}}.cfx-num{box-sizing:border-box;display:inline-flex!important;
+align-items:center;justify-content:center;padding:0!important;min-width:0!important;min-height:1.75em;aspect-ratio:1;border-radius:99px!important;line-height:1}.cfx-redondo{aspect-ratio:1;min-height:0!important;
+min-width:0;flex:none;padding:0!important;display:inline-grid!important;place-items:center;border-radius:50%!important}input[type=checkbox],input[type=radio]{min-height:0;padding:0}
