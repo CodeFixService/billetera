@@ -319,7 +319,7 @@
     '@media (prefers-reduced-motion:reduce){.cfx-guia-foco,.cfx-guia-tip,.cfx-gt{animation:none}}';
   document.head.appendChild(css);
 
-  let R = null, APP = '', estado = { items: [], sin_leer: 0 }, boya = null, campanaN = null, pest = null, cinta = null, abierta = null;
+  let R = null, IA_PEND = [], APP = '', estado = { items: [], sin_leer: 0 }, boya = null, campanaN = null, pest = null, cinta = null, abierta = null;
   const CFG = {};
   const pend = () => estado.items.filter((x) => !x.ok);
 
@@ -1685,6 +1685,7 @@
     if (!o || !o.rpc) return;
     const primera = !R;
     R = o.rpc; APP = o.app || APP; NOMBRE_APP = o.nombre || NOMBRE_APP;
+    if (IA_PEND.length) { const p = IA_PEND; IA_PEND = []; p.forEach((f) => f()); }  // G211 🧠 menú montado antes de iniciar (Despega): ahora suma Inteligencia
     setTimeout(domRevisar, 1500);  // G206: después de que la app termine de cargar
     if ('equipo_redes' in o) EQUIPO_REDES = !!o.equipo_redes;  // G142 c: la app dice si esta cuenta atiende en un negocio (barbero, mecánico…)
     if (primera) R('cfx_sitio').then((s) => { try { if (s && typeof s === 'object') localStorage.setItem('cfx:sitio', JSON.stringify({ dominio: s.dominio || '', url: s.url || '', activo: !!s.activo })); } catch (e) { /* nada */ } }).catch(() => { /* base sin la función todavía */ });
@@ -3208,7 +3209,8 @@
   const IA_ITEM = (o) => ({ k: 'ia', ico: '🧠', t: 'Asistente IA', d: 'Escribe, dicta o saca una foto y te llevo a la opción con los datos listos',
     accion: () => window.CFX_IA.abrir(), grupo: o.categorias ? CFX_CATEGORIAS.nombre('inteligencia', o.nombres) : '', cfxCat: o.categorias ? 'inteligencia' : undefined, cfxNucleo: true });
   let iaFuente = false;
-  const conIA = (el, h, o) => { if (!R || !h || !h.sumar) return;
+  const conIA = (el, h, o) => { if (!h || !h.sumar) return;
+    if (!R) { IA_PEND.push(() => conIA(el, h, o)); return; }  // G211: la app montó el ☰ Más antes de CFX_AYUDA.iniciar → espera la conexión (antes se perdía)
     window.CFX_MODULOS.cargar().then((m) => { if (!m || m.ia !== true || !el.isConnected) return; h.sumar(IA_ITEM(o));
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
         window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } }); };
