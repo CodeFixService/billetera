@@ -9,11 +9,13 @@
    No son errores: los avisos de la app (raise exception, P0001), clave mal escrita, "no hay filas" (PGRST116) y lo que se cancela al salir.
    Se agrupan (mismo mensaje y lugar = 1 con su cuenta) y quedan en el teléfono hasta que la base confirma: sin internet no se pierden.
    Privacidad: nunca se manda lo que se envió ni los filtros de la consulta; correos, RUT, teléfonos, patentes, claves y códigos largos se tapan.
+   La base clasifica (categoría, gravedad, si toca dinero) y cuenta a cuántos afecta: 'y' es un número al azar de este teléfono y la sesión solo sirve
+   para saber el negocio; la base los convierte en una cuenta y no guarda ninguno de los dos (nucleo/sql/salud.sql).
    API: CFX_ERRORES.anotar(tipo, mensaje, donde) · .activo() · .enviar() · .pendientes() · .limpio(texto) */
 (function () {
   'use strict';
   if (window.CFX_ERRORES) return;
-  const w = window, d = document, f0 = w.fetch, K = 'cfx-err-cola', KA = 'cfx-err-on', MAX = 40, LOTE = 20;
+  const w = window, d = document, f0 = w.fetch, K = 'cfx-err-cola', KA = 'cfx-err-on', KY = 'cfx-err-yo', MAX = 40, LOTE = 20;
   const RUIDO = /ResizeObserver loop|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|aborted|cancelad|extension:\/\/|Non-Error promise rejection|Sin internet|offline/i;
   const PROPIAS = /\/rpc\/cfx_(error_|carga_anotar|ping)/;
   const local = () => /^(localhost|127\.)/.test(location.hostname) && !w.CFX_ERRORES_LOCAL;
@@ -59,15 +61,32 @@
 
   // ---------- Envío ----------
   const pronto = (ms) => { if (!tEnviar) tEnviar = setTimeout(() => { tEnviar = 0; enviar(); }, ms); };
-  const rpc = (cfg, fn, cuerpo) => f0.call(w, cfg.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', keepalive: true,
-    headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
+  let yo = leer(KY); if (!/^[a-z0-9]{12,24}$/.test(yo || '')) { yo = ''; while (yo.length < 16) yo += Math.random().toString(36).slice(2); yo = yo.slice(0, 16); poner(KY, yo); }
+  // La sesión abierta de ESTA app (en el CM pueden convivir varias): vigente y de esta base. Sin sesión → '' (va sin cuenta).
+  function sesion(cfg) {
+    try {
+      const host = new URL(cfg.SUPABASE_URL).host;
+      for (const k of Object.keys(localStorage)) {
+        const v = leer(k) || ''; if (v.indexOf('access_token') < 0) continue;
+        try {
+          const o = JSON.parse(v), t = (o && (o.access_token || (o.currentSession || {}).access_token)) || '', c = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+          if (c.sub && c.exp * 1000 > Date.now() + 30000 && (!c.iss || new URL(c.iss).host === host)) return t;
+        } catch (e) { /* no era una sesión */ }
+      }
+    } catch (e) { /* sin permiso para leer */ }
+    return '';
+  }
+  const rpc = (cfg, fn, cuerpo, tk) => f0.call(w, cfg.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST', keepalive: true,
+    headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (tk || cfg.SUPABASE_ANON_KEY), 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   async function enviar() {
     const cfg = conf();
     if (enviando || activo !== true || !cola.length || !cfg || !f0 || local() || navigator.onLine === false) return false;
     enviando = true; let ok = false;
     try {
       const lote = cola.slice(0, LOTE).map((x) => ({ x, n: x.n }));
-      const r = await rpc(cfg, 'cfx_error_lote', { p_lote: lote.map((q) => ({ t: q.x.t, m: q.x.m, d: q.x.d, p: q.x.p, b: q.x.b, v: q.x.v, n: q.n, u: q.x.u })) });
+      const envio = { p_lote: lote.map((q) => ({ t: q.x.t, m: q.x.m, d: q.x.d, p: q.x.p, b: q.x.b, v: q.x.v, n: q.n, u: q.x.u, y: yo })) }, tk = sesion(cfg);
+      let r = await rpc(cfg, 'cfx_error_lote', envio, tk);
+      if (tk && (r.status === 401 || r.status === 403)) r = await rpc(cfg, 'cfx_error_lote', envio); // sesión vencida o cerrada: igual llega, sin cuenta
       ok = r.ok;
       // Solo sale del teléfono lo que la base confirmó; lo que se repitió mientras viajaba sigue en la cola.
       if (ok) { lote.forEach((q) => { q.x.n -= q.n; }); cola = cola.filter((x) => x.n > 0); guardar(); }
