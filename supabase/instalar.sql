@@ -5800,7 +5800,7 @@ begin
     execute 'select public.cfx_ref_dias_app(null)' into d;
     c := c || jsonb_build_object('dias_auto', coalesce(d, 0), 'propio', true);
   end if;
-  return jsonb_build_object('config', c, 'modulo_dias', case when to_regprocedure('public.cfx_venta()') is not null then (public.cfx_venta() ->> 'referido_dias')::int end, 'filas', coalesce((select jsonb_agg(x order by x.creado desc) from (
+  return jsonb_build_object('config', c, 'modulo_dias', case when to_regprocedure('public.cfx_venta()') is not null then coalesce((public.cfx_venta() ->> 'referido_dias')::int, 30) end, 'filas', coalesce((select jsonb_agg(x order by x.creado desc) from (
     select r.invitado, r.email, r.nombre, r.creado, r.codigo, r.invito, u.email invito_email, r.premiado, r.dias_dados, r.stickers,
       exists (select 1 from public.cfx_pagos g where g.cuenta = r.invitado and g.estado = 'aprobado') pago
     from public.cfx_referidos r left join auth.users u on u.id = r.invito limit 1000) x), '[]'));
