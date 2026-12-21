@@ -3209,11 +3209,113 @@
   // G208 🧠 Asistente IA (módulo 'ia', llega APAGADO): si el CM lo prende, aparece solo en el ☰ Más de cada app (categoría Inteligencia) y en el 🔎 buscador.
   const IA_ITEM = (o) => ({ k: 'ia', ico: '🧠', t: 'Asistente IA', d: 'Escribe, dicta o saca una foto y te llevo a la opción con los datos listos',
     accion: () => window.CFX_IA.abrir(), grupo: o.categorias ? CFX_CATEGORIAS.nombre('inteligencia', o.nombres) : '', cfxCat: o.categorias ? 'inteligencia' : undefined, cfxNucleo: true });
+  // G211 b 🧠 Botón FLOTANTE del Asistente (módulo 'ia'): redondo, se arrastra y queda donde lo sueltes; un toque abre el Asistente.
+  //   Mantener apretado (o ☰ Más → Botón flotante) = editar: ➕ Agrandar · ➖ Achicar · Quitar · Volver a su lugar.
+  //   Quitado → se vuelve a poner en ☰ Más → Botón flotante. Se guarda en el teléfono (localStorage 'cfx-ia-flot': { off, n, x, y }).
+  //   Se esconde solo con una hoja/ventana abierta o con el teclado arriba.
+  const IAF_T = [44, 50, 56, 64, 72], IAF_NOM = ['Muy chico', 'Chico', 'Normal', 'Grande', 'Muy grande'], IAF_K = 'cfx-ia-flot';
+  let IAF = null, iafEstilo = false;
+  const iafLeer = () => { let c = null; try { c = JSON.parse(localStorage.getItem(IAF_K) || 'null'); } catch (e) { c = null; }
+    c = Object.assign({ off: false, n: 2 }, c && typeof c === 'object' ? c : {}); c.n = Math.min(IAF_T.length - 1, Math.max(0, Math.round(+c.n) || 0)); return c; };
+  const iafGuardar = (c) => { try { localStorage.setItem(IAF_K, JSON.stringify(c)); } catch (e) { /* sin almacenamiento */ } };
+  const iafIc = (n, e) => (window.CodeFixIconos && window.CodeFixIconos.ic ? window.CodeFixIconos.ic(n, 'solo') : e), iafIco = () => iafIc('chispa', '✨');
+  function iafMontar() {
+    if (IAF) return IAF.revisar();
+    if (!iafEstilo) { iafEstilo = true; const st = document.createElement('style');
+      st.textContent = '.cfx-iaf{position:fixed;left:0;top:0;z-index:44;aspect-ratio:1;min-width:0!important;min-height:0!important;padding:0!important;margin:0!important;' +
+        'border-radius:50%!important;display:grid!important;place-items:center;border:0!important;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;' +
+        'background:var(--brand,var(--marca,#2563eb))!important;color:var(--cfx-mas-ink,#fff)!important;box-shadow:0 10px 24px -8px rgba(15,23,42,.55)!important;transition:transform .15s,opacity .2s}' +
+        '.cfx-iaf[hidden]{display:none!important}.cfx-iaf>*,.cfx-iaf-mu>*{display:grid!important;place-items:center;margin:0!important;color:inherit!important}.cfx-iaf svg,.cfx-iaf-mu svg{width:calc(var(--cfx-iaf-t,56px)*.46)!important;height:calc(var(--cfx-iaf-t,56px)*.46)!important;color:inherit!important;stroke:currentColor}.cfx-iaf *{pointer-events:none}.cfx-iaf.mueve{cursor:grabbing;transition:none}' +
+        'html.cfx-teclado .cfx-iaf,html.cfx-hoja-on .cfx-iaf{display:none!important}' +
+        '.cfx-iaf-ed{display:grid;gap:12px}.cfx-iaf-ver{display:grid;place-items:center;min-height:96px}.cfx-iaf-mu{border-radius:50%;display:grid;place-items:center;background:var(--brand,var(--marca,#2563eb));color:var(--cfx-mas-ink,#fff);box-shadow:0 10px 24px -8px rgba(15,23,42,.55)}' +
+        '.cfx-iaf-bt{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cfx-iaf-bt button{min-height:44px}';
+      document.head.appendChild(st); }
+    const M = 8, b = document.createElement('button'); b.type = 'button'; b.className = 'cfx-iaf'; b.hidden = true;
+    b.setAttribute('aria-label', 'Asistente IA (mantén apretado para editar)'); b.title = 'Asistente · arrástralo para moverlo · mantén apretado para editar';
+    b.innerHTML = iafIco(); document.body.appendChild(b);
+    let c = iafLeer();
+    const T = () => IAF_T[c.n];
+    const limites = () => {
+      const arr = Math.max(M, window.CFX_FIJO ? (window.CFX_FIJO.arriba() || 0) + M : M);
+      const abajo = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cfx-carro-b'), 10) || 16;
+      return { x0: M, x1: Math.max(M, innerWidth - T() - M), y0: arr, y1: Math.max(arr, innerHeight - abajo - T()) };
+    };
+    const poner = () => {
+      const L = limites(); b.style.width = b.style.height = T() + 'px'; b.style.setProperty('--cfx-iaf-t', T() + 'px');
+      let x = c.x != null ? c.x * innerWidth : L.x1, y = c.y != null ? c.y * innerHeight : Math.round(innerHeight * 0.68);
+      x = Math.min(Math.max(x, L.x0), L.x1); y = Math.min(Math.max(y, L.y0), L.y1);
+      b.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)'; b._x = x; b._y = y;
+    };
+    const revisar = () => { if (ini) return; c = iafLeer(); const v = !c.off && !document.querySelector('dialog[open]') && !(abierta && abierta.isConnected); if (v) poner(); b.hidden = !v; };
+    // Arrastrar (más de 6 px) = mover · toque = abrir el Asistente · mantener apretado (0,55 s sin moverse) = editar.
+    let ini = null, movio = false, largo = false, tmr = 0;
+    b.addEventListener('pointerdown', (ev) => {
+      if (ev.button > 0) return;
+      ini = { px: ev.clientX, py: ev.clientY, x: b._x, y: b._y }; movio = false; largo = false;
+      try { b.setPointerCapture(ev.pointerId); } catch (e) { /* sin captura */ }
+      clearTimeout(tmr); tmr = setTimeout(() => { if (!ini || movio) return; largo = true; soltar(); iafEditar(); }, 550);
+      addEventListener('pointermove', mover, true); addEventListener('pointerup', soltar, true); addEventListener('pointercancel', soltar, true);
+    });
+    function mover(ev) {
+      if (!ini) return;
+      const dx = ev.clientX - ini.px, dy = ev.clientY - ini.py;
+      if (!movio && Math.hypot(dx, dy) < 6) return;
+      movio = true; clearTimeout(tmr); b.classList.add('mueve');
+      const L = limites(), x = Math.min(Math.max(ini.x + dx, L.x0), L.x1), y = Math.min(Math.max(ini.y + dy, L.y0), L.y1);
+      b.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) scale(1.08)'; b._x = x; b._y = y;
+      ev.preventDefault();
+    }
+    function soltar() {
+      clearTimeout(tmr);
+      removeEventListener('pointermove', mover, true); removeEventListener('pointerup', soltar, true); removeEventListener('pointercancel', soltar, true);
+      if (!ini) return; ini = null; b.classList.remove('mueve');
+      if (!movio) return;
+      c = iafLeer(); c.x = b._x / innerWidth; c.y = b._y / innerHeight; iafGuardar(c); poner();
+    }
+    b.addEventListener('contextmenu', (ev) => ev.preventDefault());
+    b.addEventListener('click', (ev) => {
+      ev.preventDefault();
+      if (movio || largo) { movio = largo = false; return; }  // fue un arrastre o se mantuvo apretado (editar)
+      window.CFX_IA.abrir();
+    });
+    setInterval(revisar, 400);
+    addEventListener('resize', () => setTimeout(revisar, 0));
+    IAF = { b, revisar };
+    revisar();
+  }
+  // Editor (☰ Más → Botón flotante, o mantener apretado el botón): tamaño, quitar/poner y volver a su lugar.
+  function iafPanel(z) {
+    const w = document.createElement('div'); w.className = 'cfx-iaf-ed'; z.prepend(w);
+    const pintar = () => {
+      const c = iafLeer(), t = IAF_T[c.n];
+      w.innerHTML = '<p class="muted" style="margin:0">' + (c.off ? 'El botón del Asistente está <b>quitado</b>. Ponlo de nuevo cuando quieras.'
+        : 'Toca el botón para abrir el Asistente. Arrástralo con el dedo para moverlo. Mantenlo apretado para volver aquí.') + '</p>' +
+        '<div class="cfx-iaf-ver"><span class="cfx-iaf-mu" style="--cfx-iaf-t:' + t + 'px;width:' + t + 'px;height:' + t + 'px;opacity:' + (c.off ? '.35' : '1') + '">' + iafIco() + '</span></div>' +
+        '<p style="margin:0;text-align:center">Tamaño: <b data-iaf-tam>' + esc(IAF_NOM[c.n]) + '</b></p>' +
+        '<div class="cfx-iaf-bt"><button type="button" data-iaf="menos"' + (c.n <= 0 ? ' disabled' : '') + '>' + iafIc('menos', '➖') + ' Achicar</button><button type="button" data-iaf="mas"' + (c.n >= IAF_T.length - 1 ? ' disabled' : '') + '>' + iafIc('mas', '➕') + ' Agrandar</button></div>' +
+        '<div class="cfx-iaf-bt"><button type="button" data-iaf="lugar"' + (c.x == null ? ' disabled' : '') + '>↩️ Volver a su lugar</button>' +
+        (c.off ? '<button type="button" class="si" data-iaf="poner">✅ Poner el botón</button>' : '<button type="button" data-iaf="quitar">✕ Quitar el botón</button>') + '</div>';
+    };
+    w.addEventListener('click', (ev) => {
+      const k = ev.target.closest('[data-iaf]'); if (!k || k.disabled) return;
+      const c = iafLeer(), a = k.dataset.iaf;
+      if (a === 'menos') c.n = Math.max(0, c.n - 1);
+      if (a === 'mas') c.n = Math.min(IAF_T.length - 1, c.n + 1);
+      if (a === 'lugar') { delete c.x; delete c.y; }
+      if (a === 'quitar') { c.off = true; aviso('Botón quitado. Lo vuelves a poner en ☰ Más → Botón flotante.'); }
+      if (a === 'poner') { c.off = false; aviso('✅ Botón puesto'); }
+      iafGuardar(c); pintar(); if (IAF) IAF.revisar(); else if (!c.off) iafMontar();
+    });
+    pintar();
+  }
+  function iafEditar() { const h = hoja(iafIco() + ' Botón flotante'); iafPanel(h.zona); }
+  const IAF_ITEM = (o) => ({ k: 'ia-flot', ico: '✨', t: 'Botón flotante', d: 'Pon, quita, agranda o achica el botón del Asistente',
+    abrir: (z) => iafPanel(z), grupo: o.categorias ? CFX_CATEGORIAS.nombre('inteligencia', o.nombres) : '', cfxCat: o.categorias ? 'inteligencia' : undefined, cfxNucleo: true });
   // G211 p3: antes se sumaba solo si la promesa llegaba con el menú ya pegado en la página y el núcleo iniciado (R); si no, 🧠 aparecía y desaparecía.
   //   Ahora: si ya se sabe que 'ia' está prendido entra al tiro (sin parpadeo); si el núcleo aún no inicia, espera a iniciar(); y solo se salta un menú que fue reemplazado.
   let iaFuente = false, MOD_V = null; const IA_PEND = [];
   const conIA = (el, h, o) => { if (!el || !h || !h.sumar) return; el.cfxMenuH = h;
-    const poner = (m) => { if (!m || m.ia !== true || el.cfxMenuH !== h) return; h.sumar(IA_ITEM(o));
+    const poner = (m) => { if (!m || m.ia !== true || el.cfxMenuH !== h) return; h.sumar([IA_ITEM(o), IAF_ITEM(o)]); iafMontar();
       if (!iaFuente && window.CFX_BUSCAR && window.CFX_BUSCAR.fuente) { iaFuente = true;
         window.CFX_BUSCAR.fuente({ k: 'ia', t: 'Asistente IA', ico: 'chispa', min: 4, buscar: async (q) => [{ t: '🧠 Preguntarle al asistente: “' + q + '”', d: 'Te llevo a la opción con los datos listos', accion: () => window.CFX_IA.abrir({ texto: q }) }] }); } };
     if (MOD_V) return poner(MOD_V);

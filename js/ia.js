@@ -16,7 +16,9 @@
    5) ☀️ COACH (G209) · CFX_IA.coach() → consejos del día (Análisis nocturno, cfx_ia_coach). La hoja los muestra al abrir sin texto: Abrir · WhatsApp · Listo (hasta mañana).
    6) 💬 CHAT (G209) · CFX_IA.conversar(texto) → un turno con contexto ("y a Pedro también", "lo mismo mañana", "¿qué puedes hacer?"). La hoja es una conversación
       (burbujas tú/asistente; últimos 20 en sessionStorage). CFX_IA.historial() · CFX_IA.olvidar().
-   UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio y en el ☰ Más (🧠 Inteligencia).
+   UI: CFX_IA.abrir({ texto }) → hoja 🧠 Asistente (escribir, 🎤 dictar, 📸 foto). También sale en el 🔎 buscador del inicio, en el ☰ Más (🧠 Inteligencia)
+       y en el ✨ botón flotante (G211 b, ayuda.js: se mueve, se agranda/achica, se quita y se vuelve a poner en ☰ Más → Botón flotante).
+   IA avanzada: transformers.min.js (trae onnxruntime adentro; transformers.web.min.js es para bundlers y falla en el navegador).
    Eventos: 'cfx-ia-datos' (detail: { k, datos, texto }) al abrir una opción con datos, para que cualquier módulo los use. */
 (function () {
   'use strict';
@@ -169,7 +171,7 @@
   // ---------- 2) Entender ----------
   const PREGUNTA = /\?|^\s*¿|^\s*(que|cuanto|cuanta|cuantos|cuantas|como|donde|cuando|cual|cuales|quien|hay|tengo|puedo|se puede)\b/;
   let MODELO = null, EMB = null, EMBC = new Map();
-  const MOD_ID = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.web.min.js';
+  const MOD_ID = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2', TF = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
   const quiereModelo = () => { try { return localStorage.getItem('cfx-ia-modelo') === '1'; } catch (e) { return false; } };
   const modelo = {
     get listo() { return !!EMB; },
