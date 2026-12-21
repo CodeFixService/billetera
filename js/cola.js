@@ -305,5 +305,5 @@
 
   w.CFX_COLA = { usar, poner, revisar, enviar, reintentar, descartar, pendientes, leer, guardar, recuperar, bandeja, necesitaRed, enLinea, hace,
     al(fn) { if (typeof fn === 'function') { oyentes.push(fn); try { fn(ultimo); } catch (e) { /* nada */ } } return () => { const i = oyentes.indexOf(fn); if (i >= 0) oyentes.splice(i, 1); }; },
-    estado: () => ultimo };
+    estado: () => ultimo, cliente: () => cliente };  // cliente: G214, errores.js renueva la sesión con él
 })();
