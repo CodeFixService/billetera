@@ -6196,6 +6196,22 @@ begin
   on conflict (clave) do nothing;
   return true;
 end $$;
+-- G211 🧭 RUBROS de fábrica: dónde CALZA cada módulo (null = en todos). Claves = lo que devuelve el gancho cfx_negocio_rubro_app(uuid) de cada app:
+-- Despega (comida, restaurante, almacen, ropa, belleza, salud, oficios, tecnologia, artesania, mascotas, hogar, plantas, clases, otro) · Reservaki
+-- (barberia, spa) · BiciTaller (taller) · Billetera (almacen, feria, catalogo, emprendimiento, servicios, educacion, club, personal, otro) · Estaciona
+-- (estacionamiento). Con rubro que no calza, el módulo NO sale como "Recomendado para ti" (aunque tenga ⭐ recomendado). Josué lo cambia en la ficha.
+create or replace function public.cfx_modulo_rubros_fabrica(p_clave text) returns text[]
+language sql immutable as $$
+  select case p_clave
+    when 'ficha'     then array['taller', 'estacionamiento']  -- revisión G211: en Despega, Reservaki y Billetera sobra
+    when 'tallas'    then array['taller', 'ropa']
+    when 'arriendos' then array['taller']  -- Estaciona ya tiene 3 formas de arriendo mensual (no duplicar); Despega/Reservaki/Billetera sobra
+    when 'ofertas'   then array['taller', 'tecnologia', 'ropa', 'hogar', 'artesania', 'plantas', 'mascotas']
+    when 'garantias' then array['taller', 'tecnologia', 'oficios', 'hogar']
+    end
+$$;
+grant execute on function public.cfx_modulo_rubros_fabrica(text) to anon, authenticated;
+
 -- Lo que llama cada app con su lista (en orden) y sus módulos 🌟 incluidos en Premium de fábrica. Deja marcada la migración.
 create or replace function public.cfx_modulos_fichas(p_claves text[], p_premium text[] default '{}') returns int
 language plpgsql security definer set search_path = '' as $$
@@ -6207,6 +6223,9 @@ begin
   end loop;
   insert into public.cfx_config (clave, valor) values ('modulos_registro', jsonb_build_object('migrado', true, 'desde', now()))
   on conflict (clave) do update set valor = jsonb_build_object('desde', now()) || public.cfx_config.valor || '{"migrado": true}';  -- 'desde' = la 1.ª vez
+  -- G211 🧭 rubros de fábrica solo donde no hay nada (lo que Josué puso en la ficha, aunque sea vacío, se respeta)
+  update public.cfx_modulos_registro set rubros = public.cfx_modulo_rubros_fabrica(clave)
+  where rubros is null and public.cfx_modulo_rubros_fabrica(clave) is not null;
   return n;
 end $$;
 revoke all on function public.cfx_modulo_registrar(jsonb), public.cfx_modulos_fichas(text[], text[]) from public, anon, authenticated;
@@ -6760,7 +6779,8 @@ begin
         'regalo_hasta', coalesce(q.om ->> 'hasta', case when public.cfx_campana_puede(k, n) then public.cfx_campana() ->> 'hasta' end),
         'prueba_usada', exists (select 1 from public.cfx_modulos_pruebas p where p.negocio = n and p.item = k) or public.cfx_prueba_usada(dn, k),
         'prueba_dias', coalesce(r.prueba_dias, (v ->> 'prueba_dias')::int, 7),
-        'top', k = any(top), 'recomendado', not q.activo and (coalesce(r.recomendado, false) or (rub is not null and lower(rub) = any(coalesce(r.rubros, '{}')))
+        'top', k = any(top), 'recomendado', not q.activo and ((rub is not null and lower(rub) = any(coalesce(r.rubros, '{}')))
+          or (coalesce(r.recomendado, false) and (rub is null or coalesce(cardinality(r.rubros), 0) = 0))  -- G211 🧭 ⭐ solo si calza con el rubro
           or (m.hasta is not null and m.hasta <= now())),
         'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
         'links', v #> array['links', k], 'nota', public.cfx_modulo_nota(k),
@@ -15013,6 +15033,10 @@ language sql stable security definer set search_path = '' as $$
   end, false)
 $$;
 revoke all on function public.cfx_modulo_usado_app(text, uuid) from public, anon, authenticated;
+-- G211 🧭 Rubro del negocio para "Recomendado para ti" en 🧩 Módulos (núcleo cfx_modulos_tienda + cfx_modulo_rubros_fabrica). Nunca lanza error.
+create or replace function public.cfx_negocio_rubro_app(p_negocio uuid) returns text
+language sql stable security definer set search_path = '' as $$ select n.rubro from public.negocios n where n.id = p_negocio $$;
+revoke all on function public.cfx_negocio_rubro_app(uuid) from public, anon, authenticated;
 create or replace function public.cfx_modulos_app() returns text[]  -- compatibilidad: lee el registro
 language sql stable security definer set search_path = '' as $$ select coalesce(array_agg(clave order by orden, clave), '{}') from public.cfx_modulos_registro $$;
 revoke all on function public.cfx_modulos_app() from public, anon, authenticated;
