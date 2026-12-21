@@ -342,7 +342,7 @@
         a('#comprobantes', 'Comprobantes', 'Transferencias por revisar', 'recibo'),
         d && a('#reportes', 'Reportes', '', 'grafico', 'estadisticas'),
         d && a('#productos', 'Productos frecuentes', 'Precios, costo y stock', 'etiqueta', 'stock inventario'),
-        a('#cierre', 'Caja: abrir y cerrar', 'Cuadra el efectivo de cada turno', 'caja'),
+        a('#cierre', 'Caja: abrir y cerrar', 'Cuadra el efectivo de cada turno', 'caja', 'cierre de caja cuadrar arqueo'),  // G212 p5: mismas palabras clave que en el Más
         window.CFX_CALC && { t: 'Calculadora', d: 'Promedio, %, margen, IVA, cuotas', ico: 'calculadora', extra: 'calcular promedio porcentaje iva margen descuento cuotas', accion: () => CFX_CALC.abrir({ titulo: 'Calculadora' }) },
         d && a('#pagar', 'Cuentas por pagar', 'Lo que debes a proveedores', 'pesos', 'proveedores'),
         d && a('#fijos', 'Gastos fijos', 'Se anotan solos cada mes', 'repetir'),

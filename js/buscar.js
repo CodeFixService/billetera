@@ -96,8 +96,11 @@
   const extras = { fuentes: [], atajos: [] };
   function textoDe(b) { return limpio((b.getAttribute('aria-label') || b.textContent || '').replace(/\d+/g, '')); }
   function indice(cfg) {
-    const out = [], vistos = new Set();
-    const push = (x) => { const t = limpio(x.t); if (!t) return; const n = norm(t); if (vistos.has(n)) return; vistos.add(n); x.t = t; x.n = norm(t + ' ' + (x.d || '') + ' ' + (x.g || '') + ' ' + (x.extra || '')); out.push(x); };
+    const out = [], vistos = new Map();
+    // G212 p5: repetida (mismo nombre, p. ej. atajo del Inicio + opción del Más) → queda la primera, pero suma las palabras clave (extra) de la otra.
+    const push = (x) => { const t = limpio(x.t); if (!t) return; const n = norm(t), ya = vistos.get(n);
+      if (ya) { if (x.extra || x.d) ya.n += ' ' + norm((x.d || '') + ' ' + (x.extra || '')); return; }
+      vistos.set(n, x); x.t = t; x.n = norm(t + ' ' + (x.d || '') + ' ' + (x.g || '') + ' ' + (x.extra || '')); out.push(x); };
     // 1) Atajos de la app (lo más preciso primero)
     const A = [].concat(typeof cfg.atajos === 'function' ? cfg.atajos() || [] : cfg.atajos || [], ...extras.atajos.map((a) => (typeof a === 'function' ? a() || [] : [a])));
     A.filter(Boolean).forEach((a) => push(Object.assign({ g: 'Ir a', ico: a.ico }, a)));
