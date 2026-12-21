@@ -1,2 +1,2 @@
 // Libreta de Cobros · función "enviar" en una línea (carga index.ts de un commit fijo de GitHub).
-import 'https://raw.githubusercontent.com/CodeFixService/billetera/199cde8735e5c62843ef2d59a18da7f909b0280a/supabase/functions/enviar/index.ts';
+import 'https://raw.githubusercontent.com/CodeFixService/billetera/2f803ba016745078e08e98469c3dc6f0b204cc6d/supabase/functions/enviar/index.ts';

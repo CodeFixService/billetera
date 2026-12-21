@@ -63,5 +63,8 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 ## ⛓️ G209 dominio + módulos universales (1.21.187 · bd 105, núcleo 4.11)
 - Módulos núcleo (APAGADOS): 📦 encargos · 🛡️ garantías · 📋 ficha · 📏 tallas · 📅 arriendos · 💬 ofertas (Más #ofertas = vOfertas; portal c/ muestra Hacer una oferta + Tus ofertas; c/?oferta=<token> abre la respuesta sin el código de la cuenta). Detalle: SaaS/CADENA.md. Prueba: SaaS/pruebas/g209p1…p6.
 
+## ⛓️ G211 🛠️ arreglos de la revisión de las 6 apps (1.21.189 · bd 107 · función 1.4.3, núcleo 4.13)
+- cfx_negocio_rubro_app = negocios.rubro · cfx_aviso_cliente_app (push del portal c/ por teléfono) · función enviar 1.4.3: cola solo cron/servicio y limpiar solo cron/admin (llamar_funcion manda la clave). Pruebas g211p1…p6. Detalle: docs/CADENA-G211.md (en el CM).
+
 ## ⛓️ G210 🚀 lanzamiento de módulos uno a uno (1.21.188 · bd 106, núcleo 4.12)
 - gancho cfx_modulos_plan_app() (FREE acuerdo, contador · PREMIOS aviso_vence, cierre_caja; ficha/ofertas/arriendos/tallas al final con nota) + cfx_modulo_usado_app (gastos fijos, cuentas por pagar) · pop-up 🚀 al lanzar (núcleo lanzamientos.sql + ayuda.js). Lo lanza Josué en CM → 🧩 Módulos → 🚀 Lanzamientos. Detalle: SaaS/docs/CADENA-G210.md.
