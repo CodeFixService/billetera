@@ -2463,7 +2463,7 @@
     if (!mod('tallas')) return sinModulo('tallas', '📏 Guía de tallas');
     const z = el('div');
     pintar(el('h2', null, '📏 Guía de tallas'), z);
-    return CFX_TALLAS.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }) });
+    return CFX_TALLAS.panel(z, { rpc, probar: (k) => window.CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar(k, { rpc }), guia: CFX_TALLAS.guiaDe(S.neg && S.neg.rubro, S.neg && S.neg.nombre) });
   }
   // 📅 Arriendos (G209 e · núcleo CFX_ARRIENDOS): cobros a la caja (categoría Arriendos); el link del cliente abre su portal (c/?arriendo=…).
   function vArriendos() {
