@@ -90,3 +90,4 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 ## 🔒 G215 (1.21.195 · núcleo 4.19 · bd y función sin cambio) Apagados
 - ☰ Más: lo que el negocio no tiene encendido va junto a la pestaña "Apagados" (núcleo CFX_CATEGORIAS, x.apagado); al encenderlo vuelve solo a su categoría. js/app.js vMas: enc(k) = módulo sin encender → { dato:'🔒', apagado:true }; lo Pro (Cobrar a todos, Billeteras conectadas) sale '🔒 PRO'.
 - Opción nueva de un módulo → ponerle su candado igual. ✕ de la demo redonda (núcleo). Prueba: centromando/pruebas/g215b.js
+- 🪶 G213 (1.21.195 · bd 109 · núcleo 4.19 · bd y función sin cambio): los archivos del núcleo en `js/` van REDUCIDOS: se editan solo en centromando/nucleo/ y se sincronizan. Todos los `<script src>` con defer + fetchpriority="high" (los pone sincronizar.py); lo que necesita todo cargado → CFX_LISTO(f). Detalle: SaaS/docs/CADENA-G213.md.
