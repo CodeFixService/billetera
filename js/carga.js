@@ -50,8 +50,8 @@ i),i.style.paddingRight="44px";const b=d.createElement("button");b.type="button"
 assword";i.type=v?"text":"password",b.innerHTML=v?OJO_NO:OJO,b.setAttribute("aria-label",v?"Ocultar contraseña":"Ver contraseña")},w.appendChild(b)},barrer=raiz=>{raiz&&raiz.querySelectorAll&&(revisar(
 raiz),raiz.querySelectorAll("p,div,section").forEach(revisar),(raiz.matches&&raiz.matches("input[type=password]")?[raiz]:raiz.querySelectorAll("input[type=password]")).forEach(ojo))};let cola=[],rafo=0;
 const vaciar=()=>{rafo=0;const l=cola;cola=[],l.forEach(barrer)},empezar=()=>{barrer(d.body),new MutationObserver(ms=>{for(const m of ms){if(m.type==="characterData"){cola.push(m.target.parentElement);
-continue}m.addedNodes.forEach(n=>cola.push(n.nodeType===3?n.parentElement:n))}cola.length&&!rafo&&(rafo=requestAnimationFrame(vaciar))}).observe(d.body,{childList:!0,subtree:!0,characterData:!0})};d.body?
-empezar():d.addEventListener("DOMContentLoaded",empezar);const RUIDO=/ResizeObserver loop|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|aborted|cancelad|extension:\/\/|Non-Error promise rejection|Sin internet|offline/i,
+continue}m.addedNodes.forEach(n=>cola.push(n.nodeType===3?n.parentElement:n))}cola.length&&!rafo&&(rafo=requestAnimationFrame(vaciar))}).observe(d.body,{childList:!0,subtree:!0,characterData:!0})};window.
+CFX_LISTO?CFX_LISTO(empezar):d.body?empezar():d.addEventListener("DOMContentLoaded",empezar);const RUIDO=/ResizeObserver loop|^Script error\.?$|Failed to fetch|NetworkError|Load failed|AbortError|aborted|cancelad|extension:\/\/|Non-Error promise rejection|Sin internet|offline/i,
 vistos=new Set,conf=()=>{for(const k of Object.keys(window))if(/_CONFIG$/.test(k)&&window[k]&&window[k].SUPABASE_URL&&window[k].SUPABASE_ANON_KEY)return window[k];return null};function ultimos(){try{return JSON.
 parse(sessionStorage.getItem("cfx-errs")||"[]")||[]}catch{return[]}}function anotarError(msg,donde,solo){try{msg=String(msg||"").trim(),donde=String(donde||"");const cfg=conf(),k=msg+"|"+donde.split(`\
 

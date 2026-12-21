@@ -67,5 +67,5 @@ tarj&&(tarj.remove(),tarj=null),hoja||sessionStorage.getItem("cfx-inst:no")||ses
 Date.now()-leer("pospuesto")<DIA)return;const movil=esIOS||esAndroid;if(esAndroid&&!instalada()&&(yaInstalada||enApp&&leer("instalada")))return marcarVisto(),abrirEnApp();if(enApp&&movil)return marcarVisto(),
 abrirEnNavegador();if(movil&&!instalada()&&!yaInstalada&&!leer("instalada"))return marcarVisto(),pedirInstalar()}const marcarVisto=()=>{try{sessionStorage.setItem("cfx-inst:visto","1")}catch{}},activarPush=async()=>{
 const ad=adaptador();if(!ad||!pushPosible())throw new Error("Este navegador no permite notificaciones");await ad.activar()};window.CodeFixInstalar={revisar,cerrar,pushActiva,activarPush};const iniciar=()=>{
-setTimeout(revisar,ESPERA),setInterval(revisar,60*1e3),document.addEventListener("visibilitychange",()=>{document.hidden||setTimeout(revisar,1200)})};document.readyState==="loading"?document.addEventListener(
-"DOMContentLoaded",iniciar):iniciar()})();
+setTimeout(revisar,ESPERA),setInterval(revisar,60*1e3),document.addEventListener("visibilitychange",()=>{document.hidden||setTimeout(revisar,1200)})};window.CFX_LISTO?CFX_LISTO(iniciar):document.readyState===
+"loading"?document.addEventListener("DOMContentLoaded",iniciar):iniciar()})();

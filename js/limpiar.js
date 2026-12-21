@@ -22,4 +22,4 @@ String(e)),!1}finally{btn&&(btn.disabled=!1,btn.textContent=o.texto||"🧹 Limpi
 ground:transparent;border:1px solid #d9534f;color:#d9534f;border-radius:8px;padding:6px 12px;font-size:.9em;cursor:pointer",b.onclick=()=>ejecutar(o,b),nodo.appendChild(b),b}const fn=n=>n&&typeof window[n]==
 "function"?window[n]:null;function montar(raiz){(raiz||document).querySelectorAll("[data-cfx-limpiar]").forEach(n=>{const borrar=fn(n.dataset.cfxLimpiar);borrar&&boton(n,{nombre:n.dataset.nombre,texto:n.
 dataset.texto,borrar,listo:fn(n.dataset.listo),respaldo:fn(n.dataset.respaldo)})})}window.CFX_LIMPIAR={boton,ejecutar,montar};const ir=()=>{montar(),new MutationObserver(()=>montar()).observe(document.
-body,{childList:!0,subtree:!0})};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",ir):ir()})();
+body,{childList:!0,subtree:!0})};window.CFX_LISTO?CFX_LISTO(ir):document.readyState==="loading"?document.addEventListener("DOMContentLoaded",ir):ir()})();
