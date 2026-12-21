@@ -6001,6 +6001,7 @@ alter table public.cfx_errores add column if not exists categoria text not null 
   add column if not exists dinero boolean not null default false, add column if not exists personas int not null default 0, add column if not exists negocios int not null default 0,
   add column if not exists recuperados int not null default 0, add column if not exists estado text not null default 'nuevo',
   add column if not exists resuelto timestamptz, add column if not exists resuelto_version text not null default '',
+  add column if not exists avisado timestamptz,  -- parte 5: cuándo se avisó al celular (null = todavía no)
   add column if not exists huella_p bit(256) not null default repeat('0', 256)::bit(256), add column if not exists huella_n bit(256) not null default repeat('0', 256)::bit(256);
 
 -- Lo privado se tapa también aquí (mismas reglas que CFX_ERRORES.limpio) y además el dato que Postgres repite en "invalid input syntax … : "lo escrito"".
@@ -6108,11 +6109,16 @@ revoke all on function public.cfx_error_version_antes(text, text) from public, a
 
 create or replace function public.cfx_error_interruptor(p_activo boolean) returns boolean
 language plpgsql security definer set search_path = '' as $$
+declare antes boolean := (public.cfx_error_conf() ->> 'activo')::boolean;
 begin
   perform privado.solo_admin();
   insert into public.cfx_config as c (clave, valor) values ('errores', jsonb_build_object('activo', coalesce(p_activo, false)))
     on conflict (clave) do update set valor = c.valor || excluded.valor;
   if p_activo then perform public.cfx_error_reclasificar(); end if;  -- lo que ya estaba anotado también queda clasificado
+  if p_activo and not antes then  -- al prender no se avisa de lo viejo: solo de lo que pase desde ahora
+    update public.cfx_errores set avisado = now() where avisado is null;
+    perform public.cfx_salud_marca('resumen', jsonb_build_object('dia', (now() at time zone 'America/Santiago')::date));
+  end if;
   perform public.cfx_anotar('capturador de errores', case when p_activo then 'prendido' else 'apagado' end);
   return coalesce(p_activo, false);
 end $$;
@@ -6248,7 +6254,9 @@ declare r text;
 begin
   perform privado.solo_admin();
   update public.cfx_errores set estado = case when p_resuelto then 'resuelto' else 'nuevo' end, resuelto = case when p_resuelto then now() end,
-    resuelto_version = case when p_resuelto then left(trim(coalesce(p_version, '')), 20) else '' end where id = p_id returning estado into r;
+    resuelto_version = case when p_resuelto then left(trim(coalesce(p_version, '')), 20) else '' end,
+    avisado = case when p_resuelto then null else now() end  -- si reaparece, se avisa de nuevo; si lo vuelves a abrir tú, no
+    where id = p_id returning estado into r;
   if r is null then raise exception 'Ese error ya no está'; end if;
   perform public.cfx_anotar('error ' || r, '#' || p_id || coalesce(' · v' || nullif(trim(p_version), ''), ''));
   return r;
@@ -6260,6 +6268,81 @@ do $$ begin
   if (public.cfx_error_conf() ->> 'activo')::boolean then perform public.cfx_error_reclasificar(); end if;
 exception when others then raise notice 'Errores sin reclasificar (%).', sqlerrm;
 end $$;
+
+-- G214 parte 5 · EXPLICAR. Lista fija (gratis, sin IA): qué pasó, por qué y cómo se arregla, en palabras simples. Se mejora con ⬆️ Actualizar base.
+--   quien: 'solo' (la app ya lo resuelve; no hagas nada) · 'tu' (lo arreglas tú desde el Centro de Mando) · 'codigo' (hay que corregir la app: 🧠 Analizar con IA o el chat de Claude)
+create or replace function public.cfx_error_explica(p_tipo text, p_categoria text, p_mensaje text, p_donde text, p_navegador text default '', p_recuperado boolean default false) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare m text := coalesce(p_mensaje, ''); l text := split_part(coalesce(p_donde, ''), E'\n', 1); cod text := coalesce(substring(m from '(?:^|· )([0-9A-Z]{5}|PGRST[0-9]{3}) · '), '');
+        nom text := replace(coalesce(substring(l from 'rpc/([a-zA-Z0-9_]+)'), substring(l from 'rest/([a-zA-Z0-9_]+)'), ''), '_', ' '); lee boolean := l ~* '^get '; q text; c text; a text; k text := 'codigo';
+begin
+  nom := case when nom = 'cfx op' then 'guardar lo pendiente (venta, cobro u otro)' else regexp_replace(nom, '^cfx ', '') end;  -- cfx_op = bandeja sin internet
+  q := case
+    when p_tipo = 'blanco' then 'La pantalla quedó en blanco'
+    when p_tipo = 'pegada' then 'La app se quedó pegada unos segundos'
+    when l ~* 'push' and p_tipo <> 'base' then 'No salió una notificación'
+    when l ~* 'aviso de pago|cfx_mp_|cfx_flow_' and p_tipo in ('tarea', 'funcion') then 'Falló un paso de un pago'
+    when m ~* 'no se pudo guardar en el teléfono' then 'La app no se guardó en el teléfono'
+    when p_navegador = 'service worker' or l like 'sw.js%' then 'Falló una notificación o la copia sin internet'
+    when p_tipo = 'recurso' then 'No cargó un archivo de la app'
+    when p_tipo = 'archivo' then 'Falló una foto o un archivo'
+    when p_tipo = 'sesion' then 'A alguien se le cerró la sesión'
+    when p_tipo = 'tarea' then 'Falló algo que la base hace sola'
+    when p_tipo = 'funcion' then 'Falló un servicio del servidor'
+    when p_tipo = 'red' then 'No hubo conexión con el servidor' || case when lee then '' when nom <> '' then ' al hacer: ' || nom else ' al guardar' end
+    when p_tipo = 'base' then case when nom = '' then 'La base respondió con un error' when lee then 'No se pudo cargar: ' || nom else 'No se pudo hacer: ' || nom end
+    else 'Un botón o pantalla dejó de responder' end;
+  if m ~* 'faltan las claves push' then
+    c := 'A la app le faltan sus claves de notificaciones.'; a := 'CM → Control → 🔔 Notificaciones → Crear claves en esta app.'; k := 'tu';
+  elsif l ~* '· push$|^push$' and m ~ '^(401|403) ' then
+    c := 'El servicio de notificaciones rechazó la clave: se cambió después de que la gente aceptó los avisos.'; a := 'Pídeles apagar y prender las notificaciones en su teléfono. No crees claves nuevas: habría que repetirlo con todos.'; k := 'tu';
+  elsif cod = '23505' then
+    c := 'Se intentó guardar algo que ya existe (doble toque o dato repetido).'; a := 'Si es 1 vez, no hagas nada: no se duplicó. Si se repite, la app debe avisarlo mejor.';
+  elsif cod = '23503' then
+    c := 'Lo que se usó ya no existe: alguien lo borró mientras otro lo usaba.'; a := 'Recargar la pantalla lo resuelve. Si se repite, hay que corregir la app.';
+  elsif cod = '23502' or m ~* 'null value in column' then
+    c := 'Se intentó guardar con un dato obligatorio vacío.'; a := 'La app debe pedir ese dato antes de guardar.';
+  elsif cod in ('22P02', '22003', '22007', '22008', '23514') or m ~* 'invalid input syntax|out of range' then
+    c := 'Llegó un dato con una forma que la base no acepta (número, fecha o código).'; a := 'La app debe revisar ese campo antes de guardar.';
+  elsif cod = '22012' or m ~* 'division by zero' then
+    c := 'Un cálculo dividió por cero (algo tiene cantidad o total 0).'; a := 'Hay que corregir ese cálculo en la base.';
+  elsif m ~* 'quotaexceeded|exceeded the quota' then
+    c := 'El teléfono de esa persona no tiene espacio.'; a := 'Que libere espacio en su teléfono. No es una falla de la app.'; k := 'tu';
+  elsif m ~* 'maximum call stack' then
+    c := 'Una parte del código se llama a sí misma sin parar.'; a := 'Hay que corregir el código.';
+  elsif p_categoria = 'base_vieja' then
+    c := 'La app pide algo que su base todavía no tiene.'; a := 'CM → Apps → esta app → ⬆️ Actualizar base. Si después sigue pasando, hay que corregir el código.'; k := 'tu';
+  elsif p_categoria = 'permiso' then
+    c := 'La base no le dio permiso a esa cuenta para hacerlo.'; a := 'Si esa persona sí debería poder, hay que corregir el permiso. Si no debería, la seguridad funcionó bien.';
+  elsif p_categoria = 'sesion' then
+    c := 'La sesión venció o se cerró en otro teléfono.'; a := 'Nada: la app la renueva sola o muestra "Entrar".'; k := 'solo';
+  elsif p_categoria = 'conexion' then
+    c := 'Internet malo en ese teléfono, o el servidor no respondió.'; a := 'Si es 1 persona, no hagas nada. Si son varias a la misma hora, mira si Supabase está caído: status.supabase.com'; k := 'solo';
+  elsif p_categoria = 'lentitud' and p_tipo = 'pegada' then
+    c := 'Un teléfono lento o una pantalla con demasiadas cosas.'; a := 'Si se repite en la misma pantalla, hay que hacerla más liviana.'; k := case when p_recuperado then 'solo' else 'codigo' end;
+  elsif p_categoria = 'lentitud' then
+    c := 'La base se demoró demasiado y cortó la espera.'; a := 'Prueba CM → Control → ⚡ Optimizar para bajar el peso. Si sigue, hay que acelerar esa consulta.'; k := 'tu';
+  elsif p_categoria = 'limite' then
+    c := 'Se pasó un límite: archivo muy pesado o demasiados intentos seguidos.'; a := 'Si es 1 vez, no hagas nada. Si se repite, revisa el uso del plan en Supabase → Usage.'; k := 'tu';
+  elsif p_categoria = 'archivo' then
+    c := 'Quedó una copia vieja o incompleta de la app en ese teléfono, o justo se estaba publicando.'; a := 'La app limpia esa copia y recarga sola. Si le pasa a varios, revisa que Cloudflare diga Listo.'; k := case when p_recuperado then 'solo' else 'tu' end;
+  elsif p_categoria = 'servidor' then
+    c := 'El servidor (Supabase) o una de sus funciones falló al responder.'; a := 'Si fue un rato, no hagas nada. Si sigue: Supabase → Edge Functions → Logs, y revisa que la función pegada sea la última.'; k := 'tu';
+  elsif p_tipo = 'blanco' then
+    c := 'Un error del código cortó el dibujo de la pantalla.'; a := 'Busca otro error de la misma hora y página: ese suele ser el origen. Hay que corregir el código.';
+  elsif m ~* 'undefined \(reading|null \(reading|of undefined|of null|undefined is not an object|null is not an object' then
+    c := 'La pantalla esperaba un dato que no llegó.'; a := 'Hay que corregir el código para ese caso.';
+  elsif m ~* 'is not a function|is not defined|can''t find variable' then
+    c := 'La pantalla usó una pieza que no estaba: versiones mezcladas o un error del código.'; a := 'Si es una versión antigua, basta con que esa persona toque Actualizar. Si es la versión de hoy, hay que corregir el código.';
+  else
+    c := 'Es un error poco común: no está en la lista de los conocidos.'; a := 'Toca 🧠 Analizar con IA.';
+  end if;
+  return jsonb_build_object('que', q, 'causa', c, 'arreglo', a, 'quien', case when p_recuperado and k = 'codigo' and p_tipo not in ('js', 'promesa', 'blanco') then 'solo' else k end);
+end $$;
+-- ¿Se avisa al celular al tiro? Grave, dinero, o le pasó a varios y la app no se arregló sola. El resto va en el resumen del día.
+create or replace function public.cfx_error_importante(p_gravedad text, p_dinero boolean, p_personas int, p_negocios int, p_veces int, p_recuperados int) returns boolean
+language sql immutable set search_path = '' as $$ select p_gravedad = 'grave' or p_dinero or ((p_personas >= 5 or p_negocios >= 3) and p_recuperados < p_veces) $$;
+revoke all on function public.cfx_error_explica(text, text, text, text, text, boolean), public.cfx_error_importante(text, boolean, int, int, int, int) from public, anon, authenticated;
 
 -- B13: sin cuenta también (la vitrina la abren clientes sin cuenta). Valores acotados, máximo 40 páginas por día y 1 fila por día y página.
 create or replace function public.cfx_carga_anotar(p_pagina text, p_ms int, p_lcp int default null, p_cache boolean default false)
@@ -6303,6 +6386,7 @@ grant execute on function public.cfx_ping() to anon, authenticated;
 -- Centro de Mando → Control → 🩺 Salud.
 create or replace function public.cfx_salud() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
+declare on_ boolean := (public.cfx_error_conf() ->> 'activo')::boolean;
 begin
   perform privado.solo_admin();
   return jsonb_build_object(
@@ -6313,7 +6397,9 @@ begin
         (sum(lcp) / nullif(sum(con_lcp), 0))::int lcp, sum(lentas)::int lentas, sum(cache)::int cache
       from public.cfx_cargas where dia > current_date - 7 group by pagina order by sum(veces) desc limit 20) c), '[]'),
     'errores_24h', (select coalesce(sum(veces), 0) from public.cfx_errores where ultimo > now() - interval '24 hours'),
-    'errores', coalesce((select jsonb_agg(to_jsonb(e) - 'firma' - 'huella_p' - 'huella_n' order by e.ultimo desc)
+    'capturador', jsonb_build_object('activo', on_),  -- G214 parte 5: si no viene, a esa base le falta ⬆️ Actualizar base
+    'errores', coalesce((select jsonb_agg(to_jsonb(e) - 'firma' - 'huella_p' - 'huella_n' || case when on_ then public.cfx_error_explica(e.tipo, e.categoria, e.mensaje, e.donde, e.navegador, e.recuperados >= e.veces)
+        || jsonb_build_object('importante', public.cfx_error_importante(e.gravedad, e.dinero, e.personas, e.negocios, e.veces, e.recuperados)) else '{}' end order by e.ultimo desc)
       from (select * from public.cfx_errores order by (gravedad = 'grave' and estado <> 'resuelto') desc, ultimo desc limit 100) e), '[]'));
 end $$;
 revoke all on function public.cfx_salud() from public, anon;
@@ -6334,11 +6420,13 @@ grant execute on function public.cfx_errores_borrar(bigint) to authenticated;
 
 -- ---------- G38 · 🔔 Alertas al celular del admin (vía Centro de Mando): negocio nuevo y errores nuevos ----------
 -- Cada 15 minutos mira lo nuevo desde la última vez (la primera vez solo marca, no avisa de lo viejo). Un aviso por tipo y vuelta.
+-- G214 parte 5 · con el capturador PRENDIDO: al tiro solo lo importante (cfx_error_importante; 1 vez por error y otra si reaparece), junto en un solo aviso por vuelta;
+--   el resto en un resumen al día (desde las 9:00 de Chile, solo si hubo algo). Apagado: igual que siempre.
 -- Los pagos ya avisan solos (💳 por revisar / ⚡ aprobado). La caída de una app la ve 🩺 salud diaria (GitHub) y el carrusel de servidores.
 create or replace function public.cfx_alertas_revisar() returns int
 language plpgsql security definer set search_path = '' as $$
 declare v jsonb := (select valor from public.cfx_salud where clave = 'alertas'); h timestamptz := now(); desde timestamptz; cu jsonb := '[]';
-        n int := 0; k int; t text;
+        n int := 0; k int; t text; er record; x jsonb; ids bigint[]; hoy date := (h at time zone 'America/Santiago')::date; d timestamptz; sol int; pen int;
 begin
   if v is null or (v ->> 'desde') is null then perform public.cfx_salud_marca('alertas', jsonb_build_object('desde', h)); return 0; end if;
   desde := (v ->> 'desde')::timestamptz;
@@ -6347,6 +6435,35 @@ begin
     select count(*), min(coalesce(nullif(e ->> 'nombre', ''), e ->> 'email')) into k, t from jsonb_array_elements(cu) e
       where (e ->> 'creado')::timestamptz > desde and (e ->> 'creado')::timestamptz <= h;
     if k > 0 then perform public.cfx_al_cm('🆕 Negocio nuevo', coalesce(t, '') || case when k > 1 then ' y ' || (k - 1) || ' más' else '' end, 'negocio'); n := n + 1; end if;
+  end if;
+  if (public.cfx_error_conf() ->> 'activo')::boolean then
+    select array_agg(c.id order by c.dinero desc, c.gravedad = 'grave' desc, c.personas desc, c.ultimo desc) into ids from public.cfx_errores c
+      where c.estado <> 'resuelto' and c.avisado is null and public.cfx_error_importante(c.gravedad, c.dinero, c.personas, c.negocios, c.veces, c.recuperados);
+    k := coalesce(cardinality(ids), 0);
+    if k > 0 then
+      select * into er from public.cfx_errores where id = ids[1];
+      x := public.cfx_error_explica(er.tipo, er.categoria, er.mensaje, er.donde, er.navegador, er.recuperados >= er.veces);
+      perform public.cfx_al_cm('🚨 ' || case when k = 1 then x ->> 'que' else k || ' errores importantes' end,
+        case when k > 1 then (x ->> 'que') || ' · ' else '' end || case when er.estado = 'reaparecio' then 'Volvió a pasar · ' else '' end || case when er.dinero then 'Toca dinero · ' else '' end
+          || case when er.personas > 1 then 'A ' || er.personas || ' personas · ' else '' end || (x ->> 'causa'), 'error');
+      update public.cfx_errores set avisado = h where id = any (ids);
+      n := n + 1;
+    end if;
+    select cuando into d from public.cfx_salud where clave = 'resumen';
+    if d is null then perform public.cfx_salud_marca('resumen', jsonb_build_object('dia', hoy));
+    elsif (d at time zone 'America/Santiago')::date < hoy and extract(hour from h at time zone 'America/Santiago') >= 9 then
+      select count(*) filter (where not i), count(*) filter (where not i and recuperados >= veces) into k, sol
+        from (select c.*, public.cfx_error_importante(c.gravedad, c.dinero, c.personas, c.negocios, c.veces, c.recuperados) i from public.cfx_errores c where c.ultimo > d and c.estado <> 'resuelto') y;
+      select count(*) into pen from public.cfx_errores c where c.estado <> 'resuelto' and public.cfx_error_importante(c.gravedad, c.dinero, c.personas, c.negocios, c.veces, c.recuperados);
+      if k > 0 then
+        perform public.cfx_al_cm('🩺 Resumen del día', k || case when k = 1 then ' error menor' else ' errores menores' end || case when sol > 0 then ' · ' || sol || case when sol = 1 then ' se arregló solo' else ' se arreglaron solos' end else '' end
+          || case when pen > 0 then ' · ' || pen || case when pen = 1 then ' importante' else ' importantes' end || ' sin resolver' else '' end, 'error');
+        n := n + 1;
+      end if;
+      perform public.cfx_salud_marca('resumen', jsonb_build_object('dia', hoy));
+    end if;
+    perform public.cfx_salud_marca('alertas', jsonb_build_object('desde', h));
+    return n;
   end if;
   select count(*), min(left(mensaje, 120)) into k, t from public.cfx_errores where creado > desde and creado <= h;
   if k > 0 then perform public.cfx_al_cm('🩺 ' || k || case when k = 1 then ' error nuevo' else ' errores nuevos' end, coalesce(t, ''), 'error'); n := n + 1; end if;
