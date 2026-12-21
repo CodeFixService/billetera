@@ -180,13 +180,30 @@
     cargar(alAvance) {
       if (MODELO) return MODELO;
       try { localStorage.setItem('cfx-ia-modelo', '1'); } catch (e) { /* sin almacenamiento */ }
+      let caido = '';   // sitio que no respondió (para el aviso)
       MODELO = import(TF).then(async (T) => {
+        // Datos móviles: una descarga que se corta ("Failed to fetch") se reintenta sola 3 veces antes de rendirse.
+        const f0 = (T.env && T.env.fetch) || window.fetch.bind(window);
+        if (T.env) T.env.fetch = async (u, op) => {
+          for (let i = 0; ; i++) {
+            try { return await f0(u, op); } catch (e) {
+              if (i >= 3) { try { caido = new URL(String(u && u.url || u)).host; } catch (x) { /* nada */ } throw e; }
+              await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+            }
+          }
+        };
         const vistos = {};
         EMB = await T.pipeline('feature-extraction', MOD_ID, { dtype: 'q8', progress_callback: (p) => {
           if (!alAvance || !p || p.status !== 'progress' || !p.total) return; vistos[p.file] = [p.loaded, p.total];
           const v = Object.values(vistos), a = v.reduce((s, x) => s + x[0], 0), b = v.reduce((s, x) => s + x[1], 0); alAvance(Math.round(a / Math.max(1, b) * 100)); } });
         return EMB;
-      }).catch((e) => { MODELO = null; EMB = null; throw new Error('No se pudo cargar la IA avanzada (' + ((e && e.message) || e) + '). Sigue funcionando con la IA básica.'); });
+      }).catch((e) => {
+        MODELO = null; EMB = null;
+        const m = String((e && e.message) || e);
+        const red = navigator.onLine === false ? 'Estás sin internet.' : /fetch|network|load failed/i.test(m)
+          ? 'Se cortó la descarga' + (caido ? ' desde ' + caido : '') + '. Prueba con wifi y, si usas bloqueador de anuncios o DNS privado, permite huggingface.co y cdn.jsdelivr.net.' : '';
+        throw new Error('No se pudo cargar la IA avanzada. ' + (red || '(' + m + ').') + ' Sigue funcionando con la IA básica.');
+      });
       return MODELO;
     },
     apagar() { try { localStorage.removeItem('cfx-ia-modelo'); } catch (e) { /* nada */ } MODELO = null; EMB = null; EMBC = new Map(); }
