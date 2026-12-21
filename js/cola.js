@@ -92,7 +92,7 @@
   async function avisar() {
     const ops = (await todos('ops')).sort((a, b) => a.creado - b.creado);
     ultimo = { pendientes: ops.filter((o) => o.estado === 'pendiente').length, errores: ops.filter((o) => o.estado === 'error').length, enLinea: enLinea(), ops };
-    oyentes.forEach((f) => { try { f(ultimo); } catch (e) { /* nada */ } });
+    oyentes.forEach((f) => { try { f(ultimo); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'cola · avisar'); } });
     try { w.dispatchEvent(new CustomEvent('cfx-cola', { detail: ultimo })); } catch (e) { /* nada */ }
     pintar();
     revisarRed();

@@ -78,7 +78,7 @@
     inp.addEventListener('change', async () => {
       for (const f of Array.from(inp.files || [])) {
         if (L.length >= 4) { aviso('Máximo 4 fotos'); break; }
-        try { const d = await leer(f); if (d.length > 200000) { aviso('⚠️ La foto pesa mucho'); continue; } L.push(d); muestra.append(h('img', { src: d, alt: 'Foto ' + L.length })); } catch (e) { aviso('⚠️ ' + (e.message || e)); }
+        try { const d = await leer(f); if (d.length > 200000) { aviso('⚠️ La foto pesa mucho'); continue; } L.push(d); muestra.append(h('img', { src: d, alt: 'Foto ' + L.length })); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); }
       }
       inp.value = '';
     });
@@ -98,7 +98,7 @@
     }
     const mon = h('input', { inputmode: 'numeric', placeholder: 'Monto', 'aria-label': 'Monto', value: it.precio > 0 ? String(it.precio) : '' });
     const bt = h('button', { type: 'button', class: 'cfx-ar-bt pri anc', onclick: async () => {
-      bt.disabled = true; try { await fin({ total: num(mon.value), medio: 'efectivo' }); } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, boton);
+      bt.disabled = true; try { await fin({ total: num(mon.value), medio: 'efectivo' }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, boton);
     caja.append(mon, bt);
   }
 
@@ -140,7 +140,7 @@
         const q = await o.rpc('cfx_arriendo_cotizar', { p_item: it.id, p_desde: de, p_hasta: ha, p_menos: a ? a.id : null });
         cot.textContent = !q ? '' : q.error ? '⚠️ ' + q.error : q.unidades + ' ' + uni(q.unidad, q.unidades) + ' × ' + plata(q.precio_u) + ' = ' + plata(q.precio) +
           (q.deposito ? ' · depósito ' + plata(q.deposito) : '') + (q.libre ? ' · ✅ libre' : ' · ⚠️ ya está arrendado en esas fechas');
-      } catch (e) { cot.textContent = '⚠️ ' + (e.message || e); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); cot.textContent = '⚠️ ' + (e.message || e); }
     }, 250); };
     const F = fechas(cotizar);
     const f = {
@@ -157,7 +157,7 @@
         const r = await o.rpc('cfx_arriendo_guardar', { p: { id: a ? a.id : null, item_id: sel.value, desde: F.desde(), hasta: F.hasta(), nombre: f.nombre.value, tel: f.tel.value,
           nota: f.nota.value, precio: f.precio.value.trim() === '' ? null : num(f.precio.value) } });
         aviso(a ? '✅ Guardado' : '📅 Arriendo ' + r.codigo + ' reservado'); listo(r);
-      } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
     } }, a ? 'Guardar cambios' : '📅 Reservar');
     z.replaceChildren(h('div', { class: 'cfx-ar-c' }, h('h3', null, a ? '✏️ Corregir ' + a.codigo : '➕ Arrendar'), h('label', null, '¿Qué?', sel), F.el, ocup, cot,
       h('div', { class: 'cfx-ar-dos' }, h('label', null, 'Cliente', f.nombre), h('label', null, 'WhatsApp', f.tel)), h('label', null, 'Precio total', f.precio), h('label', null, 'Nota', f.nota), bt,
@@ -179,7 +179,7 @@
   function tarjeta(a, o, d, recargar) {
     const e = est(a), zona = h('div'), acc = h('div', { class: 'cfx-ar-acc' }), abierto = ['pedido', 'reservado', 'entregado'].includes(a.estado);
     const it = (d.items || []).find((i) => i.id === a.item_id) || {};
-    const accion = async (f, args, ok) => { try { await o.rpc(f, args); if (ok) aviso(ok); recargar(); } catch (er) { aviso('⚠️ ' + (er.message || er)); } };
+    const accion = async (f, args, ok) => { try { await o.rpc(f, args); if (ok) aviso(ok); recargar(); } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'arriendos'); aviso('⚠️ ' + (er.message || er)); } };
     if (a.estado === 'pedido') acc.append(h('button', { type: 'button', class: 'cfx-ar-bt pri', onclick: () => accion('cfx_arriendo_estado', { p_id: a.id, p_estado: 'reservado', p: {} }, '✅ Confirmado') }, '✅ Confirmar'));
     if (abierto && !a.firmado) acc.append(h('button', { type: 'button', class: 'cfx-ar-bt', onclick: () => {
       const pad_ = firmaPad(), nom = h('input', { maxlength: '80', value: a.nombre || '', 'aria-label': 'Nombre de quien firma' });
@@ -187,7 +187,7 @@
         if (pad_.vacia()) { aviso('Firma con el dedo en el recuadro'); return; }
         ok.disabled = true;
         try { const r = await o.rpc('cfx_arriendo_firmar', { p_token: a.token, p_firma: pad_.dato(), p_nombre: nom.value }); if (r && r.ok) { aviso('✍️ Contrato firmado'); recargar(); } else aviso('⚠️ ' + ((r && r.error) || 'No se pudo')); }
-        catch (er) { aviso('⚠️ ' + (er.message || er)); } finally { ok.disabled = false; }
+        catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'arriendos'); aviso('⚠️ ' + (er.message || er)); } finally { ok.disabled = false; }
       } }, 'Firmar');
       zona.replaceChildren(h('div', { class: 'cfx-ar-c' }, h('b', null, '✍️ Contrato'), h('div', { class: 'cfx-ar-ctr' }, a.contrato), h('label', null, 'Nombre de quien firma', nom), pad_.el, ok));
     } }, '✍️ Firmar aquí'));
@@ -260,7 +260,7 @@
         const dato = window.CFX_ACHICAR ? await window.CFX_ACHICAR(fl, 'vitrina') : '';
         const url = dato && window.CFX_NUBE ? await window.CFX_NUBE.subir(dato) : '';
         if (/^https:\/\//.test(url || '')) { foto = url; fimg.replaceChildren(h('img', { src: url, alt: 'Foto' })); } else aviso('⚠️ No se pudo subir la foto: inténtalo más tarde');
-      } catch (e) { aviso('⚠️ ' + (e.message || e)); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); }
     });
     const bt = h('button', { type: 'button', class: 'cfx-ar-bt pri anc', onclick: async () => {
       bt.disabled = true;
@@ -269,7 +269,7 @@
           deposito: String(num(f.deposito.value)), recargo: String(num(f.recargo.value)), minimo: String(num(f.minimo.value) || 1), publico: f.publico.checked, activo: f.activo.checked, foto,
           tramos: tr.map(([a, b]) => ({ desde: a.value, precio: b.value })).filter((t) => num(t.desde) > 1 && String(t.precio).trim() !== '') } });
         aviso('✅ Guardado'); listo(true);
-      } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
     } }, i ? 'Guardar cambios' : 'Agregar');
     z.replaceChildren(h('div', { class: 'cfx-ar-c' }, h('h3', null, i ? '✏️ ' + i.nombre : '➕ Ítem para arrendar'), h('label', null, 'Nombre', f.nombre), h('label', null, 'Detalle', f.detalle),
       h('div', { class: 'cfx-ar-dos' }, h('label', null, 'Se arrienda por', f.unidad), h('label', null, 'Precio por unidad', f.precio)),
@@ -287,7 +287,7 @@
     estilo();
     z.replaceChildren(h('p', { class: 'cfx-ar-sut' }, 'Cargando…'));
     let d;
-    try { d = await o.rpc('cfx_arriendo_panel', {}); } catch (e) { z.replaceChildren(h('p', { class: 'cfx-ar-sut' }, '⚠️ ' + (e.message || e))); return; }
+    try { d = await o.rpc('cfx_arriendo_panel', {}); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); z.replaceChildren(h('p', { class: 'cfx-ar-sut' }, '⚠️ ' + (e.message || e))); return; }
     const R = h('div', { class: 'cfx-ar' });
     if (!d || !d.activo) {
       R.append(h('div', { class: 'cfx-ar-c' }, h('h3', null, '📅 Arriendos'),
@@ -348,14 +348,14 @@
         d.dueno ? h('button', { type: 'button', class: 'cfx-ar-bt', 'aria-label': 'Editar ' + i.nombre, onclick: () => formItem(form, o, i, (ok) => (ok ? recargar() : form.replaceChildren())) }, '✏️') : null,
         d.dueno ? h('button', { type: 'button', class: 'cfx-ar-bt', 'aria-label': 'Borrar ' + i.nombre, onclick: async () => {
           if (!await confirmar('¿Borrar "' + i.nombre + '"? Si ya tiene arriendos, solo queda no disponible (el historial no se pierde).')) return;
-          try { const r = await o.rpc('cfx_arriendo_item_borrar', { p_id: i.id }); aviso(r === 'desactivado' ? 'Quedó no disponible (tiene historial)' : 'Borrado'); recargar(); } catch (e) { aviso('⚠️ ' + (e.message || e)); } } }, '🗑️') : null)));
+          try { const r = await o.rpc('cfx_arriendo_item_borrar', { p_id: i.id }); aviso(r === 'desactivado' ? 'Quedó no disponible (tiene historial)' : 'Borrado'); recargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); } } }, '🗑️') : null)));
       cuerpo.replaceChildren(d.dueno ? h('button', { type: 'button', class: 'cfx-ar-bt pri anc', onclick: () => formItem(form, o, null, (ok) => (ok ? recargar() : form.replaceChildren())) }, '➕ Agregar ítem') : null,
         form, h('div', { class: 'cfx-ar-c' }, h('h3', null, '🏷️ Lo que arriendas'), (d.items || []).length ? L : h('p', { class: 'cfx-ar-sut' }, d.dueno ? 'Agrega tu primer ítem: una bici, un equipo, una sala…' : 'El dueño aún no agrega ítems.')));
     }
     function verContrato() {
       const t = h('textarea', { maxlength: '4000', rows: '9', 'aria-label': 'Contrato' }, d.contrato || ''), g = h('input', { inputmode: 'numeric', value: String(d.gracia == null ? 60 : d.gracia), 'aria-label': 'Minutos de gracia' });
       const bt = h('button', { type: 'button', class: 'cfx-ar-bt pri anc', onclick: async () => {
-        bt.disabled = true; try { await o.rpc('cfx_arriendo_conf_guardar', { p: { contrato: t.value, gracia: String(num(g.value)) } }); aviso('✅ Guardado'); recargar(); } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, 'Guardar');
+        bt.disabled = true; try { await o.rpc('cfx_arriendo_conf_guardar', { p: { contrato: t.value, gracia: String(num(g.value)) } }); aviso('✅ Guardado'); recargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, 'Guardar');
       cuerpo.replaceChildren(h('div', { class: 'cfx-ar-c' }, h('h3', null, '⚙️ Contrato'), h('p', { class: 'cfx-ar-sut' }, 'El cliente lo firma con el dedo. Cada arriendo guarda el texto que firmó (cambiarlo no toca lo ya firmado). Vacío = el de fábrica.'),
         h('label', null, 'Texto', t), h('label', null, 'Minutos de gracia antes del recargo', g), bt));
     }
@@ -379,7 +379,7 @@
         libre = !!(q && q.libre);
         cot.textContent = !q ? '' : q.error ? '⚠️ ' + q.error : q.unidades + ' ' + uni(q.unidad, q.unidades) + ' · ' + plata(q.precio) + (q.deposito ? ' + depósito ' + plata(q.deposito) + ' (se devuelve)' : '') +
           (q.libre ? ' · ✅ disponible' : ' · ⚠️ ocupado en esas fechas');
-      } catch (e) { cot.textContent = '⚠️ ' + (e.message || e); }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); cot.textContent = '⚠️ ' + (e.message || e); }
     }, 250); };
     const F = fechas(cotizar);
     const nom = h('input', { maxlength: '80', placeholder: 'Tu nombre', 'aria-label': 'Tu nombre', autocomplete: 'name' }), tel = h('input', { inputmode: 'tel', maxlength: '20', placeholder: '9 1234 5678', 'aria-label': 'Tu WhatsApp', autocomplete: 'tel' });
@@ -393,7 +393,7 @@
         guardar(r.token);
         aviso('✅ Pedido ' + r.codigo + ' enviado: ' + (P.negocio || 'el negocio') + ' te confirma por WhatsApp. Lo ves en "Tus arriendos".');
         publico(o._z, Object.assign({}, o, { _sin: true, token: r.token })).then(() => o._z.scrollIntoView({ block: 'start' }));
-      } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'arriendos'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
     } }, 'Pedir arriendo');
     zona.replaceChildren(h('div', { class: 'cfx-ar-c' }, h('b', null, '📅 ' + it.nombre), h('div', { class: 'cfx-ar-sut' }, ocup.length ? 'Ocupado: ' + ocup.slice(0, 8).map((x) => fecha(x.desde) + ' → ' + fecha(x.hasta)).join(' · ') : 'Sin reservas próximas'),
       F.el, cot, h('div', { class: 'cfx-ar-dos' }, h('label', null, 'Nombre', nom), h('label', null, 'WhatsApp', tel)), h('label', null, 'Nota', nota),
@@ -424,7 +424,7 @@
             if (pad_.vacia()) { aviso('Firma con el dedo en el recuadro'); return; }
             ok.disabled = true;
             try { const r = await o.rpc('cfx_arriendo_firmar', { p_token: a.token, p_firma: pad_.dato(), p_nombre: nom.value }); if (r && r.ok) { zona.replaceChildren(h('p', null, '✅ Contrato firmado. ¡Gracias!')); firmar.hidden = true; } else aviso('⚠️ ' + ((r && r.error) || 'No se pudo')); }
-            catch (er) { aviso('⚠️ ' + (er.message || er)); } finally { ok.disabled = false; }
+            catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'arriendos'); aviso('⚠️ ' + (er.message || er)); } finally { ok.disabled = false; }
           } }, 'Firmar');
           zona.replaceChildren(h('label', null, 'Nombre', nom), pad_.el, ok);
         } }, '✍️ Firmar el contrato') : null;

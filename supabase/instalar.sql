@@ -3760,7 +3760,7 @@ begin
     execute 'select public.cfx_mp_aviso_app($1)' into ok using r;
   end if;
   return coalesce(ok, false);
-exception when others then return false;
+exception when others then perform public.cfx_error_sql('cfx_mp_aviso', sqlerrm, sqlstate); return false;
 end $$;
 revoke all on function public.cfx_mp_aviso(text) from public, anon, authenticated;
 grant execute on function public.cfx_mp_aviso(text) to service_role;
@@ -3817,6 +3817,7 @@ begin
   begin
     perform public.cfx_pago_aprobar(g.id, null, '⚡ Mercado Pago n° ' || left(pg ->> 'id', 40));
   exception when others then
+    perform public.cfx_error_sql('cfx_mp_confirmar · activar lo pagado', sqlerrm, sqlstate);  -- G214 🛟
     -- G87 K: no se pudo activar solo → el pago igual queda aprobado con una 🔑 key de respaldo (nunca se pierde lo pagado).
     select * into g from public.cfx_pagos where id = p_id;
     perform public.cfx_pago_key(g, public.cfx_dias_sugeridos(g), 'aprobado', '⚡ Mercado Pago n° ' || left(pg ->> 'id', 40) || ' · activación falló (' || left(sqlerrm, 80) || '): key de respaldo');
@@ -3900,7 +3901,7 @@ begin
     e := public.cfx_mp_confirmar(x); ok := ok or e = 'aprobado';
   end loop;
   -- G108 🔁 renovación automática: al volver de MP también revisa mis suscripciones (cobro nuevo = aprobado).
-  begin ok := public.cfx_mp_subs_revisar_mias((y ->> 'id')::uuid) > 0 or ok; exception when others then null; end;
+  begin ok := public.cfx_mp_subs_revisar_mias((y ->> 'id')::uuid) > 0 or ok; exception when others then perform public.cfx_error_sql('cfx_mp_subs_revisar_mias', sqlerrm, sqlstate); end;
   return jsonb_build_object('aprobado', ok, 'pendiente', exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio in ('mp', 'flow')),
     -- G87 K: el último pago automático aprobado (para 🎉 "Activo hasta…", 🧾 comprobante y la 🎁 key).
     'pago', case when ok then (select to_jsonb(q) from (select id, periodo, meses, monto, medio, producto, hasta, dias, regalo, key_regalo, mp_pago, cupon, resuelto, email, nombre, boleta
@@ -3926,7 +3927,7 @@ declare x uuid; n int := 0;
 begin
   if not (public.cfx_mp_on() or public.cfx_flow_on()) then return 0; end if;
   for x in select id from public.cfx_pagos where estado = 'pendiente' and medio in ('mp', 'flow') order by creado desc limit 60 loop
-    begin if public.cfx_mp_confirmar(x) = 'aprobado' then n := n + 1; end if; exception when others then null; end;
+    begin if public.cfx_mp_confirmar(x) = 'aprobado' then n := n + 1; end if; exception when others then perform public.cfx_error_sql('cfx_mp_revisar_pendientes', sqlerrm, sqlstate); end;
   end loop;
   return n;
 end $$;
@@ -4070,6 +4071,7 @@ begin
   begin
     perform public.cfx_pago_aprobar(g.id, null, '⚡ Flow n° ' || nro);
   exception when others then
+    perform public.cfx_error_sql('cfx_flow_confirmar · activar lo pagado', sqlerrm, sqlstate);  -- G214 🛟
     select * into g from public.cfx_pagos where id = p_id;
     perform public.cfx_pago_key(g, public.cfx_dias_sugeridos(g), 'aprobado', '⚡ Flow n° ' || nro || ' · activación falló (' || left(sqlerrm, 80) || '): key de respaldo');
   end;
@@ -4362,6 +4364,7 @@ begin
   begin
     perform public.cfx_pago_aprobar(i, null, mot);
   exception when others then
+    perform public.cfx_error_sql('cfx_mp_sub_cobro · activar lo pagado', sqlerrm, sqlstate);  -- G214 🛟
     select * into g from public.cfx_pagos where id = i;
     perform public.cfx_pago_key(g, public.cfx_dias_sugeridos(g), 'aprobado', left(mot || ' · activación falló (' || left(sqlerrm, 60) || '): key de respaldo', 200));
   end;
@@ -4449,7 +4452,7 @@ begin
   for i in select id from public.cfx_mp_subs where estado <> 'cancelada' and preapproval is not null
              and (revisado_at is null or revisado_at < now() - case when estado = 'pendiente' then interval '1 minute' else interval '30 minutes' end)
            order by revisado_at nulls first limit 30 loop
-    begin n := n + public.cfx_mp_sub_revisar(i); exception when others then null; end;
+    begin n := n + public.cfx_mp_sub_revisar(i); exception when others then perform public.cfx_error_sql('cfx_mp_subs_revisar', sqlerrm, sqlstate); end;
   end loop;
   return n;
 end $$;
@@ -5992,6 +5995,7 @@ grant execute on function public.cfx_error_conf() to anon, authenticated;
 --   categoria: codigo · datos · base_vieja (falta actualizar la base) · permiso · sesion · lentitud · servidor · conexion · archivo · limite · pantalla
 --   gravedad: grave · media · leve   ·   dinero: tocaba un pago, venta o stock   ·   estado: nuevo · resuelto · reaparecio
 --   personas (teléfonos distintos) y negocios: SOLO la cuenta. Cada uno enciende 1 de 256 casillas (huella_*) que no permite saber quién fue.
+--   tipo 'tarea' (parte 4) = lo que corre solo en la base: cron, llamadas pg_net y fallas atajadas dentro de una función (cfx_error_sql).
 --   recuperados: cuántas veces la app se arregló sola (el teléfono manda 'r'; parte 3).
 alter table public.cfx_errores add column if not exists categoria text not null default '', add column if not exists gravedad text not null default '',
   add column if not exists dinero boolean not null default false, add column if not exists personas int not null default 0, add column if not exists negocios int not null default 0,
@@ -6029,7 +6033,7 @@ begin
     if r is not null then return r; end if;
   end if;
   if fn = 'cfx_op' then return true; end if;  -- la bandeja sin internet: ahí viajan ventas y cobros
-  if p_tipo in ('base', 'red', 'funcion') then return l ~ plata; end if;
+  if p_tipo in ('base', 'red', 'funcion', 'tarea') then return l ~ plata or (p_tipo = 'tarea' and l ~ 'recurrente|premium'); end if;
   if p_tipo in ('js', 'promesa', 'blanco', 'pegada') then return lower(coalesce(p_pagina, '')) ~ plata or l ~ (plata || '[a-z_]*\.js'); end if;
   return false;
 end $$;
@@ -6043,6 +6047,13 @@ begin
     when p_tipo = 'blanco' then 'pantalla'
     when p_tipo = 'pegada' then 'lentitud'
     when p_tipo = 'red' then 'conexion'
+    when p_tipo = 'tarea' and cod = '' then case  -- pg_cron y pg_net no entregan el código del error: solo el texto (parte 4)
+      when st in (401, 403) or m ~* 'permission denied|row-level security' then 'permiso'
+      when st in (408, 504, 524) or m ~* 'timeout|timed out|deadlock|\ylock\y' then 'lentitud'
+      when st in (413, 429) then 'limite'
+      when st >= 400 or m ~* 'connect|startup|resolve host|server (restarted|closed)' then 'servidor'
+      when m ~* 'does not exist' then 'base_vieja'
+      when m ~* 'violates|invalid input|out of range|division by zero|null value' then 'datos' else 'codigo' end
     when p_tipo = 'recurso' or m ~* 'unexpected token ''?<|dynamically imported module|importing a module script' then 'archivo'
     when p_tipo = 'sesion' or st = 401 or cod in ('PGRST301', 'PGRST302', 'PGRST303') or m ~* 'jwt expired|invalid jwt|refresh token' then 'sesion'
     when cod in ('PGRST200', 'PGRST202', 'PGRST204', 'PGRST205', '42883', '42P01', '42703') then 'base_vieja'
@@ -6124,7 +6135,7 @@ begin
     m := left(public.cfx_error_limpio(left(e ->> 'm', 600)), 300); d := left(public.cfx_error_limpio(left(e ->> 'd', 1200)), 600);
     pg := left(public.cfx_error_limpio(left(e ->> 'p', 400)), 200); tp := e ->> 't'; v := left(coalesce(e ->> 'v', ''), 20);
     continue when m = '';
-    if tp is null or tp not in ('js', 'promesa', 'recurso', 'base', 'funcion', 'archivo', 'sesion', 'red', 'blanco', 'pegada') then tp := 'js'; end if;
+    if tp is null or tp not in ('js', 'promesa', 'recurso', 'base', 'funcion', 'archivo', 'sesion', 'red', 'blanco', 'pegada', 'tarea') then tp := 'js'; end if;
     k := case when e ->> 'n' ~ '^[0-9]{1,6}$' then least(greatest((e ->> 'n')::int, 1), 1000) else 1 end;
     rc := case when e ->> 'r' ~ '^[0-9]{1,6}$' then least((e ->> 'r')::int, k) else 0 end;
     u := case when e ->> 'u' ~ '^[0-9]{12,13}$' then least(greatest(to_timestamp((e ->> 'u')::bigint / 1000.0), now() - interval '29 days'), now()) else now() end;
@@ -6134,6 +6145,17 @@ begin
         and (right(c.mensaje, length(m) + 3) = ' · ' || m or (c.tipo = 'funcion' and m ~* 'edge function returned a non-2xx')) order by c.ultimo desc limit 1;
       if found then
         update public.cfx_errores set donde = left(donde || E'\n' || d, 600) where id = i and position(E'\n' in donde) = 0;
+        continue;
+      end if;
+    end if;
+    -- Lo que la función Edge ya anotó sola (navegador 'servidor', con el paso exacto) y también vio el teléfono o pg_net: es el mismo golpe. Solo se suma a quién le pasó.
+    if (tp = 'funcion' and coalesce(e ->> 'b', '') <> 'servidor') or tp = 'tarea' then
+      select c.id, c.firma into i, f from public.cfx_errores c where c.tipo = 'funcion' and c.navegador = 'servidor' and c.ultimo between u - interval '15 seconds' and u + interval '15 seconds'
+        and left(c.mensaje, 3) = left(m, 3) and length(m) > 6 and right(c.mensaje, length(m) - 3) = substr(m, 4) order by c.ultimo desc limit 1;
+      if found then
+        update public.cfx_errores c set pagina = case when pg <> '' then pg else c.pagina end, version = case when v <> '' then v else c.version end, con_cuenta = c.con_cuenta or auth.uid() is not null,
+          huella_p = c.huella_p | public.cfx_error_casilla(coalesce(substring(e ->> 'y' from '^[a-z0-9]{12,24}$'), auth.uid()::text), f), huella_n = c.huella_n | public.cfx_error_casilla(neg::text, f) where c.id = i;
+        perform public.cfx_error_reclasificar(f);
         continue;
       end if;
     end if;
@@ -6160,6 +6182,64 @@ begin
 end $$;
 revoke all on function public.cfx_error_lote(jsonb) from public;
 grant execute on function public.cfx_error_lote(jsonb) to anon, authenticated;
+
+-- G214 parte 4 · SERVIDOR. Una falla atajada dentro de la base (exception when others) que antes se perdía: el proceso sigue igual, pero queda anotada.
+-- Uso: exception when others then perform public.cfx_error_sql('nombre_de_la_funcion', sqlerrm, sqlstate); …   Apagado no hace nada; nunca lanza error.
+create or replace function public.cfx_error_sql(p_donde text, p_mensaje text, p_estado text default '') returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not (public.cfx_error_conf() ->> 'activo')::boolean then return; end if;
+  perform public.cfx_error_lote(jsonb_build_array(jsonb_build_object('t', 'tarea', 'b', 'base', 'd', 'base ' || p_donde, 'm', '500 · ' || coalesce(nullif(p_estado, '') || ' · ', '') || coalesce(p_mensaje, 'sin detalle'))));
+exception when others then null;  -- anotar nunca rompe lo que se estaba haciendo
+end $$;
+revoke all on function public.cfx_error_sql(text, text, text) from public, anon, authenticated;
+
+-- Lo que corre solo (cada 5 min, solo con el capturador prendido): tareas cron que fallaron y llamadas de la base a una función que volvieron con error.
+--   Recuperada = la misma tarea resultó después (una vuelta mala de una tarea de cada minuto no es grave). Una llamada que solo se demoró o no llegó: recuperada si otra posterior llegó bien.
+--   Mira hasta hace 2 minutos (así ya se sabe si la vuelta siguiente resultó) y como mucho 1 día atrás. De pg_cron se guarda el error y dónde fue, nunca los datos de la fila (DETAIL).
+create or replace function public.cfx_error_tareas() returns int
+language plpgsql security definer set search_path = '' as $$
+declare hasta timestamptz := now() - interval '2 minutes'; desde timestamptz; l jsonb; n int := 0;
+begin
+  if not (public.cfx_error_conf() ->> 'activo')::boolean then return 0; end if;
+  desde := greatest(coalesce((select (valor ->> 'hasta')::timestamptz from public.cfx_salud where clave = 'tareas'), hasta - interval '1 hour'), hasta - interval '1 day');
+  begin
+    execute $q$
+      with ok as (select jobid, max(start_time) t from cron.job_run_details where status = 'succeeded' group by jobid),
+      x as (select coalesce(j.jobname, 'tarea ' || d.jobid) || coalesce(' · ' || substring(j.command from '^select public\.([a-z0-9_]+)\('), '') que,
+          regexp_replace(split_part(trim(coalesce(d.return_message, '')), E'\n', 1), '^ERROR: *', '') m, substring(d.return_message from 'CONTEXT:[^\n]*') cx,
+          coalesce(d.end_time, d.start_time) u, coalesce(d.start_time < ok.t, false) r
+        from cron.job_run_details d left join cron.job j on j.jobid = d.jobid left join ok on ok.jobid = d.jobid
+        where d.status = 'failed' and coalesce(d.end_time, d.start_time) > $1 and coalesce(d.end_time, d.start_time) <= $2)
+      select jsonb_agg(jsonb_build_object('t', 'tarea', 'b', 'cron', 'm', m, 'd', d, 'n', n::text, 'r', r::text, 'u', (extract(epoch from u) * 1000)::bigint::text))
+      from (select coalesce(nullif(m, ''), 'La tarea falló sin decir por qué') m, 'cron ' || que || coalesce(E'\n' || max(cx), '') d, count(*) n, count(*) filter (where r) r, max(u) u
+        from x group by que, m order by max(u) desc limit 20) g $q$ into l using desde, hasta;
+    if l is not null then n := n + public.cfx_error_lote(l); end if;
+  exception when others then raise notice 'Tareas cron sin revisar (%).', sqlerrm;  -- sin pg_cron
+  end;
+  begin
+    execute $q$
+      with bien as (select max(created) t from net._http_response where status_code between 200 and 299),
+      x as (select status_code st, created u, coalesce(status_code, 0) in (0, 502, 503, 504, 546) and created < (select t from bien) r,
+          case when status_code is null then left(coalesce(nullif(error_msg, ''), 'sin respuesta'), 200)
+            else coalesce(substring(content from '"(?:error|message|msg)" *: *"([^"]{1,200})'), 'sin detalle') end m
+        from net._http_response where created > $1 and created <= $2 and (status_code >= 400 or status_code is null))
+      select jsonb_agg(jsonb_build_object('t', 'tarea', 'b', 'pg_net', 'm', coalesce(st || ' · ', '') || m, 'd', 'la base llamó a una función (pg_net)', 'n', n::text, 'r', r::text, 'u', (extract(epoch from u) * 1000)::bigint::text))
+      from (select st, m, count(*) n, count(*) filter (where r) r, max(u) u from x group by st, m order by max(u) desc limit 20) g $q$ into l using desde, hasta;
+    if l is not null then n := n + public.cfx_error_lote(l); end if;
+  exception when others then raise notice 'Llamadas de la base sin revisar (%).', sqlerrm;  -- sin pg_net
+  end;
+  perform public.cfx_salud_marca('tareas', jsonb_build_object('hasta', hasta));
+  return n;
+end $$;
+revoke all on function public.cfx_error_tareas() from public, anon, authenticated;
+do $$
+begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cfx-errores';
+  perform cron.schedule('cfx-errores', '*/5 * * * *', 'select public.cfx_error_tareas()');
+exception when others then
+  raise notice 'Revisión de tareas no programada (%).', sqlerrm;
+end $$;
 
 -- Marcar un error como resuelto (p_version = la versión que trae el arreglo; vacía = arreglo solo en la base: cuenta desde ahora) o volver a abrirlo.
 create or replace function public.cfx_error_resolver(p_id bigint, p_resuelto boolean default true, p_version text default '') returns text
@@ -6931,7 +7011,7 @@ begin
     begin
       perform public.cfx_dar_premium(public.cfx_negocio_dueno(p_negocio), 'negocio', least(p_dias, 3660));
       perform public.cfx_anotar('premium', '💎 pack ' || p_item || ' → Premium ' || least(p_dias, 3660) || ' días · ' || p_negocio);
-    exception when others then raise notice 'Pack con Premium: no se pudo dar Premium (%)', sqlerrm;
+    exception when others then perform public.cfx_error_sql('cfx_modulos_dar · Premium del pack pagado', sqlerrm, sqlstate); raise notice 'Pack con Premium: no se pudo dar Premium (%)', sqlerrm;
     end;
   end if;
   return mx;
@@ -7438,7 +7518,7 @@ begin
     end if;
   end if;
   return new;
-exception when others then return new;  -- nunca frena un pago
+exception when others then perform public.cfx_error_sql('cfx_modulos_al_pagar', sqlerrm, sqlstate); return new;  -- nunca frena un pago
 end $$;
 drop trigger if exists cfx_modulos_al_pagar on public.cfx_pagos;
 create trigger cfx_modulos_al_pagar after update of estado on public.cfx_pagos for each row execute function public.cfx_modulos_al_pagar();
@@ -7452,7 +7532,7 @@ begin
     precio_congelado = case when new.estado = 'activa' then case when new.periodo = 'anual' then round(new.monto / greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))))::int else new.monto end end
   where negocio = public.cfx_negocio_cuenta(new.cuenta) and modulo = any(public.cfx_venta_modulos(new.producto)) and origen = 'pago';
   return new;
-exception when others then return new;
+exception when others then perform public.cfx_error_sql('cfx_modulos_sub_t · renovación de un módulo pagado', sqlerrm, sqlstate); return new;
 end $$;
 drop trigger if exists cfx_modulos_sub_t on public.cfx_mp_subs;
 create trigger cfx_modulos_sub_t after insert or update of estado on public.cfx_mp_subs for each row execute function public.cfx_modulos_sub_t();
@@ -7929,7 +8009,7 @@ begin
   insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(p_clave, true))
   on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
   if to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null then
-    begin execute 'select public.cfx_lanzamiento_aviso($1)' using p_clave; exception when others then null; end;
+    begin execute 'select public.cfx_lanzamiento_aviso($1)' using p_clave; exception when others then perform public.cfx_error_sql('cfx_lanzamiento_aviso', sqlerrm, sqlstate); end;
   end if;
   perform public.cfx_anotar('módulo', '🚀 lanzado ' || p_clave || coalesce(nullif(' (' || p_quien || ')', ' ()'), ''));
   return true;
@@ -11581,7 +11661,7 @@ begin
     r := null;
     if to_regprocedure('public.cfx_recurrente_crear_app(uuid)') is not null then
       begin execute 'select public.cfx_recurrente_crear_app($1)' into r using x.id;
-      exception when others then r := jsonb_build_object('ok', false, 'error', left(sqlerrm, 200)); end;
+      exception when others then perform public.cfx_error_sql('cfx_recurrentes_correr', sqlerrm, sqlstate); r := jsonb_build_object('ok', false, 'error', left(sqlerrm, 200)); end;
       if coalesce((r ->> 'omitir')::boolean, false) then update public.cfx_recurrentes set proxima = hoy + 1 where id = x.id; continue; end if;
       if not coalesce((r ->> 'ok')::boolean, false) then
         update public.cfx_recurrente_cobros set estado = case when estado = 'pagado' then estado else 'fallo' end, nota = left(r ->> 'error', 200) where id = c.id;
@@ -13845,7 +13925,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if coalesce(p_monto, 0) <= 0 or to_regprocedure('public.cfx_arriendos_caja_app(uuid,integer,text,text)') is null then return; end if;
   begin execute 'select public.cfx_arriendos_caja_app($1, $2, $3, $4)' using p_id, p_monto, public._cfx_arr_medio(p_medio), p_tipo;
-  exception when others then raise notice 'Arriendo: no se anotó en la caja (%).', sqlerrm; end;
+  exception when others then perform public.cfx_error_sql('_cfx_arr_caja', sqlerrm, sqlstate); raise notice 'Arriendo: no se anotó en la caja (%).', sqlerrm; end;
 end $$;
 
 -- Aviso (gancho de la app o cfx_avisar): pedido → dueño · confirmado → cliente · atraso → dueño y cliente.
@@ -15187,6 +15267,8 @@ begin
   -- La app NO se libera sola: la liberas tú desde el panel o el Centro de Mando después de probarla.
   return 'al día';
 exception when others then
+  -- G214 🛟 La base no se pudo actualizar: queda anotado (que GitHub no responda en una vuelta no cuenta).
+  if sqlerrm !~* 'resolve|connect|timeout|timed out|ssl' then perform public.cfx_error_sql('auto_actualizar', sqlerrm, sqlstate); end if;
   return 'sin cambios: ' || sqlerrm;
 end $f$;
 revoke execute on function public.auto_actualizar() from public, anon, authenticated;

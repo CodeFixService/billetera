@@ -18,7 +18,9 @@
      pantalla en blanco       se reinicia la pantalla → se recarga limpia → mensaje con "Reintentar" · una parte pegada cargando: lo mismo, sin recargar
      escribir (ventas, pagos…) NUNCA se repite aquí: si no se supo si quedó, se avisa que revise antes. La bandeja (cola.js + cfx_op) es la única que reenvía.
    Nunca se recarga con un formulario a medio llenar ni con algo guardándose, y nunca se toca 'cfx-offline'.
-   API: CFX_ERRORES.anotar(tipo, mensaje, donde) · .activo() · .enviar() · .pendientes() · .limpio(texto) */
+   Lo que la app ataja (parte 4): un catch que muestra un mensaje o sigue de largo escondía también errores de programación. CFX_ERRORES.falla(e, 'dónde') anota SOLO
+     esos (TypeError, ReferenceError…); un aviso de la app, algo de la base (ya se vio al consultar) o la falta de internet no se anotan. Las fallas del service worker llegan por mensaje (sw-errores.js).
+   API: CFX_ERRORES.anotar(tipo, mensaje, donde) · .falla(error, donde) · .activo() · .enviar() · .pendientes() · .limpio(texto) */
 (function () {
   'use strict';
   if (window.CFX_ERRORES) return;
@@ -71,6 +73,7 @@
 
   function limpio(s) {
     return String(s == null ? '' : s)
+      .replace(/(\.\.\.)?"[\s\S]*"(\.\.\.)?(?= is not valid JSON)/, '‹dato›')
       .replace(/eyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g, '‹clave›')
       .replace(/[\w.+%-]+@[\w-]+(\.[\w-]+)+/g, '‹correo›')
       .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '‹id›')
@@ -188,6 +191,29 @@
     if (m && !(r && r.code === 'P0001') && !RUIDO.test(m) && !RUIDO.test(p)) anotar('promesa', m, p);
     fallo();
   });
+
+  // Error que un catch atajó. Devuelve el mismo error, para usarlo de paso.
+  function falla(e, donde) {
+    try {
+      if (e && /^(TypeError|ReferenceError|RangeError|SyntaxError|URIError)$/.test(e.name) && !RUIDO.test(e.message) && !/network|fetch|connection|conexión|internet/i.test(e.message)) {
+        const pila = String(e.stack || '').split('\n').filter((l) => /:\d+:\d+/.test(l)).slice(0, 5).map((l) => l.trim().replace(location.origin, '').replace(/\?[^:)]*/, ''));
+        anotar('js', e.message, (donde || 'atajado') + (pila.length ? '\n' + pila.join('\n') : ''));
+      }
+    } catch (x) { /* anotar nunca rompe la app */ }
+    return e;
+  }
+  // Fallas del service worker. Al instalar: ¿qué archivo falta? (solo si el servidor responde que no está; máx. 1 vez cada 10 min).
+  async function delSW(f) {
+    if (activo !== true || !f || !f.m) return;
+    if (!/install$/.test(f.d)) { if (!RUIDO.test(f.m)) anotar('js', f.m, f.d); return; }
+    if (navigator.onLine === false || paso('sw') !== 1) return;
+    let malos = [], sinRed = false;
+    const l = (f.lista || []).filter((u) => String(u).startsWith(location.origin + '/')).slice(0, 200);
+    for (let i = 0; i < l.length && !sinRed; i += 10) (await Promise.all(l.slice(i, i + 10).map((u) => f0.call(w, u, { method: 'HEAD', cache: 'no-store' }).then((r) => (r.status >= 400 ? corto(u) + ' (' + r.status + ')' : ''), () => { sinRed = true; return ''; })))).forEach((x) => { if (x) malos.push(x); });
+    if (malos.length) anotar('recurso', 'La app no se pudo guardar en el teléfono: falta ' + malos.slice(0, 3).join(', ') + (malos.length > 3 ? ' y ' + (malos.length - 3) + ' más' : ''), f.d);
+    else if (!sinRed && !RUIDO.test(f.m)) anotar('recurso', 'La app no se pudo guardar en el teléfono: ' + f.m, f.d);
+  }
+  try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.cfxFalla) delSW(e.data.cfxFalla).catch(() => {}); }); } catch (e) { /* sin service worker */ }
 
   const TIPO = { rest: 'base', functions: 'funcion', storage: 'archivo', auth: 'sesion' };
   // De la dirección solo queda QUÉ se pidió (tabla, función o carpeta), nunca los filtros ni el nombre del archivo.
@@ -468,5 +494,5 @@
     setTimeout(ver, 3000, false);
   });
 
-  w.CFX_ERRORES = { anotar: (t, m, x) => anotar(t, m, x), enviar, limpio, activo: () => activo === true, pendientes: () => cola.map((x) => Object.assign({}, x)) };
+  w.CFX_ERRORES = { anotar: (t, m, x) => anotar(t, m, x), falla, enviar, limpio, activo: () => activo === true, pendientes: () => cola.map((x) => Object.assign({}, x)) };
 })();

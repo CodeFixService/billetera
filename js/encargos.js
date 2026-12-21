@@ -60,7 +60,7 @@
     }
     const mon = h('input', { inputmode: 'numeric', placeholder: 'Monto', 'aria-label': 'Monto', value: it && it.precio > 0 ? String(it.precio) : '' });
     const bt = h('button', { type: 'button', class: 'cfx-en-bt pri anc', onclick: async () => {
-      bt.disabled = true; try { await fin({ total: num(mon.value), medio: 'efectivo' }); } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, boton);
+      bt.disabled = true; try { await fin({ total: num(mon.value), medio: 'efectivo' }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'encargos'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; } } }, boton);
     caja.append(mon, bt);
   }
 
@@ -93,7 +93,7 @@
       }
       guardar.disabled = true;
       try { const r = await o.rpc('cfx_encargo_guardar', { p: datos() }); aviso(e ? '✅ Guardado' : '📦 Encargo ' + r.codigo + ' anotado'); listo(r); }
-      catch (er) { aviso('⚠️ ' + (er.message || er)); } finally { guardar.disabled = false; }
+      catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'encargos'); aviso('⚠️ ' + (er.message || er)); } finally { guardar.disabled = false; }
     } }, e ? 'Guardar cambios' : 'Guardar encargo');
     const cerrar = h('button', { type: 'button', class: 'cfx-en-bt', onclick: () => listo(null) }, 'Cancelar');
     z.replaceChildren(h('div', { class: 'cfx-en-c' }, h('h3', null, e ? '✏️ Corregir ' + v.codigo : '➕ Anotar encargo'),
@@ -119,7 +119,7 @@
         const r = await o.rpc('cfx_encargo_estado', Object.assign({ p_id: e.id, p_estado: k }, extra || {}));
         aviso(k === 'llego' ? (r.avisado ? '📦 Llegó · el cliente ya recibió el aviso' : '📦 Llegó · avísale por WhatsApp') : '✅ ' + NOMBRE[k]);
         recargar();
-      } catch (er) { aviso('⚠️ ' + (er.message || er)); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'encargos'); aviso('⚠️ ' + (er.message || er)); }
     };
     const abierto = ['pedido', 'encargado', 'llego'].includes(e.estado);
     const acc = h('div', { class: 'cfx-en-acc' });
@@ -170,7 +170,7 @@
     estilo();
     z.replaceChildren(h('p', { class: 'cfx-en-sut' }, 'Cargando…'));
     let d;
-    try { d = await o.rpc('cfx_encargo_lista', {}); } catch (e) { z.replaceChildren(h('p', { class: 'cfx-en-sut' }, '⚠️ ' + (e.message || e))); return; }
+    try { d = await o.rpc('cfx_encargo_lista', {}); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'encargos'); z.replaceChildren(h('p', { class: 'cfx-en-sut' }, '⚠️ ' + (e.message || e))); return; }
     const recargar = () => panel(z, o);
     const R = h('div', { class: 'cfx-en' });
     const cu = d.cuenta || {};
@@ -243,7 +243,7 @@
             guardar(r.token);
             zona.replaceChildren(h('div', { class: 'cfx-en-c' }, h('p', null, '✅ ¡Listo! El negocio recibió tu encargo. Te avisamos por WhatsApp cuando llegue.'), h('div', { class: 'cfx-en-big' }, r.codigo)));
             abrir.hidden = false; pintarMios();
-          } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { env.disabled = false; }
+          } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'encargos'); aviso('⚠️ ' + (e.message || e)); } finally { env.disabled = false; }
         } }, 'Enviar encargo');
         zona.replaceChildren(h('div', { class: 'cfx-en-c' }, h('label', null, '¿Qué necesitas?', f.que), h('div', { class: 'cfx-en-dos' }, h('label', null, 'Tu nombre', f.nombre), h('label', null, 'Cantidad', f.cant)),
           h('label', null, 'WhatsApp', f.tel), h('label', null, 'Nota', f.nota), env));

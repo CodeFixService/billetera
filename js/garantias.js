@@ -65,7 +65,7 @@
           que: f.que.value, nombre: f.nombre.value, tel: f.tel.value, cubre: f.cubre.value, meses: f.meses.value, desde: f.desde.value, detalle: f.detalle.value } });
         z.replaceChildren(h('div', { class: 'cfx-ga-c' }, h('p', null, '✅ Garantía guardada: vale hasta el ' + fecha(r.hasta) + '.'), enviar(o, r),
           h('button', { type: 'button', class: 'cfx-ga-bt anc', onclick: () => (listo ? listo(r) : z.replaceChildren()) }, 'Listo')));
-      } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'garantias'); aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
     } }, g ? 'Guardar cambios' : '🛡️ Dar garantía');
     z.replaceChildren(h('div', { class: 'cfx-ga-c' }, h('h3', null, g ? '✏️ Corregir garantía' : '🛡️ Garantía nueva'),
       h('label', null, '¿De qué es?', f.que), h('div', { class: 'cfx-ga-dos' }, h('label', null, 'Cliente', f.nombre), h('label', null, 'WhatsApp', f.tel)),
@@ -81,14 +81,14 @@
       h('button', { type: 'button', class: 'cfx-ga-bt', onclick: () => formulario(zona, o, g, null, recargar) }, '✏️ Corregir'));
     if (g.reclamo === 'abierto') {
       const resp = h('textarea', { maxlength: '300', placeholder: 'Respuesta para el cliente (opcional)', 'aria-label': 'Respuesta' });
-      const responder = async (est) => { try { await o.rpc('cfx_garantia_resolver', { p_id: g.id, p_estado: est, p_resp: resp.value }); aviso(est === 'resuelto' ? '✅ Reclamo resuelto' : 'Respondido'); recargar(); } catch (e) { aviso('⚠️ ' + (e.message || e)); } };
+      const responder = async (est) => { try { await o.rpc('cfx_garantia_resolver', { p_id: g.id, p_estado: est, p_resp: resp.value }); aviso(est === 'resuelto' ? '✅ Reclamo resuelto' : 'Respondido'); recargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'garantias'); aviso('⚠️ ' + (e.message || e)); } };
       acc.append(h('button', { type: 'button', class: 'cfx-ga-bt pri', onclick: () => zona.replaceChildren(h('div', { class: 'cfx-ga-c' }, h('label', null, 'Respuesta', resp),
         h('div', { class: 'cfx-ga-acc' }, h('button', { type: 'button', class: 'cfx-ga-bt pri', onclick: () => responder('resuelto') }, '✅ Resuelto'),
           h('button', { type: 'button', class: 'cfx-ga-bt', onclick: () => responder('rechazado') }, '❌ No lo cubre')))) }, '💬 Responder reclamo'));
     }
     if (d.dueno) acc.append(h('button', { type: 'button', class: 'cfx-ga-bt', 'aria-label': 'Borrar garantía', onclick: async () => {
       if (!await confirmar('¿Borrar la garantía de "' + g.que + '"? El link del cliente deja de funcionar.')) return;
-      try { await o.rpc('cfx_garantia_borrar', { p_id: g.id }); recargar(); } catch (e) { aviso('⚠️ ' + (e.message || e)); } } }, '🗑️'));
+      try { await o.rpc('cfx_garantia_borrar', { p_id: g.id }); recargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'garantias'); aviso('⚠️ ' + (e.message || e)); } } }, '🗑️'));
     return h('div', { class: 'cfx-ga-c' + (cls === 'venc' ? ' cfx-ga-off' : ''), 'data-cfx-estado': cls, 'data-cfx-fecha': g.created_at, 'data-cfx-nombre': g.nombre, 'data-cfx-buscar': [g.que, g.telefono].join(' ') },
       h('div', { class: 'cfx-ga-cab' }, h('div', null, h('b', null, g.que), h('div', { class: 'cfx-ga-sut' }, [g.nombre, g.telefono].filter(Boolean).join(' · '))), h('span', { class: 'cfx-ga-est ' + cls }, txt)),
       h('div', { class: 'cfx-ga-sut' }, 'Cubre: ' + (CUBRE_T[g.cubre] || g.cubre) + ' · ' + g.meses + (g.meses === 1 ? ' mes' : ' meses') + ' · hasta ' + fecha(g.hasta) + (g.dias >= 0 ? ' (' + g.dias + ' días)' : '')),
@@ -102,7 +102,7 @@
     estilo();
     z.replaceChildren(h('p', { class: 'cfx-ga-sut' }, 'Cargando…'));
     let d;
-    try { d = await o.rpc('cfx_garantia_lista', {}); } catch (e) { z.replaceChildren(h('p', { class: 'cfx-ga-sut' }, '⚠️ ' + (e.message || e))); return; }
+    try { d = await o.rpc('cfx_garantia_lista', {}); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'garantias'); z.replaceChildren(h('p', { class: 'cfx-ga-sut' }, '⚠️ ' + (e.message || e))); return; }
     const recargar = () => panel(z, o);
     const R = h('div', { class: 'cfx-ga' });
     if (!d.activo) {
@@ -179,7 +179,7 @@
           try {
             const r = await o.rpc('cfx_garantia_reclamar', { p_token: g.token, p_nota: nota.value });
             if (r && r.ok) { zona.replaceChildren(h('p', null, '✅ Listo: el negocio recibió tu aviso y te va a contactar.')); usar.hidden = true; } else aviso('⚠️ ' + ((r && r.error) || 'No se pudo enviar'));
-          } catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { env.disabled = false; }
+          } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'garantias'); aviso('⚠️ ' + (e.message || e)); } finally { env.disabled = false; }
         } }, 'Enviar');
         zona.replaceChildren(h('label', null, '¿Qué pasó?', nota), env); nota.focus();
       } }, '🛡️ Usar mi garantía') : null;

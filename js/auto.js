@@ -71,7 +71,7 @@
       try { sessionStorage.setItem(K + version, String(Date.now())); I.push(Date.now()); localStorage.setItem(K + 'n:' + version, JSON.stringify(I)); } catch (e) { /* sin storage */ }
       marcar(version);
       aviso('Actualizando a la v' + version + '…');
-      try { actualizar(); } catch (e) { /* se reintenta después */ }
+      try { actualizar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'auto · actualizar'); /* se reintenta después */ }
     };
     correr();
   };

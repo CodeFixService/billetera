@@ -103,7 +103,7 @@
           if (v.error) throw new Error(v.error.message);
           vuelta++;
           if (O.alEntrar) O.alEntrar();
-        } catch (x) { fin('<p>' + esc(x.message) + '. Entra con tu correo y contraseña o pide otro código.</p>', true); }
+        } catch (x) { window.CFX_ERRORES && CFX_ERRORES.falla(x, 'qr'); fin('<p>' + esc(x.message) + '. Entra con tu correo y contraseña o pide otro código.</p>', true); }
         return;
       }
       if (e === 'vencido' || s === 0) return fin('<p>' + IC('⌛ ', 'arena') + 'El código venció.</p>', true);
@@ -113,7 +113,7 @@
   // ---------- Celular ----------
   async function confirmar(codigo) {
     let v;
-    try { v = await rpc('cfx_qr_ver', { p: codigo }); } catch (e) { v = { ok: false, error: e.message }; }
+    try { v = await rpc('cfx_qr_ver', { p: codigo }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'qr'); v = { ok: false, error: e.message }; }
     if (!v || !v.ok) { dialogo('<h2>' + IC('💻 ', 'servidor') + 'Entrar en un computador</h2><p class="cq-err">' + esc((v && v.error) || 'No se pudo revisar el código.') + '</p><div class="cq-pie"><button type="button" data-cerrar>Entendido</button></div>'); return false; }
     return new Promise((listo) => {
       const d = dialogo('<h2>¿Entrar en el computador?</h2><p>Se abrirá tu cuenta en <span class="cq-eq">' + esc(v.equipo) + '</span>.</p>' +
@@ -123,7 +123,7 @@
       d.addEventListener('close', () => listo(ok));
       d.querySelector('[data-si]').onclick = async (ev) => {
         ev.target.disabled = true;
-        let r; try { r = await rpc('cfx_qr_aprobar', { p: codigo }); } catch (e) { r = { ok: false, error: e.message }; }
+        let r; try { r = await rpc('cfx_qr_aprobar', { p: codigo }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'qr'); r = { ok: false, error: e.message }; }
         if (!r || !r.ok) { d.querySelector('.cq-err').textContent = (r && r.error) || 'No se pudo aprobar.'; ev.target.disabled = false; return; }
         ok = true;
         d.firstChild.innerHTML = '<h2>' + IC('✅ ', 'ok', 'verde') + 'Listo</h2><p>El computador está entrando a tu cuenta. Para salir de ahí, usa Cerrar sesión en el computador.</p><div class="cq-pie"><button type="button" data-cerrar>Entendido</button></div>';

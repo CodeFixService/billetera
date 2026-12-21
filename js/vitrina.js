@@ -494,14 +494,14 @@
     const pinta = (L) => { nodo.innerHTML = botones(L, { titulo: o.titulo === undefined ? 'Síguenos' : o.titulo, solo: o.solo }); nodo.hidden = !limpiar(L).length; unWa(nodo, o.viejo); };
     pinta(o.respaldo || []);
     if (!o.rpc || !o.llave) return;
-    try { const L = await o.rpc('cfx_redes_publicas', { p_llave: String(o.llave) }); if (limpiar(L).length) pinta(conViejas(L, o.respaldo)); } catch (e) { /* sin red: quedan las de antes */ }
+    try { const L = await o.rpc('cfx_redes_publicas', { p_llave: String(o.llave) }); if (limpiar(L).length) pinta(conViejas(L, o.respaldo)); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'vitrina · redes'); /* sin red: quedan las de antes */ }
   }
   async function editorRedes(nodo, o) {
     if (!nodo) return; o = o || {}; estilosR();
     let D = { lista: [], dueno: true };
     nodo.innerHTML = '<p class="muted">' + IC('⏳ ', 'arena') + 'Cargando…</p>';
     const P = !!o.persona;  // G142 c: las MÍAS (barbero, mecánico), no las del negocio
-    try { D = await o.rpc(P ? 'cfx_redes_persona_mias' : 'cfx_redes_mias') || D; } catch (e) { nodo.innerHTML = '<p class="muted">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message || e) + '</p>'; return; }
+    try { D = await o.rpc(P ? 'cfx_redes_persona_mias' : 'cfx_redes_mias') || D; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'vitrina'); nodo.innerHTML = '<p class="muted">' + IC('⚠️ ', 'alerta', 'ambar') + esc(e.message || e) + '</p>'; return; }
     const viejas = limpiar(o.viejas), guardada = limpiar(D.lista).some((x) => !x.auto);
     let L = conViejas(D.lista, viejas);
     let pend = null, cambio = !guardada && L.length > 0;  // G144 d: WhatsApp del registro / redes de antes → listo para guardar
@@ -542,7 +542,7 @@
       if (a === 'guarda') {
         b.disabled = true;
         try { const r = await o.rpc(P ? 'cfx_redes_persona_guardar' : 'cfx_redes_guardar', { p_lista: L }); L = limpiar((r || {}).lista || L); cambio = false; toast(P ? '✅ Tus redes quedaron junto a tu nombre' : '✅ Redes guardadas: ya salen en tu página'); pintar(); if (o.alGuardar) o.alGuardar(L); }
-        catch (er) { b.disabled = false; toast('⚠️ ' + (er.message || er)); }
+        catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'vitrina'); b.disabled = false; toast('⚠️ ' + (er.message || er)); }
       }
     };
     pintar();

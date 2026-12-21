@@ -21,7 +21,7 @@ function conAck(payload: string, grupo: string) {
 }
 async function anotarPush(s: Rpc, lista: (SubPush & { grupo: string; payload: string })[]) {
   if (!lista.length) return;
-  try { await s.rpc('cfx_push_anotar', { p_lista: lista.map((x) => ({ grupo: x.grupo, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, payload: x.payload })) }); } catch { /* sin push.sql todavía */ }
+  try { const r = await s.rpc('cfx_push_anotar', { p_lista: lista.map((x) => ({ grupo: x.grupo, endpoint: x.endpoint, p256dh: x.p256dh, auth: x.auth, payload: x.payload })) }); if (r.error && r.error.code !== 'PGRST202') await anotarFalla(s, 'push (cfx_push_anotar)', r.error); } catch { /* sin push.sql todavía */ }
 }
 async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
   let data: (SubPush & { payload: string })[] | null = null;
@@ -33,6 +33,27 @@ async function reintentarPush(s: Rpc, preparar: () => Promise<boolean>) {
     catch (err) { const c = (err as { statusCode?: number })?.statusCode; if (c === 404 || c === 410) await s.rpc('cfx_push_muerto', { p_endpoint: e.endpoint }); }
   }));
   return n;
+}
+
+// G214 parte 4 · 🛟 Fallas del servidor → cfx_errores (CM → 🩺 Salud). La base decide: con el capturador apagado no guarda nada. Nunca frena ni rompe la función (tope 3 s).
+//   o.n = cuántas veces · o.r = cuántas se arreglan solas (el push se reenvía). Lo que se anota no lleva a quién ni qué se envió.
+type Falla = { message?: string; code?: string; statusCode?: number; stack?: string };
+async function anotarFalla(s: Rpc, donde: string, e: unknown, o: { st?: number; n?: number; r?: number } = {}) {
+  try {
+    const x = (e || {}) as Falla, m = [o.st || 500, x.code, x.message || String(e)].filter(Boolean).join(' · '), pila = String(x.stack || '').split('\n').slice(1, 4).join('\n');
+    let t: number | undefined;
+    await Promise.race([
+      s.rpc('cfx_error_lote', { p_lote: [{ t: 'funcion', b: 'servidor', m, d: 'función enviar · ' + donde + (pila ? '\n' + pila : ''), n: String(o.n || 1), r: String(o.r || 0) }] }),
+      new Promise((ok) => { t = setTimeout(ok, 3000); }),
+    ]);
+    clearTimeout(t);
+  } catch { /* anotar nunca rompe la función */ }
+}
+// Push que el servicio (Google, Apple…) no aceptó: 1 anotación por código. 404/410 = celular dado de baja, no es falla. Ocupado o sin red: se reenvía solo (cfx_push_tomar).
+async function anotarPushFallido(s: Rpc, errores: unknown[]) {
+  const cuenta: Record<number, number> = {};
+  for (const e of errores) { const c = (e as Falla)?.statusCode || 503; if (c !== 404 && c !== 410) cuenta[c] = (cuenta[c] || 0) + 1; }
+  for (const [c, n] of Object.entries(cuenta)) await anotarFalla(s, 'push', { message: 'El servicio de push no aceptó el aviso' }, { st: +c, n, r: +c === 429 || +c >= 500 ? n : 0 });
 }
 
 const VERSION = '1.4.3';
@@ -54,14 +75,17 @@ type Envio = { id: number; titulo: string; cuerpo: string; url: string | null; t
 
 async function enviarCola() {
   const sb = db();
-  const { data: sec } = await sb.rpc('srv_secretos');
+  const { data: sec, error: es } = await sb.rpc('srv_secretos');
+  if (es) throw es;  // G214: antes se tomaba como "sin claves" y se botaba lo pendiente
   if (!sec?.vapid_public || !sec?.vapid_private) {
+    await anotarFalla(sb, 'push', { message: 'Faltan las claves push (Admin → Ajustes)' });
     await sb.rpc('srv_cola_tomar', { p_max: 1000 }); // sin claves no se puede enviar: se descarta
     return { enviados: 0, error: 'Faltan las claves push (Admin → Ajustes)' };
   }
   webpush.setVapidDetails('mailto:soporte@libretadecobros.cl', sec.vapid_public, sec.vapid_private);
   const reenviados = await reintentarPush(sb, async () => true), gr = grupos();
   let enviados = 0, fallidos = 0;
+  const malos: unknown[] = [];
   for (let vuelta = 0; vuelta < 5; vuelta++) {
     const { data, error } = await sb.rpc('srv_cola_tomar', { p_max: 200 });
     if (error) throw error;
@@ -77,12 +101,13 @@ async function enviarCola() {
       for (let j = 0; j < res.length; j++) {
         const r = res[j];
         if (r.status === 'fulfilled') { enviados++; continue; }
-        fallidos++;
+        fallidos++; malos.push(r.reason);
         const code = (r.reason as { statusCode?: number })?.statusCode;
         if (code === 404 || code === 410) await sb.rpc('srv_quitar_endpoint', { p_endpoint: grupo[j].endpoint });
       }
     }
   }
+  await anotarPushFallido(sb, malos);
   return { enviados, fallidos, reenviados };
 }
 
@@ -108,7 +133,7 @@ async function subirFoto(body: { id?: string; token?: string; data?: string }) {
   const tipo = tipoImagen(bytes);
   if (!tipo) return { ok: false, error: 'El archivo no es una imagen' };
   const { error: e2 } = await sb.storage.from('comprobantes').upload(v.ruta, bytes, { contentType: tipo, upsert: true });
-  if (e2) return { ok: false, error: 'No se pudo guardar la foto: ' + e2.message };
+  if (e2) { await anotarFalla(sb, 'foto del comprobante', e2); return { ok: false, error: 'No se pudo guardar la foto: ' + e2.message }; }
   await sb.rpc('srv_foto_lista', { p_id: id, p_ruta: v.ruta });
   return { ok: true };
 }
@@ -117,12 +142,12 @@ async function limpiar() {
   const sb = db();
   let borrados = 0;
   for (let vuelta = 0; vuelta < 10; vuelta++) {
-    const { data } = await sb.rpc('srv_archivos_por_borrar', { p_max: 500 });
+    const { data, error: eb } = await sb.rpc('srv_archivos_por_borrar', { p_max: 500 }); if (eb) await anotarFalla(sb, 'limpiar (srv_archivos_por_borrar)', eb);
     const lista = (data || []) as { id: number; bucket: string; ruta: string }[];
     if (!lista.length) break;
     const porBucket = new Map<string, string[]>();
     for (const a of lista) porBucket.set(a.bucket, [...(porBucket.get(a.bucket) || []), a.ruta]);
-    for (const [bucket, rutas] of porBucket) await sb.storage.from(bucket).remove(rutas);
+    for (const [bucket, rutas] of porBucket) { const { error } = await sb.storage.from(bucket).remove(rutas); if (error) await anotarFalla(sb, 'limpiar · ' + bucket, error); }
     await sb.rpc('srv_archivos_borrados', { p_ids: lista.map((a) => a.id) });
     borrados += lista.length;
   }
@@ -172,6 +197,7 @@ async function qrEntrar(b: { token?: string; secreto?: string }) {
   if (error) return { ok: false, error: 'Actualiza la base de datos (falta Entrar con QR)' };
   if (!email) return { ok: false, error: 'El código venció o ya se usó' };
   const { data, error: e2 } = await s.auth.admin.generateLink({ type: 'magiclink', email: String(email) });
+  if (e2) await anotarFalla(s, 'qr_entrar', e2);
   if (e2 || !data?.properties?.hashed_token) return { ok: false, error: 'No se pudo abrir la sesión' };
   return { ok: true, token_hash: data.properties.hashed_token };
 }
@@ -195,9 +221,11 @@ const NO_AUTORIZADO = { ok: false, error: 'No autorizado: solo el cron de la bas
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   // G99 a ⚡ Aviso de Mercado Pago (webhook): no se confía en lo que llega; la base vuelve a preguntarle a MP por esa referencia.
-  { const ref = new URL(req.url).searchParams.get('cfx_mp'); if (ref) { try { await db().rpc('cfx_mp_aviso', { p_ref: ref.slice(0, 80) }); } catch { /* el cron revisa igual */ } if (new URL(req.url).searchParams.get('cfx_volver')) { try { const { data: v } = await db().rpc('cfx_pago_volver', { p_ref: ref.slice(0, 80) }); if (typeof v === 'string' && /^https:\/\/[^\s"<>]+$/.test(v)) return new Response(null, { status: 303, headers: { ...CORS, Location: v } }); } catch { /* sin regreso */ } } return new Response('ok', { headers: CORS }); } }
+  { const ref = new URL(req.url).searchParams.get('cfx_mp'); if (ref) { try { const r = await db().rpc('cfx_mp_aviso', { p_ref: ref.slice(0, 80) }); if (r.error) throw r.error; } catch (e) { await anotarFalla(db(), 'aviso de pago (cfx_mp_aviso)', e); /* el cron revisa igual */ } if (new URL(req.url).searchParams.get('cfx_volver')) { try { const { data: v, error: ev } = await db().rpc('cfx_pago_volver', { p_ref: ref.slice(0, 80) }); if (ev) await anotarFalla(db(), 'volver del pago (cfx_pago_volver)', ev); if (typeof v === 'string' && /^https:\/\/[^\s"<>]+$/.test(v)) return new Response(null, { status: 303, headers: { ...CORS, Location: v } }); } catch { /* sin regreso */ } } return new Response('ok', { headers: CORS }); } }
+  let paso = 'push';
   try {
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
+    if (['qr_entrar', 'foto', 'limpiar', 'crear_usuario'].includes(body?.accion)) paso = body.accion;
     if (body?.accion === 'ping') return json({ ok: true, version: VERSION, servicio: !!Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') });
     if (body?.accion === 'qr_entrar') return json(await qrEntrar(body));
     if (body?.accion === 'foto') return json(await subirFoto(body));
@@ -206,6 +234,7 @@ Deno.serve(async (req) => {
     if (!(await llamadaInterna(db(), req, body))) return json(NO_AUTORIZADO, 401);
     return json(await enviarCola());
   } catch (e) {
+    await anotarFalla(db(), paso, e);
     return json({ ok: false, error: String((e as Error)?.message || e) }, 500);
   }
 });

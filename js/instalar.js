@@ -171,7 +171,7 @@
     if (si) si.onclick = async () => {
       si.disabled = true; si.textContent = '…';
       try { await ad.activar(); guardar('avisos', Date.now()); tarj.remove(); tarj = null; }
-      catch (e) {
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'instalar');
         if (/administrador a[uú]n no activ/i.test((e && e.message) || '')) { guardar('sinclaves', Date.now()); tarj.remove(); tarj = null; return; }
         tarj.querySelector('small').textContent = (e && e.message) || 'No se pudo activar. Intenta de nuevo.'; si.disabled = false; si.textContent = 'Reintentar';
       }
