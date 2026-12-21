@@ -1,6 +1,7 @@
 /* CodeFix · Núcleo · 📏 Guía de tallas (G209 d · módulo 'tallas'; SQL: sql/tallas.sql).
    Página pública / producto: CFX_TALLAS.publico(zona, { rpc, llave, guia?: 'bici'|'ropa'|'zapatos' }) → "📏 ¿Cuál es mi talla?": el cliente pone sus medidas y ve su talla.
-   Panel del dueño: CFX_TALLAS.panel(zona, { rpc, probar?(k) }) → qué guías muestra, corregir los rangos de cada tabla, nota y vista previa.
+   Panel del dueño: CFX_TALLAS.panel(zona, { rpc, probar?(k), guia? }) → qué guías muestra, corregir los rangos de cada tabla, nota y vista previa.
+   Sin guia parte en la 1.ª útil (ropa/zapatos antes que bici). CFX_TALLAS.guiaDe(rubro, nombre…) → 'bici'|'zapatos'|'ropa'|null.
    CFX_TALLAS.calcular(guia, medidas, tablas?) → { talla, extra } (sin red; lo usa la prueba).
    Plantillas: 🚲 bici (altura → talla según tipo; con entrepierna calcula el cuadro: montaña ×0,226″ · ruta ×0,665 cm · urbana ×0,685 cm),
    👕 ropa (contorno de pecho), 👟 zapatos (largo del pie → talla EU que se usa en Chile). */
@@ -67,7 +68,8 @@
   function calculadora(z, d, guiaInicial) {
     const guias = (d.guias || []).filter((g) => NOMBRES[g]);
     if (!guias.length) { z.replaceChildren(); return; }
-    let g = guias.includes(guiaInicial) ? guiaInicial : guias[0];
+    // G212: parte en la guía pedida (rubro del negocio); si no, en la 1.ª útil para cualquier negocio (bici solo si es la única o la piden).
+    let g = guias.includes(guiaInicial) ? guiaInicial : (guias.find((k) => k !== 'bici') || guias[0]);
     const zona = h('div', { class: 'cfx-ta-c' });
     const pl = h('div', { class: 'cfx-ta-pl' });
     const pintar = () => {
@@ -99,6 +101,15 @@
     };
     pintar();
     z.replaceChildren(zona);
+  }
+
+  // G212: guía según el rubro o nombre del negocio ('bici' | 'zapatos' | 'ropa' | null = la 1.ª útil).
+  function guiaDe(...txt) {
+    const t = txt.filter(Boolean).join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/bici|cicl|mtb|ebike/.test(t)) return 'bici';
+    if (/zapat|calzad|zapatill/.test(t)) return 'zapatos';
+    if (/ropa|vestu|moda|textil|boutique|polera/.test(t)) return 'ropa';
+    return null;
   }
 
   async function publico(z, o) {
@@ -148,7 +159,7 @@
           if (JSON.stringify(t) !== JSON.stringify(FABRICA[k])) tb[k] = t;
         });
         bt.disabled = true;
-        try { d = await o.rpc('cfx_tallas_guardar', { p: { guias: Object.keys(ch).filter((k) => ch[k].checked), tablas: tb, nota: nota.value } }); aviso('✅ Guía guardada'); calculadora(previa, d); }
+        try { d = await o.rpc('cfx_tallas_guardar', { p: { guias: Object.keys(ch).filter((k) => ch[k].checked), tablas: tb, nota: nota.value } }); aviso('✅ Guía guardada'); calculadora(previa, d, o.guia); }
         catch (e) { aviso('⚠️ ' + (e.message || e)); } finally { bt.disabled = false; }
       } }, 'Guardar');
       R.append(h('div', { class: 'cfx-ta-c' }, h('h3', null, '📏 Qué guías muestras'), Object.keys(NOMBRES).map((k) => h('label', { class: 'cfx-ta-chk' }, ch[k], NOMBRES[k])),
@@ -156,8 +167,8 @@
     }
     R.append(h('h3', null, '👀 Así la ve tu cliente'), previa);
     z.replaceChildren(R);
-    calculadora(previa, d);
+    calculadora(previa, d, o.guia);
   }
 
-  window.CFX_TALLAS = { panel, publico, calcular, FABRICA };
+  window.CFX_TALLAS = { panel, publico, calcular, guiaDe, FABRICA };
 })();
