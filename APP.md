@@ -1,6 +1,22 @@
-# APP.md
+# APP.md · 📒 Billetera (Libreta de Cobros)
 
-(Mapa completo pendiente: G42j.)
+Leer esto antes que el código (G42j). Repo `billetera` (carpeta Emprendedor) · id `billetera` · Supabase zbgfvxsqajtixjzxoxeu · marca «Libreta de Cobros».
+
+## 🗺️ Mapa corto (G212)
+| URL | Qué es | Código |
+|---|---|---|
+| `/` | Portada, crear cuenta, entrar, recuperar clave, invitaciones de ayudante | index.html + js/inicio.js |
+| `/app/` | App del negocio: Inicio, ＋ Ingreso (CFX_VENTA) / － Gasto, clientes y fiados/cuotas, Caja (abrir y cerrar), Más | js/app.js (+ js/core.js) |
+| `/c/` | Link del cliente: código + PIN, ve saldo y cuotas, sube comprobantes | js/portal.js |
+| `/admin/` | Panel propio (G193: el panel vive en CM → Control → 🧭 Panel) | js/admin.js |
+- Propios: `js/app.js`, `js/core.js` (VERSION/BD l.4-5), `js/inicio.js`, `js/portal.js`, `js/admin.js`, `js/config.js` (⚠️ correo: solo Edit). El resto de `js/*.js` = núcleo.
+- Escrituras por `escribir()` → CFX_COLA (G199, sin internet). Buscador: opciones del Más con `extra` (G212: "cierre de caja" encuentra Caja).
+- Base: `supabase/instalar.sql` ('version_bd' l.20) · función Edge `enviar`.
+- Tablas propias: negocios, miembros, clientes, movimientos, cuotas/ventas_cuotas, acuerdos, productos, categorias, caja/cierres_caja, gastos_fijos, cuentas_pagar, cupones, solicitudes_pago, sesiones_cliente, conexiones…
+- Versiones: SIEMPRE `python3 SaaS/nucleo/versiones.py --subir emprendedor`.
+- 🧭 Josué decide (17): un solo nombre para repo billetera / app "Libreta de Cobros" / carpeta emprendedor.
+
+## Historial
 
 - 📴 G199 (piloto sin internet): toda escritura por `escribir()` (js/app.js) → bandeja del núcleo CFX_COLA (IndexedDB, cfx_op = nunca duplica). Sin red: toast "Guardado sin internet ⏳" (pista 'COLA'). `lc-cola-<uid>` vieja se migra sola. Por subir (#pendientes) = bandeja de la cuenta (⚠️ motivo · Anotar igual · Reintentar · Descartar). Pagar fiado/cuota sin red → aviso (anotar Abono). Prueba: SaaS/pruebas/g199d.js.
 

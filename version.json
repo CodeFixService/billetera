@@ -1,6 +1,6 @@
 {
-  "version": "1.21.191",
-  "bd": 107,
+  "version": "1.21.192",
+  "bd": 108,
   "funcion": "1.4.3",
-  "notas": "✨ Nuevo: botón flotante del Asistente (lo mueves, lo agrandas o achicas, y si lo quitas vuelve en Más → Botón flotante). 🛠️ Arreglo: la IA avanzada vuelve a cargar."
+  "notas": "🛠️ Arreglos: el buscador encuentra \"cierre de caja\", la guía de tallas parte en la de tu rubro y la IA avanzada descarga mejor."
 }

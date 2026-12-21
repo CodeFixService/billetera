@@ -182,15 +182,42 @@
       try { localStorage.setItem('cfx-ia-modelo', '1'); } catch (e) { /* sin almacenamiento */ }
       let caido = '';   // sitio que no respondió (para el aviso)
       MODELO = import(TF).then(async (T) => {
-        // Datos móviles: una descarga que se corta ("Failed to fetch") se reintenta sola 3 veces antes de rendirse.
+        // Datos móviles: el modelo (~118 MB) se baja por trozos de 4 MB; si un trozo se corta se reintenta solo ese
+        // trozo (no todo desde cero). Lo demás (archivos chicos, sondeos con Range) va directo con reintentos.
         const f0 = (T.env && T.env.fetch) || window.fetch.bind(window);
-        if (T.env) T.env.fetch = async (u, op) => {
+        const host = (u) => { try { return new URL(String(u && u.url || u)).host; } catch (x) { return ''; } };
+        const espera = (i) => new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+        const corte = (u) => { caido = host(u) || caido; return new TypeError('Failed to fetch'); };
+        const conRango = (op, r) => { const h = new Headers((op && op.headers) || undefined); if (r) h.set('Range', r); return h; };
+        const reintenta = async (u, op, n) => {
           for (let i = 0; ; i++) {
-            try { return await f0(u, op); } catch (e) {
-              if (i >= 3) { try { caido = new URL(String(u && u.url || u)).host; } catch (x) { /* nada */ } throw e; }
-              await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
-            }
+            try { return await f0(u, op); } catch (e) { if (i >= n) throw corte(u); await espera(i); }
           }
+        };
+        if (T.env) T.env.fetch = async (u, op) => {
+          const url = String(u && u.url || u);
+          if (conRango(op).has('Range') || !/\.onnx(\?|$)/.test(url) || (op && op.method && op.method !== 'GET')) return reintenta(u, op, 3);
+          const pr = await reintenta(url, { headers: conRango(op, 'bytes=0-0'), cache: 'no-store' }, 3);
+          const tot = parseInt((pr.headers.get('content-range') || '').split('/')[1], 10);
+          if (pr.status !== 206 || !tot) return pr.status === 200 ? pr : reintenta(u, op, 3);
+          await pr.arrayBuffer().catch(() => {});
+          const fin = pr.url || url;   // URL final (CDN de Hugging Face) para no pasar por la redirección en cada trozo
+          const CH = 4 << 20; let pos = 0;
+          const cuerpo = new ReadableStream({ async pull(c) {
+            if (pos >= tot) { c.close(); return; }
+            const hasta = Math.min(tot, pos + CH) - 1;
+            for (let i = 0; ; i++) {
+              const v = i < 2 ? fin : url;
+              try {
+                const r = await f0(v, { headers: conRango(op, 'bytes=' + pos + '-' + hasta), cache: 'no-store' });
+                if (r.status !== 206) throw new Error('HTTP ' + r.status);
+                const b = new Uint8Array(await r.arrayBuffer());
+                if (b.length !== hasta - pos + 1) throw new Error('trozo incompleto');
+                c.enqueue(b); pos = hasta + 1; return;
+              } catch (e) { if (i >= 5) { c.error(corte(v)); return; } await espera(i); }
+            }
+          } });
+          return new Response(cuerpo, { status: 200, headers: { 'content-length': String(tot), 'content-type': 'application/octet-stream' } });
         };
         const vistos = {};
         EMB = await T.pipeline('feature-extraction', MOD_ID, { dtype: 'q8', progress_callback: (p) => {
@@ -201,7 +228,7 @@
         MODELO = null; EMB = null;
         const m = String((e && e.message) || e);
         const red = navigator.onLine === false ? 'Estás sin internet.' : /fetch|network|load failed/i.test(m)
-          ? 'Se cortó la descarga' + (caido ? ' desde ' + caido : '') + '. Prueba con wifi y, si usas bloqueador de anuncios o DNS privado, permite huggingface.co y cdn.jsdelivr.net.' : '';
+          ? 'Se cortó la descarga' + (caido ? ' desde ' + caido : '') + '. Prueba con wifi y, si usas bloqueador de anuncios o DNS privado, permite huggingface.co, hf.co y cdn.jsdelivr.net.' : '';
         throw new Error('No se pudo cargar la IA avanzada. ' + (red || '(' + m + ').') + ' Sigue funcionando con la IA básica.');
       });
       return MODELO;
