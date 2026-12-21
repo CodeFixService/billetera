@@ -64,7 +64,7 @@ ss="cfx-cola-a" style="display:flex;gap:8px">'+(ops.some(o=>o.estado==="pendient
 n></div>',c.querySelectorAll("[data-r]").forEach(b=>{b.onclick=async()=>{await reintentar(b.dataset.r),llenar()}}),c.querySelectorAll("[data-x]").forEach(b=>{b.onclick=async()=>{await descartar(b.dataset.
 x)&&llenar()}});const e=c.querySelector("[data-e]");e&&(e.onclick=async()=>{await enviar(),llenar()}),c.querySelector("[data-c]").onclick=cerrar};await llenar(),d.body.appendChild(v);try{v.showModal()}catch{
 v.setAttribute("open","")}return v}function usar(sb,o){cliente=sb||null,appDef=o&&o.app||appDef,uidDef=o&&o.uid||uidDef,enviar()}w.addEventListener("online",()=>{enviar()}),w.addEventListener("offline",
-()=>{avisar()}),d.addEventListener("visibilitychange",()=>{d.visibilityState==="visible"&&enviar()}),setInterval(()=>{ultimo.pendientes&&enLinea()&&enviar()},CADA),d.readyState==="loading"?d.addEventListener(
-"DOMContentLoaded",()=>avisar()):avisar();function revisar(rpc,fn){typeof fn=="function"?revisores[String(rpc)]=fn:delete revisores[String(rpc)]}w.CFX_COLA={usar,poner,revisar,enviar,reintentar,descartar,
-pendientes,leer,guardar,recuperar,bandeja,necesitaRed,enLinea,hace,al(fn){if(typeof fn=="function"){oyentes.push(fn);try{fn(ultimo)}catch{}}return()=>{const i=oyentes.indexOf(fn);i>=0&&oyentes.splice(
-i,1)}},estado:()=>ultimo,cliente:()=>cliente}})();
+()=>{avisar()}),d.addEventListener("visibilitychange",()=>{d.visibilityState==="visible"&&enviar()}),setInterval(()=>{ultimo.pendientes&&enLinea()&&enviar()},CADA),window.CFX_LISTO?CFX_LISTO(()=>avisar()):
+d.readyState==="loading"?d.addEventListener("DOMContentLoaded",()=>avisar()):avisar();function revisar(rpc,fn){typeof fn=="function"?revisores[String(rpc)]=fn:delete revisores[String(rpc)]}w.CFX_COLA=
+{usar,poner,revisar,enviar,reintentar,descartar,pendientes,leer,guardar,recuperar,bandeja,necesitaRed,enLinea,hace,al(fn){if(typeof fn=="function"){oyentes.push(fn);try{fn(ultimo)}catch{}}return()=>{const i=oyentes.
+indexOf(fn);i>=0&&oyentes.splice(i,1)}},estado:()=>ultimo,cliente:()=>cliente}})();
