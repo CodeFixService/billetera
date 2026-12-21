@@ -109,163 +109,168 @@ null;return zona.innerHTML='<p class="cfxm-sub">Cargando…</p>',{cargar,datos:(
 th:100%;max-width:480px;max-height:94vh;background:transparent;color:inherit}dialog.cfxd::backdrop{background:rgba(15,23,42,.6)}@media(min-width:600px){dialog.cfxd{margin:auto}}.cfxd *{box-sizing:bord\
 er-box}.cfxd>div{position:relative;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font-family:\
 var(--cfx-letra,system-ui,sans-serif);max-height:94vh;overflow:auto}@media(min-width:600px){.cfxd>div{border-radius:20px}}.cfxd h2{margin:0 44px 2px 0;font-size:19px;overflow-wrap:anywhere}.cfxd p{mar\
-gin:4px 0}.cfxd .cfxd-sub{color:var(--cfx-texto-2,#5b6472);font-size:14px}.cfxd-x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--cfx-borde,rgba(1\
-00,116,139,.35));background:transparent;color:inherit;font-size:18px;cursor:pointer}.cfxd-chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0}.cfxd-chips button{font:inherit;font-size:12px;paddin\
-g:3px 9px;border-radius:99px;border:1px solid transparent;background:var(--cfx-fondo-2,rgba(100,116,139,.14));color:inherit;cursor:pointer}.cfxd-chips button.on{border-color:var(--brand,#2563eb);color\
-:var(--brand,#2563eb);font-weight:700}.cfxd-top{margin:10px 0 0}.cfxd-usada{margin:8px 0 0;padding:8px 10px;border-radius:12px;font-size:13px;background:var(--cfx-fondo-2,rgba(100,116,139,.14));color:\
-var(--cfx-texto-2,#5b6472)}.cfxd-esc{margin:10px 0 0;border-radius:16px;padding:12px;min-height:230px;background:var(--cfx-fondo-2,rgba(100,116,139,.12));display:flex;flex-direction:column;gap:8px;ove\
-rflow:hidden}.cfxd-tit{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--cfx-texto-2,#5b6472);display:flex;justify-content:space-between;gap:6px}.cfxd-p{opacity:\
-0;transform:scale(.6) translateY(10px);animation:cfxdPum .45s cubic-bezier(.2,1.6,.4,1) forwards;max-width:88%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.3;overflow-wrap:anywhere\
-}@keyframes cfxdPum{to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.cfxd-p,.cfxd-bar i,.cfxd-sello{animation-duration:.01s!important}}.cfxd-izq{align-self:flex-start;background:var\
-(--cfx-tarjeta,#fff);border:1px solid var(--cfx-borde,rgba(100,116,139,.3))}.cfxd-der{align-self:flex-end;background:var(--brand,#2563eb);color:#fff}.cfxd-aviso{align-self:center;max-width:100%;backgr\
-ound:#15803d;color:#fff;font-weight:700;text-align:center}.cfxd-fila{align-self:stretch;max-width:100%;background:var(--cfx-tarjeta,#fff);border:1px solid var(--cfx-borde,rgba(100,116,139,.3))}.cfxd-g\
-ran{align-self:center;max-width:100%;font-size:30px;letter-spacing:4px;text-align:center;background:none;padding:2px}.cfxd-barras{display:flex;align-items:flex-end;gap:6px;height:120px;max-width:100%;\
-align-self:stretch;background:none;padding:0}.cfxd-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;font-size:11px;color:var(--cfx-texto-2,\
-#5b6472)}.cfxd-bar i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:var(--brand,#2563eb);transform-origin:bottom;transform:scaleY(0);animation:cfxdBar .7s ease-out forwards}@keyfram\
-es cfxdBar{to{transform:scaleY(1)}}.cfxd-sello{display:inline-block;animation:cfxdPum .4s cubic-bezier(.2,1.6,.4,1) forwards;opacity:0;transform:scale(.3)}.cfxd-ej{font-size:12px;color:var(--cfx-texto\
--2,#5b6472);text-align:center;margin:6px 0 0}.cfxd-precio{font-weight:800;font-size:18px;margin:10px 0 0;text-align:center}.cfxd-precio small{font-weight:600;font-size:13px;color:var(--cfx-texto-2,#5b\
-6472)}.cfxd-btns{display:grid;gap:8px;margin-top:10px}.cfxd-btns button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:1px solid var(--brand,#2563eb);\
-background:transparent;color:var(--brand,#2563eb);white-space:normal}.cfxd-btns .si{background:var(--brand,#2563eb);color:#fff}.cfxd-btns .cerrar{border-color:var(--cfx-borde,rgba(100,116,139,.35));co\
-lor:inherit;font-weight:700}.cfxd-btns button:disabled{opacity:.6}.cfxd-err{color:#b91c1c;font-size:13px;min-height:1em;margin:6px 0 0}.cfxk{border:1px dashed var(--brand,#2563eb);border-radius:16px;p\
-adding:16px;margin:14px auto;max-width:480px;text-align:center;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,inherit)}.cfxk .ico{font-size:42px;line-height:1}.cfxk h2{margin:6px 0 2px;font-\
-size:19px}.cfxk p{margin:4px 0;color:var(--cfx-texto-2,#5b6472)}.cfxk button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;margin-top:10px;cursor:pointer;border:0;backgrou\
-nd:var(--brand,#2563eb);color:#fff}.cfxk button+button{background:transparent;color:var(--brand,#2563eb);border:1px solid var(--brand,#2563eb)}",document.head.appendChild(css2);const DEMO=()=>({chat:{
-tit:"Chat con tu cliente",pasos:[["izq",IC("👩 ","usuario")+"Lucía: Hola, ¿tienen la polera en talla M?"],["der","Tú: ¡Sí! Me queda 1 "+IC("😉","cara","en")],["izq",IC("👩 ","usuario")+"Luc\
-ía: Perfecto, la pido ahora"],["aviso",IC("🛒 ","carro")+"Nuevo pedido de Lucía · $12.990"]]},cupones:{tit:"Cupón en el carrito",pasos:[["fila",IC("🏷️ ","etiqueta")+"Creas el cupón VERANO10\
- (−10%)"],["izq",IC("👩 ","usuario")+"Lucía escribe VERANO10 en su carrito"],["fila","Total: <s>$12.990</s> → <b>$11.691</b>"],["aviso",IC("✅ ","ok","verde")+"Pedido con cupón"]]},sellos:{tit:"\
-Tarjeta de sellos",pasos:[["fila",IC("🎟️ ","etiqueta")+"Pedro compra y suma un sello"],["gran",'<span class="cfxd-sello">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animatio\
-n-delay:.3s">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.6s">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.9s">'+IC("☕","t\
-aza","solo")+'</span><span class="cfxd-sello" style="animation-delay:1.2s">'+IC("🎁","regalo","solo")+"</span>"],["aviso",IC("🎁 ","regalo")+"¡Completó 5! Su premio lo espera"]]},calificaciones:{
-tit:"Calificaciones",pasos:[["fila",IC("📦 ","caja")+"Lucía recibió su pedido"],["gran",'<span class="cfxd-sello">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animatio\
-n-delay:.25s">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.5s">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.\
-75s">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:1s">'+IC("⭐","estrella","oro solo")+"</span>"],["izq","“Llegó rápido y bien envuelto. ¡Recomendado!”"],
-["aviso",IC("⭐ ","estrella","oro")+"4,9 en tu tienda: más gente se anima a comprar"]]},carrito:{tit:"Recordar carrito",pasos:[["fila",IC("🛒 ","carro")+"Diego dejó 2 productos en el carrito"],["\
-fila",IC("🌙 ","luna")+"Pasa la noche…"],["izq",IC("🔔 ","campana")+"“Diego, ¿te olvidaste algo? Tu carrito te espera”"],["aviso",IC("✅ ","ok","verde")+"Diego volvió y compró $25.980"]]},
-estadisticas:{tit:"Tus ventas de la semana",pasos:[["barras",[["L",35],["M",55],["M",40],["J",70],["V",95],["S",80],["D",50]]],["fila",IC("🏆 ","trofeo","oro")+"Más vendido: Polera estampada · 18"],
-["fila",IC("💰 ","billete")+"Esta semana: $412.000 (+18%)"]]},analisis:{tit:"Para vender más",pasos:[["fila",IC("⚠️ ","alerta","ambar")+"Pedro compraba cada semana y no viene hace 45 días"],["\
-der",IC("💬 ","chat")+"“Pedro, te guardamos 10% de descuento”"],["fila",IC("📦 ","caja")+"Taza blanca: 30 días sin ventas → ponla en oferta"],["aviso",IC("✅ ","ok","verde")+"Pedro volvió \
-a comprar"]]},equipo:{tit:"Mi equipo",pasos:[["fila",IC("➕ ","mas")+"Camila · vendedora (ve Caja y Pedidos)"],["fila",IC("➕ ","mas")+"Diego · bodega (ve productos y stock)"],["izq",IC("🔒 ","c\
-andado")+"Cada uno entra con su cuenta y sus permisos"],["aviso",IC("✅ ","ok","verde")+"Tú ves todo lo que hacen"]]},campanas:{tit:"Campaña automática",pasos:[["fila",IC("📣 ","megafono")+"Ofer\
-ta 2x1 programada · viernes 19:00"],["aviso",IC("🔔 ","campana")+"120 clientes recibieron el aviso"],["izq",IC("👩 ","usuario")+"“¡Justo lo que buscaba!”"],["aviso",IC("🛒 ","carro")+"8 pe\
-didos esa noche"]]},redes:{tit:"Vender en redes",pasos:[["der",IC("📲 ","celular")+"Tu tienda con foto y ofertas lista para WhatsApp"],["izq",IC("👩 ","usuario")+"Lucía: ¡Quiero el 2x1!"],["fila",
-IC("🛍️ ","carro")+"Catálogo para Instagram y Google"],["aviso",IC("🛒 ","carro")+"Pedido directo desde WhatsApp"]]},webhooks:{tit:"Avisos a tu sistema",pasos:[["fila",IC("📦 ","caja")+"Pedid\
-o #128 · $25.980"],["fila",IC("🔗 ","enlace")+"Llega firmado a tu planilla o sistema"],["aviso",IC("✅ ","ok","verde")+"Sin copiar nada a mano"]]},medicion:{tit:"Medir anuncios",pasos:[["fila",IC(
-"📣 ","megafono")+"Anuncio en Instagram"],["barras",[["Vistas",90],["Visitas",55],["Carrito",30],["Ventas",18]]],["aviso",IC("📊 ","grafico")+"Este anuncio te trajo 5 ventas"]]},dominio:{tit:"Domi\
-nio propio",pasos:[["fila",IC("🌐 ","mundo")+"Escriben <b>mitienda.cl</b>"],["der",IC("🏪 ","tienda")+"Llegan directo a tu tienda"],["aviso",IC("✅ ","ok","verde")+"Más confianza, tu propia marca"]]},
-reservas:{tit:"Reservas",pasos:[["fila",IC("📅 ","calendario")+"Viernes 18:00 libre"],["izq",IC("👩 ","usuario")+"Lucía reserva a las 18:00"],["aviso",IC("✅ ","ok","verde")+"Queda en tu agenda"]]},
-antifalta:{tit:"Anti-falta",pasos:[["fila",IC("📅 ","calendario")+"Pedro reservó y no llegó (2ª vez)"],["fila",IC("🔒 ","candado")+"Ahora debe pagar el abono para reservar"],["izq",IC("💳 ","\
-tarjeta")+"Pedro paga $3.000 de abono"],["aviso",IC("✅ ","ok","verde")+"Llega a la hora: tu agenda no pierde plata"]]},espera:{tit:"Lista de espera",pasos:[["fila",IC("📅 ","calendario")+"Sábado: \
-todo lleno"],["izq",IC("🔔 ","campana")+"Lucía: “Avísame si se libera una hora”"],["fila",IC("❌ ","no","rojo")+"Diego anula su hora de las 12:00"],["aviso",IC("🔔 ","campana")+"Lucía recib\
-e el aviso y la toma"]]},resenas:{tit:"Reseñas en Google",pasos:[["fila",IC("⭐","estrella","oro")+IC("⭐","estrella","oro en")+IC("⭐","estrella","oro en")+IC("⭐","estrella","oro en")+IC("⭐",
-"estrella","oro en")+" Lucía calificó su atención"],["izq","“¿Nos ayudas con tu reseña en Google?”"],["der",IC("👍 ","pulgar")+"Lucía la deja en 1 toque"],["aviso",IC("📍 ","pin")+"Más g\
-ente te encuentra en Google Maps"]]},portafolio:{tit:"Portafolio",pasos:[["fila",IC("📸 ","camara")+"Subes la foto de tu mejor degradado"],["izq",IC("👀 ","ojo")+"Lucía la ve en tu página de reser\
-vas"],["aviso",IC("📅 ","calendario")+"“Quiero ese corte” → reserva"]]},giftcards:{tit:"Gift cards",pasos:[["fila",IC("🎁 ","regalo")+"Ana compra una gift card de $15.000"],["der",IC("📲 ",
-"celular")+"Se la regala a su papá con código"],["fila",IC("✂️ ","tijeras")+"Él la canjea en caja"],["aviso",IC("💰 ","billete")+"Venta extra + cliente nuevo"]]},encargos:{tit:"Encargos con a\
-bono",pasos:[["izq",IC("👩 ","usuario")+"Lucía: “¿Tienes el casco talla M en rojo?”"],["fila",IC("📦 ","caja")+"No hay: lo anotas como encargo · abona $10.000"],["fila",IC("🚚 ","camion")+
-"Encargado al proveedor"],["der",IC("🔔 ","campana")+"“Lucía, llegó tu casco. Saldo $15.000”"],["aviso",IC("💰 ","billete")+"Venta segura: el abono ya está en tu caja"]]},ficha:{tit:"Ficha \
-técnica",pasos:[["fila",IC("📋 ","portapapeles")+"Eliges tu plantilla: E-bike"],["fila",IC("⚡ ","rayo")+"Motor Bafang · batería 500 Wh · 120 ciclos · 3.400 km"],["der",IC("🔧 ","herramienta")+
-"Lo ves en cada orden de esa bici"],["aviso",IC("🔎 ","lupa")+"La encuentras por serie o patente"]]},tallas:{tit:"Guía de tallas",pasos:[["izq",IC("👩 ","usuario")+"Lucía: “¿Qué talla de bici me \
-sirve?”"],["fila",IC("📏 ","regla")+"Pone 165 cm de altura y 76 de entrepierna"],["der",IC("🚲 ","bici")+"Tu talla: S · cuadro ≈ 17″"],["aviso",IC("💰 ","billete")+"Compra segura, sin cam\
-bios"]]},ofertas:{tit:"Ofertas con plazo",pasos:[["izq",IC("👨 ","usuario")+"Diego: “Ofrezco $380.000 por la bici usada”"],["fila",IC("⏳ ","arena")+"Tienes 3 días: ✅ aceptar · ❌ rechazar · 🔁 \
-contraofertar"],["der",IC("🔁 ","repetir")+"Te la dejo en $420.000"],["izq",IC("✅ ","check")+"Diego acepta desde su link"],["aviso",IC("⌛ ","arena")+"Si nadie responde, vence sola"]]},arriendos:{
-tit:"Arriendos",pasos:[["izq",IC("👩 ","usuario")+"Lucía: “¿Tienen bici de ruta para el sábado?”"],["fila",IC("📅 ","calendario")+"Calendario: libre del sáb 10:00 al dom 18:00 · $25.000 + d\
-epósito $50.000"],["der",IC("✍️ ","lapiz")+"Firma el contrato con el dedo"],["fila",IC("📸 ","camara")+"Fotos al entregar y al devolver"],["aviso",IC("⏰ ","reloj")+"Si se atrasa: recargo y av\
-iso solo"]]},membresia:{tit:"Membresía",pasos:[["fila",IC("🔁 ","repetir")+"Plan 4 cortes al mes · $25.000"],["izq",IC("👨 ","usuario")+"Diego se suscribe"],["fila",IC("✂️ ","tijeras")+"Cort\
-e 1 de 4 usado"],["aviso",IC("💰 ","billete")+"Plata segura todos los meses"]]},productos:{tit:"Productos y stock",pasos:[["fila",IC("🧴 ","belleza")+"Pomada mate · stock 8"],["der",IC("💵 ","b\
-illete")+"Vendes 1 en la caja con el corte"],["fila",IC("📦 ","caja")+"Stock 7 · te avisamos cuando queden 2"],["aviso",IC("💰 ","billete")+"+$8.990 en la venta"]]},presupuesto:{tit:"Presupuesto \
-por link",pasos:[["fila",IC("🔧 ","herramienta")+"Revisaste la bici: cadena $18.000 · pastillas $9.000"],["der",IC("📲 ","celular")+"Le llega el link a Pedro"],["izq",IC("✅ ","ok","verde")+"Cad\
-ena: Sí · "+IC("❌","no","rojo en")+" Pastillas: No"],["aviso",IC("✅ ","ok","verde")+"Trabajas solo lo aprobado: total $18.000"]]},aviso_lista:{tit:"Aviso “bici lista”",pasos:[["fila",IC("🚦 ",
-"semaforo")+"Mueves la bici de Pedro a “Lista”"],["der",IC("📲 ","celular")+"“Pedro, tu bici está lista "+IC("✅","ok","verde en")+" Total $27.000 · ver detalle "+IC("👉","derecha","en")+
-" link”"],["fila",IC("⏳ ","arena")+"Pasan 2 días y no la retira…"],["aviso",IC("🔔 ","campana")+"Le recordamos solo: menos bicis ocupando espacio"]]},mantencion:{tit:"Recordatorio de mantenci\
-ón",pasos:[["fila",IC("🔧 ","herramienta")+"Pedro hizo mantención en marzo"],["fila",IC("📅 ","calendario")+"Pasan 4 meses…"],["izq",IC("🔔 ","campana")+"“Pedro, a tu bici le toca mantención\
-. Reserva aquí "+IC("👉","derecha","en")+"”"],["aviso",IC("✅ ","ok","verde")+"Pedro vuelve solo: $25.000 más"]]},certificadas:{tit:"Bicis usadas certificadas",pasos:[["fila",IC("🔍 ","lupa")+
-"Revisas la Trek usada: 50 de 50 puntos "+IC("✅","ok","verde en")],["fila",IC("📸 ","camara")+"3 fotos · "+IC("🛡️","escudo","en")+" garantía 3 meses · $380.000"],["der",IC("🏷️ ","etiq\
-ueta")+"Queda publicada en tu página con su informe"],["izq",IC("📲 ","celular")+"“Hola, me interesa la Trek. ¿Aceptas $350.000?”"],["aviso",IC("💰 ","billete")+"Vendes la bici con confianza\
-: trae su “papel”"]]},tradein:{tit:"Parte de pago",pasos:[["fila",IC("🚲 ","bici")+"Pedro trae su Oxford 2021 · buena"],["der",IC("🔄 ","refrescar")+"Calculadora: se vende en $220.000 · arreg\
-los $30.000"],["fila",IC("💵 ","billete")+"Ofrécele $135.000 en parte de pago"],["izq",IC("👍 ","pulgar")+"Pedro acepta y se lleva una nueva"],["aviso",IC("✅ ","ok","verde")+"Vendes más y ganas\
- al revenderla"]]},pasaporte:{tit:"Pasaporte de la bici",pasos:[["fila",IC("🪪 ","carnet")+"Le pegas el sticker QR al cuadro de la bici de Pedro"],["fila",IC("🔧 ","herramienta")+"Cada mantención \
-queda en su historial"],["izq",IC("🚨 ","alerta","rojo")+"A Pedro le roban la bici: la reporta en 1 toque"],["der",IC("📱 ","celular")+"Alguien escanea el QR: “REPORTADA COMO ROBADA”"],["aviso",
-IC("✅ ","ok","verde")+"Bici más segura y Pedro vuelve siempre a tu taller"]]},domicilio:{tit:"Mecánico a domicilio",pasos:[["izq",IC("🏠 ","casa")+"Pedro reserva: “Vengan a mi casa” · Av. Grecia\
- 1234"],["fila",IC("🚐 ","camion")+"Visita a domicilio +$5.000"],["fila",IC("🗺️ ","mapa")+"Tu ruta del día: 3 visitas en orden"],["der",IC("📲 ","celular")+"“Pedro, vamos en camino "+IC("🚐",
-"camion","en")+"”"],["aviso",IC("✅ ","ok","verde")+"Cobras más y llegas a quien no puede venir"]]},garantias:{tit:"Garantías",pasos:[["fila",IC("🎉 ","chispa")+"Entregas la bici de Pedro: "+IC(
-"🛡️","escudo","en")+" Garantía 3 meses del trabajo"],["der",IC("📲 ","celular")+"“Pedro, tu garantía vale hasta el 16/02”"],["izq",IC("😟 ","triste")+"Al mes suena el cambio: Pedro toca\
- "+IC("🛡️","escudo","en")+" Usar mi garantía"],["fila",IC("🔔 ","campana")+"Te llega el aviso y lo resuelves"],["aviso",IC("✅ ","ok","verde")+"El cliente confía y vuelve a tu taller"]]},acuerdo:{
-tit:"Acuerdo de pago firmado",pasos:[["fila",IC("📝 ","lapiz")+"Juan te debe $90.000: arma 3 cuotas de $30.000, una al mes"],["der",IC("📲 ","celular")+"“Juan, revisa y acepta tu acuerdo de pago”"],
-["izq",IC("✍️ ","lapiz")+"Juan escribe su nombre y toca Acepto"],["fila",IC("✅ ","ok","verde")+"Acuerdo firmado el 17/11 con su calendario"],["aviso",IC("🤝 ","conexion")+"Sin “yo no acordé es\
-o”: queda todo por escrito"]]},contador:{tit:"Link para el contador",pasos:[["fila",IC("🧮 ","calculadora")+"Activas el link del contador"],["der",IC("📲 ","celular")+"Se lo mandas una vez por W\
-hatsApp"],["izq",IC("📊 ","grafico")+"Tu contador ve ventas, gastos y cobros de cada mes"],["fila",IC("⬇️ ","bajar")+"Baja la planilla para Excel"],["aviso",IC("✅ ","ok","verde")+"Nada de pant\
-allazos ni fotos de cuadernos"]]},escalonado:{tit:"Cobranza escalonada",pasos:[["fila",IC("📅 ","calendario")+"María lleva 3 días atrasada → mensaje "+IC("😊","cara","en")+" amable"],["fila",IC(
-"📅 ","calendario")+"A los 10 días → "+IC("😐","triste","en")+" neutral"],["fila",IC("📅 ","calendario")+"A los 25 días → "+IC("😠","triste","en")+" firme (con respeto y en horario)"],["\
-der",IC("💬 ","chat")+"Tú solo tocas Enviar: el tono lo elige la app"],["aviso",IC("💰 ","billete")+"Cobras más sin pelear"]]},gastos_fijos:{tit:"Gastos fijos automáticos",pasos:[["fila",IC("🔁\
- ","repetir")+"Arriendo $250.000 · día 5 de cada mes"],["fila",IC("🔁 ","repetir")+"Luz $35.000 · día 20"],["izq",IC("📅 ","calendario")+"Llega el 5: el arriendo ya está anotado en tu caja"],
-["aviso",IC("✅ ","ok","verde")+"Tu balance del mes siempre cuadra"]]},destacar:{tit:"Destacado en el mapa",pasos:[["fila",IC("⭐ ","estrella","oro")+"Tu estacionamiento sale con borde dorado"],["iz\
-q",IC("🔎 ","lupa")+"Quien busca cerca lo ve primero en la lista"],["der",IC("📲 ","celular")+"“Reservé tu lugar para mañana”"],["aviso",IC("💰 ","billete")+"Más reservas con el mismo luga\
-r"]]},acceso:{tit:"Control de acceso con QR",pasos:[["izq",IC("🚗 ","auto")+"Llega Pedro con su reserva"],["fila",IC("📷 ","camara")+"Escaneas su pase QR"],["fila",IC("✅ ","ok","verde")+"VIGENTE\
- · patente ABCD12 · hasta las 18:00"],["fila",IC("🕐 ","reloj")+"Entrada 09:02 · Salida 17:45 anotadas"],["aviso",IC("🔒 ","candado")+"Nadie entra sin reserva"]]},descuentos:{tit:"Descuento por\
- estadía larga",pasos:[["fila",IC("🏷️ ","etiqueta")+"Desde 5 días: 10 % menos"],["izq",IC("🔎 ","lupa")+"Ana ve “-10 % reservando 5 días o más”"],["der",IC("✅ ","ok","verde")+"Reserva\
- 7 días en vez de 3"],["aviso",IC("💰 ","billete")+"Lugar ocupado más tiempo"]]},suscripciones:{tit:"Compras recurrentes",pasos:[["fila",IC("🔁 ","repetir")+"Ana · 1 kg de café cada 15 días · $1\
-2.000"],["izq",IC("🔔 ","campana")+"“Mañana toca tu compra: $12.000”"],["fila",IC("📅 ","calendario")+"Llega el día: se crea solo y "+IC("⚡","rayo","en")+" se cobra con su tarjeta"],["avis\
-o",IC("💰 ","billete")+"$24.000 al mes seguros, sin pedirlos"]]},courier:{tit:"Courier Chilexpress",pasos:[["fila",IC("📦 ","caja")+"Pedido de Ana · despacho a Temuco"],["der",IC("💲 ","pesos")+
-"Cotizas: Express $5.990 · Día hábil $4.990"],["aviso",IC("🏷️ ","etiqueta")+"Etiqueta lista para imprimir"],["izq",IC("🚚 ","camion")+"A Ana le llega su código de seguimiento"]]},mercadolibre:{
-tit:"Mercado Libre",pasos:[["fila",IC("🛒 ","carro")+"Vendiste 2 × Polera en Mercado Libre"],["aviso",IC("📦 ","caja")+"Tu stock baja solo: 10 → 8"],["der",IC("✏️ ","lapiz")+"Cambias el sto\
-ck en la Caja"],["aviso",IC("✅ ","ok","verde")+"Mercado Libre se actualiza solo"]]},proveedores:{tit:"Stock mínimo y proveedores",pasos:[["fila",IC("📦 ","caja")+"Harina: mínimo 10 · quedan 4"],
-["aviso",IC("⚠️ ","alerta","ambar")+"Bajó de su mínimo"],["der",IC("💬 ","chat")+"“Hola Don Juan, necesito: 16 × Harina, 12 × Azúcar”"],["aviso",IC("✅ ","ok","verde")+"Pedido al prove\
-edor en 1 toque"]]},sucursales:{tit:"Sucursales y bodegas",pasos:[["fila",IC("🏬 ","tienda")+"Centro: 12 · Mall: 5 · Bodega: 30"],["izq",IC("🛒 ","carro")+"Venta en la Caja del Mall → baja solo \
-ahí"],["fila","⇄ Mover 10 de Bodega a Mall"],["aviso",IC("✅ ","ok","verde")+"Sabes qué hay en cada local"]]},otro_negocio:{tit:"Barbería + Spa",pasos:[["fila",IC("💈 ","tijera")+"Barbería El \
-Filo · tu Premium y tus módulos"],["izq",IC("🌿 ","hoja")+"Abres Spa Armonía con el mismo correo"],["fila",IC("🔀 ","repetir")+"Cambias entre los dos con un toque"],["aviso",IC("🧩 ","apps")+
-"Los módulos sirven para los dos: pagas una sola vez"]]},estudio:{tit:"Estudio de contenido",pasos:[["fila",IC("🎯 ","diana")+"Objetivo: "+IC("💰","billete","en")+" Vender · Instagram"],["der",IC(
-"🎣 ","anzuelo")+"“Estás perdiendo plata por esto: el freno chilla”"],["fila",IC("🎬 ","video")+"Guión por segundos · copy · #hashtags · "+IC("📋","portapapeles","en")+" Copiar"],["avis\
-o",IC("📊 ","grafico")+"Tus reels de los viernes 19:00 rinden ▲ 140 %"]]},promos:{tit:"Promo destacada",pasos:[["fila",IC("📣 ","megafono")+"“2x1 en cortes este jueves” + foto"],["izq",IC("📱\
- ","celular")+"Tus clientes la ven al abrir la app"],["barras",[["Vieron",80],["Tocaron",35]]],["aviso",IC("✅ ","ok","verde")+"28 la vieron · 12 la tocaron"]]},ganancias:{tit:"Ganancias y ocupación",
-pasos:[["fila",IC("📊 ","grafico")+"Noviembre: $186.000 · 42 reservas"],["fila",IC("📈 ","tendencia")+"Ocupación: Lugar centro 78 % · Lugar casa 35 %"],["fila",IC("📅 ","calendario")+"Tu mejo\
-r día: viernes"],["aviso",IC("⬇️ ","bajar")+"Planilla para Excel con un toque"]]},plan_mant:{tit:"Plan de mantención",pasos:[["fila",IC("🔁 ","repetir")+"Plan Rodador · $15.000 al mes · 1 mant\
-ención + 10% en repuestos"],["izq",IC("🚲 ","bici")+"Pedro se suscribe y paga 3 meses"],["fila",IC("🔧 ","herramienta")+"Trae la bici: "+IC("✅","ok","verde en")+" Usar el plan · total -10%"],[
-"der",IC("📲 ","celular")+"“Pedro, tu plan vence el 16/02: ¿lo renovamos?”"],["aviso",IC("💰 ","billete")+"Plata segura cada mes y Pedro vuelve siempre"]]},stock:{tit:"Repuestos y stock",pasos:[
-["fila",IC("⛓️ ","enlace")+"Cadena 11v · stock 3"],["der",IC("🔧 ","herramienta")+"La usas en la orden de Pedro"],["fila",IC("📦 ","caja")+"Stock 2 · quedan pocas"],["izq",IC("📲 ","celula\
-r")+"Pedido listo a tu proveedor: 5 cadenas 11v"],["aviso",IC("✅ ","ok","verde")+"Nunca te quedas sin repuestos"]]},agenda_redes:{tit:"Reservas desde tus redes",pasos:[["izq",IC("📲 ","celular")+"\
-Instagram: “¿Tienes hora hoy?”"],["der",IC("🤖 ","bot")+"Respuesta lista: “Reserva aquí "+IC("👉","derecha","en")+" tu link”"],["fila",IC("📅 ","calendario")+"Reserva hecha en 30 segun\
-dos"],["aviso",IC("✅ ","ok","verde")+"Sin contestar uno por uno"]]},cuentas_pagar:{tit:"Cuentas por pagar",pasos:[["fila",IC("📤 ","subir")+"Distribuidora Sur · $120.000 · vence el 30"],["aviso",
-IC("🔔 ","campana")+"“Vence en 3 días”"],["fila",IC("✅ ","ok","verde")+"Pagar → "+IC("🏦","banco","en")+" Transferencia"],["aviso",IC("💰 ","billete")+"Queda como gasto en tu caja"]]},cierre_caja:{
-tit:"Caja: abrir y cerrar",pasos:[["fila",IC("🔓 ","candado")+"Abriste la caja con $20.000"],["fila",IC("➕ ","mas")+"Ventas $85.000 · "+IC("➕","mas","en")+" Abonos $30.000 · "+IC("➖","menos",
-"en")+" Gastos $15.000"],["fila",IC("🧮 ","calculadora")+"Debería haber $120.000 · contaste $118.000"],["aviso",IC("⬇️ ","bajar")+"Faltan $2.000 · queda anotado"]]},aviso_vence:{tit:"Aviso de\
- vencimiento",pasos:[["fila",IC("📅 ","calendario")+"La cuota de María vence mañana"],["der",IC("🔔 ","campana")+"“Tu pago vence mañana: $25.000 · paga desde tu link”"],["izq",IC("💳 ","\
-tarjeta")+"María sube su comprobante"],["aviso",IC("✅ ","ok","verde")+"Cobraste sin escribir nada"]]},tarifas:{tit:"Tarifa fin de semana y noche",pasos:[["fila",IC("🌙 ","luna")+"Sábado y domingo\
- +20 % · noche −10 %"],["izq",IC("🚗 ","auto")+"Ana reserva el sábado 4 horas"],["fila",IC("💲 ","pesos")+"$2.000 → $2.400 la hora"],["aviso",IC("💰 ","billete")+"Ganas más cuando más te b\
-uscan"]]},frecuentes:{tit:"Clientes frecuentes",pasos:[["fila",IC("🥇 ","trofeo","oro")+"Pedro · 12 reservas · $186.000"],["fila",IC("🎁 ","regalo")+"Premio: 10 % menos desde la 3.ª reserva"],[
-"izq",IC("🔁 ","repetir")+"“¡Me sale más barato aquí!”"],["aviso",IC("✅ ","ok","verde")+"Pedro vuelve siempre contigo"]]},calendario:{tit:"Cerrar fechas",pasos:[["fila",IC("⛔ ","prohibido",
-"rojo")+"Cerrado del 20/12 al 05/01 · vacaciones"],["izq",IC("🔎 ","lupa")+"Ana ve las fechas cerradas en la ficha"],["aviso",IC("✅ ","ok","verde")+"Nadie reserva cuando no estás"]]},avisame:{tit:"\
-Lista de espera",pasos:[["fila",IC("🚗 ","auto")+"Tu lugar mensual está ocupado"],["izq",IC("🔔 ","campana")+"3 personas: “Avísame cuando se libere”"],["fila",IC("✅ ","ok","verde")+"Lo mar\
-cas Disponible"],["aviso",IC("📲 ","celular")+"Les llega el aviso y lo arriendan al tiro"]]},recordatorios:{tit:"Recordatorios",pasos:[["fila",IC("📅 ","calendario")+"Mañana 18:00 · Lucía"],["i\
-zq",IC("🔔 ","campana")+"“Lucía, te esperamos mañana a las 18:00”"],["aviso",IC("✅ ","ok","verde")+"Menos clientes que olvidan venir"]]}});function escena(clave,nombre,detalle){const g=DEMO()[clave]||
-{tit:nombre,pasos:[["fila",esc(detalle||nombre)],["aviso",IC("✅ ","ok","verde")+"Listo para usar en tu negocio"]]};let ms=250;const html=g.pasos.map(([k,v])=>{const d="animation-delay:"+ms+"ms";if(ms+=
-750,k==="barras"){const max=Math.max(...v.map(b=>b[1]));return'<div class="cfxd-p cfxd-barras" style="'+d+'">'+v.map((b,i)=>'<div class="cfxd-bar"><i style="height:'+Math.round(b[1]*100/max)+"%;animat\
-ion-delay:"+(ms-600+i*120)+'ms"></i>'+b[0]+"</div>").join("")+"</div>"}return'<div class="cfxd-p cfxd-'+k+'" style="'+d+'">'+v+"</div>"}).join("");return{html:'<div class="cfxd-tit"><span>'+esc(g.tit)+
-"</span><span>Ejemplo</span></div>"+html,ms:ms+1400}}function noPrendido(clave){const d=document.createElement("dialog");d.className="cfxd",d.setAttribute("data-cfx-no-prendido",clave),d.innerHTML='<d\
-iv><button type="button" class="cfxd-x" data-x aria-label="Cerrar">'+IC("✕","cerrar","solo")+"</button><h2>"+IC("🔜 ","reloj")+'Este módulo aún no está prendido</h2><p class="cfxd-sub">Todavía no \
-está activo para tu app. Cuando CodeFix lo prenda, aparece aquí solo y lo puedes usar al tiro. ¿Lo necesitas ya? Escríbenos por '+IC("💬 ","chat")+'Chat con soporte.</p><div class="cfxd-btns"><b\
-utton type="button" class="cerrar" data-x>Cerrar</button></div></div>',document.body.appendChild(d);const cerrar=()=>{try{d.close()}catch{}d.remove()};d.addEventListener("cancel",ev=>{ev.preventDefault(),
-cerrar()}),d.addEventListener("click",ev=>{(ev.target===d||ev.target.closest("[data-x]"))&&cerrar()});try{d.showModal()}catch{d.setAttribute("open","")}return d}async function probar(clave,o){o=o||{};
-let D=o.datos;if(!D)try{D=await o.rpc("cfx_modulos_tienda")}catch{D=null}if(!D)return noPrendido(clave);const pack=(D.packs||[]).find(p=>p.clave===clave),mod=(D.modulos||[]).find(m=>m.clave===clave),x=pack||
-mod;if(!x)return noPrendido(clave);const lista=pack?pack.modulos.map(k=>D.modulos.find(m=>m.clave===k)||{clave:k,nombre:k,detalle:""}):[mod],activo=pack?lista.every(m=>m.activo):mod.activo,puedeProbar=!activo&&
-puedePrueba(D,pack||mod,!!pack),usada=!activo&&D.dueno&&(pack?D.prueba_pack:mod.prueba_usada&&!mod.plan),d=document.createElement("dialog");d.className="cfxd",d.innerHTML='<div><button type="button" c\
-lass="cfxd-x" data-x aria-label="Cerrar">'+IC("✕","cerrar","solo")+"</button><h2>"+esc(x.nombre)+'</h2><p class="cfxd-sub">'+esc(x.detalle)+"</p>"+(pack?'<div class="cfxd-chips">'+lista.map((m,i2)=>'\
-<button type="button" data-i="'+i2+'">'+esc(m.nombre)+"</button>").join("")+"</div>":"")+(puedeProbar?'<div class="cfxd-btns cfxd-top"><button type="button" class="si" data-gratis>'+IC("🎁 ","regalo")+
-"Probar "+diasDe(D,pack?null:mod)+" días gratis</button></div>":"")+(usada?'<p class="cfxd-usada">'+USADA+"</p>":"")+'<div class="cfxd-esc" aria-live="polite"></div><p class="cfxd-ej">'+IC("▶️ ",
-"play")+'Ejemplo con datos inventados: no usa ni cambia nada de tu negocio. <a href="#" data-otra>Ver otra vez</a></p>'+(x.precio?'<p class="cfxd-precio">'+pesos(x.precio)+"<small>/mes</small></p>":"")+
-'<div class="cfxd-btns">'+(x.nota&&!activo?PRONTO(x)+'<button type="button" class="si" disabled>'+IC("🔜 ","reloj")+"Pronto</button>":activo?"":D.dueno&&!pack&&mod.regalo&&mod.regalo_meses?'<button \
-type="button" class="si" data-regalo>'+IC("🎁 ","regalo")+"Activar gratis "+mod.regalo_meses+(mod.regalo_meses===1?" mes":" meses")+"</button>":D.dueno?'<button type="button" class="'+(puedeProbar?"":
-"si")+'" data-comprar>Comprar</button>':'<p class="cfxd-sub" style="text-align:center">Pídele al dueño del negocio que lo active en '+IC("🧩","apps","en")+" Módulos.</p>")+'<button type="button" \
-class="cerrar" data-x>Cerrar</button></div><p class="cfxd-err"></p></div>',document.body.appendChild(d);const esc_=d.querySelector(".cfxd-esc");let i=0,t=null;const ver=n=>{i=n,clearTimeout(t);const m=lista[i],
-e=escena(m.clave,m.nombre,m.detalle);esc_.innerHTML=e.html,d.querySelectorAll(".cfxd-chips button").forEach(b=>b.classList.toggle("on",+b.dataset.i===i)),lista.length>1&&(t=setTimeout(()=>ver((i+1)%lista.
-length),e.ms))},cerrar=()=>{clearTimeout(t);try{d.close()}catch{}d.remove()};d.addEventListener("cancel",ev=>{ev.preventDefault(),cerrar()}),d.addEventListener("click",async ev=>{if(ev.target===d||ev.
-target.closest("[data-x]"))return cerrar();if(ev.target.closest("[data-otra]"))return ev.preventDefault(),ver(i);const c=ev.target.closest("[data-i]");if(c)return ver(+c.dataset.i);const rg=ev.target.
-closest("[data-regalo]");if(rg){await activarRegalo(o.rpc,x.clave,rg)&&(cerrar(),o.alCambiar&&o.alCambiar());return}if(ev.target.closest("[data-comprar]")){cerrar(),window.CFX_PAGOS&&window.CFX_PAGOS.
-abrir({rpc:o.rpc,producto:{clave:x.clave,nombre:x.nombre,mensual:x.precio,anual:x.precio*D.anual_meses,links:D.descuento?null:x.links},alPagar:()=>o.alCambiar&&o.alCambiar()});return}const g=ev.target.
-closest("[data-gratis]");if(g){g.disabled=!0;try{const r=await o.rpc("cfx_modulo_probar",{p_item:x.clave});aviso("🎁 ¡Listo! Gratis hasta el "+fecha(r.hasta)),cerrar(),o.alCambiar&&o.alCambiar()}catch(e){
-window.CFX_ERRORES&&CFX_ERRORES.falla(e,"modulos"),g.disabled=!1,d.querySelector(".cfxd-err").textContent=e&&e.message||String(e)}}});try{d.showModal()}catch{d.setAttribute("open","")}return ver(0),d}
-async function candado(el,clave,o){o=o||{};let D=null;try{D=await o.rpc("cfx_modulos_tienda")}catch{return!1}const m=D&&D.activo&&(D.modulos||[]).find(x=>x.clave===clave&&x.vende);if(!m||m.activo)return!1;
-el.innerHTML='<div class="cfxk"><div class="ico">'+IC("🧩","apps","solo")+"</div><h2>"+esc(m.nombre)+"</h2><p>"+esc(m.detalle)+"</p><p><b>Este módulo no está activo en tu negocio.</b></p>"+(m.nota?
-PRONTO(m):"")+(m.prueba_usada&&D.dueno?'<p class="cfxd-usada">'+USADA+"</p>":"")+(puedePrueba(D,m)?'<button type="button" data-gratis>'+IC("🎁 ","regalo")+"Probar "+diasDe(D,m)+" días gratis</button\
-> ":"")+'<button type="button" data-demo>'+IC("▶️ ","play")+(m.prueba_usada&&!m.nota?"Ver y comprar":"Ver demo")+"</button></div>",el.querySelector("[data-demo]").onclick=()=>probar(clave,Object.assign(
-{},o,{datos:D}));const g=el.querySelector("[data-gratis]");return g&&(g.onclick=async()=>{await activarPrueba(o.rpc,clave,g)&&(o.alCambiar?o.alCambiar():location.reload())}),!0}window.CFX_MODULOS_TIENDA=
-{montar,probar,candado,prueba,demo:escena}})();
+gin:4px 0}.cfxd .cfxd-sub{color:var(--cfx-texto-2,#5b6472);font-size:14px}.cfxd .cfxd-x{position:absolute;top:10px;right:10px;width:40px;height:40px;min-width:0;min-height:0;padding:0;margin:0;display\
+:grid;place-items:center;border-radius:50%;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;box-shadow:none;color:inherit;font-size:18px;line-height:1;cursor:pointer}.cfx\
+d>div:focus{outline:none}.cfxd .cfxd-x:focus-visible{outline:2px solid var(--brand,#2563eb);outline-offset:2px}.cfxd h2+.cfxd-sub{margin-right:48px}.cfxd-esta{margin:10px 0 0;text-align:center;font-we\
+ight:700;font-size:14px}.cfxd-chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0}.cfxd-chips button{font:inherit;font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid transparent;ba\
+ckground:var(--cfx-fondo-2,rgba(100,116,139,.14));color:inherit;cursor:pointer}.cfxd-chips button.on{border-color:var(--brand,#2563eb);color:var(--brand,#2563eb);font-weight:700}.cfxd-top{margin:10px \
+0 0}.cfxd-usada{margin:8px 0 0;padding:8px 10px;border-radius:12px;font-size:13px;background:var(--cfx-fondo-2,rgba(100,116,139,.14));color:var(--cfx-texto-2,#5b6472)}.cfxd-esc{margin:10px 0 0;border-\
+radius:16px;padding:12px;min-height:230px;background:var(--cfx-fondo-2,rgba(100,116,139,.12));display:flex;flex-direction:column;gap:8px;overflow:hidden}.cfxd-tit{font-size:12px;font-weight:800;letter\
+-spacing:.04em;text-transform:uppercase;color:var(--cfx-texto-2,#5b6472);display:flex;justify-content:space-between;gap:6px}.cfxd-p{opacity:0;transform:scale(.6) translateY(10px);animation:cfxdPum .45\
+s cubic-bezier(.2,1.6,.4,1) forwards;max-width:88%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.3;overflow-wrap:anywhere}@keyframes cfxdPum{to{opacity:1;transform:none}}@media(pref\
+ers-reduced-motion:reduce){.cfxd-p,.cfxd-bar i,.cfxd-sello{animation-duration:.01s!important}}.cfxd-izq{align-self:flex-start;background:var(--cfx-tarjeta,#fff);border:1px solid var(--cfx-borde,rgba(1\
+00,116,139,.3))}.cfxd-der{align-self:flex-end;background:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfxd-aviso{align-self:center;max-width:100%;background:#15803d;color:#fff;font-weight:700;tex\
+t-align:center}.cfxd-fila{align-self:stretch;max-width:100%;background:var(--cfx-tarjeta,#fff);border:1px solid var(--cfx-borde,rgba(100,116,139,.3))}.cfxd-gran{align-self:center;max-width:100%;font-s\
+ize:30px;letter-spacing:4px;text-align:center;background:none;padding:2px}.cfxd-barras{display:flex;align-items:flex-end;gap:6px;height:120px;max-width:100%;align-self:stretch;background:none;padding:\
+0}.cfxd-bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;font-size:11px;color:var(--cfx-texto-2,#5b6472)}.cfxd-bar i{display:block;width:10\
+0%;border-radius:6px 6px 2px 2px;background:var(--brand,#2563eb);transform-origin:bottom;transform:scaleY(0);animation:cfxdBar .7s ease-out forwards}@keyframes cfxdBar{to{transform:scaleY(1)}}.cfxd-se\
+llo{display:inline-block;animation:cfxdPum .4s cubic-bezier(.2,1.6,.4,1) forwards;opacity:0;transform:scale(.3)}.cfxd-ej{font-size:12px;color:var(--cfx-texto-2,#5b6472);text-align:center;margin:6px 0 \
+0}.cfxd-precio{font-weight:800;font-size:18px;margin:10px 0 0;text-align:center}.cfxd-precio small{font-weight:600;font-size:13px;color:var(--cfx-texto-2,#5b6472)}.cfxd-btns{display:grid;gap:8px;margi\
+n-top:10px}.cfxd-btns button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:1px solid var(--brand,#2563eb);background:transparent;color:var(--brand,#2\
+563eb);white-space:normal}.cfxd-btns .si{background:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfxd-btns .cerrar{border-color:var(--cfx-borde,rgba(100,116,139,.35));color:inherit;font-weight:70\
+0}.cfxd-btns button:disabled{opacity:.6}.cfxd-err{color:#b91c1c;font-size:13px;min-height:1em;margin:6px 0 0}.cfxk{border:1px dashed var(--brand,#2563eb);border-radius:16px;padding:16px;margin:14px au\
+to;max-width:480px;text-align:center;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,inherit)}.cfxk .ico{font-size:42px;line-height:1}.cfxk h2{margin:6px 0 2px;font-size:19px}.cfxk p{margin:4\
+px 0;color:var(--cfx-texto-2,#5b6472)}.cfxk button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;margin-top:10px;cursor:pointer;border:0;background:var(--brand,#2563eb);co\
+lor:#fff}.cfxk button+button{background:transparent;color:var(--brand,#2563eb);border:1px solid var(--brand,#2563eb)}",document.head.appendChild(css2);const DEMO=()=>({chat:{tit:"Chat con tu cliente",
+pasos:[["izq",IC("👩 ","usuario")+"Lucía: Hola, ¿tienen la polera en talla M?"],["der","Tú: ¡Sí! Me queda 1 "+IC("😉","cara","en")],["izq",IC("👩 ","usuario")+"Lucía: Perfecto, la pido ahor\
+a"],["aviso",IC("🛒 ","carro")+"Nuevo pedido de Lucía · $12.990"]]},cupones:{tit:"Cupón en el carrito",pasos:[["fila",IC("🏷️ ","etiqueta")+"Creas el cupón VERANO10 (−10%)"],["izq",IC("👩 ",
+"usuario")+"Lucía escribe VERANO10 en su carrito"],["fila","Total: <s>$12.990</s> → <b>$11.691</b>"],["aviso",IC("✅ ","ok","verde")+"Pedido con cupón"]]},sellos:{tit:"Tarjeta de sellos",pasos:[[
+"fila",IC("🎟️ ","etiqueta")+"Pedro compra y suma un sello"],["gran",'<span class="cfxd-sello">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.3s">'+IC("☕","ta\
+za","solo")+'</span><span class="cfxd-sello" style="animation-delay:.6s">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.9s">'+IC("☕","taza","solo")+'</span><span \
+class="cfxd-sello" style="animation-delay:1.2s">'+IC("🎁","regalo","solo")+"</span>"],["aviso",IC("🎁 ","regalo")+"¡Completó 5! Su premio lo espera"]]},calificaciones:{tit:"Calificaciones",pasos:[
+["fila",IC("📦 ","caja")+"Lucía recibió su pedido"],["gran",'<span class="cfxd-sello">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.25s">'+IC("⭐","es\
+trella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.5s">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.75s">'+IC("⭐","estrella","\
+oro solo")+'</span><span class="cfxd-sello" style="animation-delay:1s">'+IC("⭐","estrella","oro solo")+"</span>"],["izq","“Llegó rápido y bien envuelto. ¡Recomendado!”"],["aviso",IC("⭐ ","e\
+strella","oro")+"4,9 en tu tienda: más gente se anima a comprar"]]},carrito:{tit:"Recordar carrito",pasos:[["fila",IC("🛒 ","carro")+"Diego dejó 2 productos en el carrito"],["fila",IC("🌙 ","lun\
+a")+"Pasa la noche…"],["izq",IC("🔔 ","campana")+"“Diego, ¿te olvidaste algo? Tu carrito te espera”"],["aviso",IC("✅ ","ok","verde")+"Diego volvió y compró $25.980"]]},estadisticas:{tit:"\
+Tus ventas de la semana",pasos:[["barras",[["L",35],["M",55],["M",40],["J",70],["V",95],["S",80],["D",50]]],["fila",IC("🏆 ","trofeo","oro")+"Más vendido: Polera estampada · 18"],["fila",IC("💰 ",
+"billete")+"Esta semana: $412.000 (+18%)"]]},analisis:{tit:"Para vender más",pasos:[["fila",IC("⚠️ ","alerta","ambar")+"Pedro compraba cada semana y no viene hace 45 días"],["der",IC("💬 ","ch\
+at")+"“Pedro, te guardamos 10% de descuento”"],["fila",IC("📦 ","caja")+"Taza blanca: 30 días sin ventas → ponla en oferta"],["aviso",IC("✅ ","ok","verde")+"Pedro volvió a comprar"]]},equipo:{
+tit:"Mi equipo",pasos:[["fila",IC("➕ ","mas")+"Camila · vendedora (ve Caja y Pedidos)"],["fila",IC("➕ ","mas")+"Diego · bodega (ve productos y stock)"],["izq",IC("🔒 ","candado")+"Cada uno ent\
+ra con su cuenta y sus permisos"],["aviso",IC("✅ ","ok","verde")+"Tú ves todo lo que hacen"]]},campanas:{tit:"Campaña automática",pasos:[["fila",IC("📣 ","megafono")+"Oferta 2x1 programada · vi\
+ernes 19:00"],["aviso",IC("🔔 ","campana")+"120 clientes recibieron el aviso"],["izq",IC("👩 ","usuario")+"“¡Justo lo que buscaba!”"],["aviso",IC("🛒 ","carro")+"8 pedidos esa noche"]]},redes:{
+tit:"Vender en redes",pasos:[["der",IC("📲 ","celular")+"Tu tienda con foto y ofertas lista para WhatsApp"],["izq",IC("👩 ","usuario")+"Lucía: ¡Quiero el 2x1!"],["fila",IC("🛍️ ","carro")+"C\
+atálogo para Instagram y Google"],["aviso",IC("🛒 ","carro")+"Pedido directo desde WhatsApp"]]},webhooks:{tit:"Avisos a tu sistema",pasos:[["fila",IC("📦 ","caja")+"Pedido #128 · $25.980"],["fil\
+a",IC("🔗 ","enlace")+"Llega firmado a tu planilla o sistema"],["aviso",IC("✅ ","ok","verde")+"Sin copiar nada a mano"]]},medicion:{tit:"Medir anuncios",pasos:[["fila",IC("📣 ","megafono")+"Anun\
+cio en Instagram"],["barras",[["Vistas",90],["Visitas",55],["Carrito",30],["Ventas",18]]],["aviso",IC("📊 ","grafico")+"Este anuncio te trajo 5 ventas"]]},dominio:{tit:"Dominio propio",pasos:[["fila",
+IC("🌐 ","mundo")+"Escriben <b>mitienda.cl</b>"],["der",IC("🏪 ","tienda")+"Llegan directo a tu tienda"],["aviso",IC("✅ ","ok","verde")+"Más confianza, tu propia marca"]]},reservas:{tit:"Reserv\
+as",pasos:[["fila",IC("📅 ","calendario")+"Viernes 18:00 libre"],["izq",IC("👩 ","usuario")+"Lucía reserva a las 18:00"],["aviso",IC("✅ ","ok","verde")+"Queda en tu agenda"]]},antifalta:{tit:"A\
+nti-falta",pasos:[["fila",IC("📅 ","calendario")+"Pedro reservó y no llegó (2ª vez)"],["fila",IC("🔒 ","candado")+"Ahora debe pagar el abono para reservar"],["izq",IC("💳 ","tarjeta")+"Pedro \
+paga $3.000 de abono"],["aviso",IC("✅ ","ok","verde")+"Llega a la hora: tu agenda no pierde plata"]]},espera:{tit:"Lista de espera",pasos:[["fila",IC("📅 ","calendario")+"Sábado: todo lleno"],["i\
+zq",IC("🔔 ","campana")+"Lucía: “Avísame si se libera una hora”"],["fila",IC("❌ ","no","rojo")+"Diego anula su hora de las 12:00"],["aviso",IC("🔔 ","campana")+"Lucía recibe el aviso y la \
+toma"]]},resenas:{tit:"Reseñas en Google",pasos:[["fila",IC("⭐","estrella","oro")+IC("⭐","estrella","oro en")+IC("⭐","estrella","oro en")+IC("⭐","estrella","oro en")+IC("⭐","estrella","oro \
+en")+" Lucía calificó su atención"],["izq","“¿Nos ayudas con tu reseña en Google?”"],["der",IC("👍 ","pulgar")+"Lucía la deja en 1 toque"],["aviso",IC("📍 ","pin")+"Más gente te encuentr\
+a en Google Maps"]]},portafolio:{tit:"Portafolio",pasos:[["fila",IC("📸 ","camara")+"Subes la foto de tu mejor degradado"],["izq",IC("👀 ","ojo")+"Lucía la ve en tu página de reservas"],["aviso",
+IC("📅 ","calendario")+"“Quiero ese corte” → reserva"]]},giftcards:{tit:"Gift cards",pasos:[["fila",IC("🎁 ","regalo")+"Ana compra una gift card de $15.000"],["der",IC("📲 ","celular")+"Se\
+ la regala a su papá con código"],["fila",IC("✂️ ","tijeras")+"Él la canjea en caja"],["aviso",IC("💰 ","billete")+"Venta extra + cliente nuevo"]]},encargos:{tit:"Encargos con abono",pasos:[[
+"izq",IC("👩 ","usuario")+"Lucía: “¿Tienes el casco talla M en rojo?”"],["fila",IC("📦 ","caja")+"No hay: lo anotas como encargo · abona $10.000"],["fila",IC("🚚 ","camion")+"Encargado al\
+ proveedor"],["der",IC("🔔 ","campana")+"“Lucía, llegó tu casco. Saldo $15.000”"],["aviso",IC("💰 ","billete")+"Venta segura: el abono ya está en tu caja"]]},ficha:{tit:"Ficha técnica",pasos:[
+["fila",IC("📋 ","portapapeles")+"Eliges tu plantilla: E-bike"],["fila",IC("⚡ ","rayo")+"Motor Bafang · batería 500 Wh · 120 ciclos · 3.400 km"],["der",IC("🔧 ","herramienta")+"Lo ves en cad\
+a orden de esa bici"],["aviso",IC("🔎 ","lupa")+"La encuentras por serie o patente"]]},tallas:{tit:"Guía de tallas",pasos:[["izq",IC("👩 ","usuario")+"Lucía: “¿Qué talla de bici me sirve?”"],
+["fila",IC("📏 ","regla")+"Pone 165 cm de altura y 76 de entrepierna"],["der",IC("🚲 ","bici")+"Tu talla: S · cuadro ≈ 17″"],["aviso",IC("💰 ","billete")+"Compra segura, sin cambios"]]},ofertas:{
+tit:"Ofertas con plazo",pasos:[["izq",IC("👨 ","usuario")+"Diego: “Ofrezco $380.000 por la bici usada”"],["fila",IC("⏳ ","arena")+"Tienes 3 días: ✅ aceptar · ❌ rechazar · 🔁 contraofertar"],
+["der",IC("🔁 ","repetir")+"Te la dejo en $420.000"],["izq",IC("✅ ","check")+"Diego acepta desde su link"],["aviso",IC("⌛ ","arena")+"Si nadie responde, vence sola"]]},arriendos:{tit:"Arriendos",
+pasos:[["izq",IC("👩 ","usuario")+"Lucía: “¿Tienen bici de ruta para el sábado?”"],["fila",IC("📅 ","calendario")+"Calendario: libre del sáb 10:00 al dom 18:00 · $25.000 + depósito $50.000"],
+["der",IC("✍️ ","lapiz")+"Firma el contrato con el dedo"],["fila",IC("📸 ","camara")+"Fotos al entregar y al devolver"],["aviso",IC("⏰ ","reloj")+"Si se atrasa: recargo y aviso solo"]]},membresia:{
+tit:"Membresía",pasos:[["fila",IC("🔁 ","repetir")+"Plan 4 cortes al mes · $25.000"],["izq",IC("👨 ","usuario")+"Diego se suscribe"],["fila",IC("✂️ ","tijeras")+"Corte 1 de 4 usado"],["aviso",
+IC("💰 ","billete")+"Plata segura todos los meses"]]},productos:{tit:"Productos y stock",pasos:[["fila",IC("🧴 ","belleza")+"Pomada mate · stock 8"],["der",IC("💵 ","billete")+"Vendes 1 en la c\
+aja con el corte"],["fila",IC("📦 ","caja")+"Stock 7 · te avisamos cuando queden 2"],["aviso",IC("💰 ","billete")+"+$8.990 en la venta"]]},presupuesto:{tit:"Presupuesto por link",pasos:[["fila",IC(
+"🔧 ","herramienta")+"Revisaste la bici: cadena $18.000 · pastillas $9.000"],["der",IC("📲 ","celular")+"Le llega el link a Pedro"],["izq",IC("✅ ","ok","verde")+"Cadena: Sí · "+IC("❌","no",
+"rojo en")+" Pastillas: No"],["aviso",IC("✅ ","ok","verde")+"Trabajas solo lo aprobado: total $18.000"]]},aviso_lista:{tit:"Aviso “bici lista”",pasos:[["fila",IC("🚦 ","semaforo")+"Mueves la b\
+ici de Pedro a “Lista”"],["der",IC("📲 ","celular")+"“Pedro, tu bici está lista "+IC("✅","ok","verde en")+" Total $27.000 · ver detalle "+IC("👉","derecha","en")+" link”"],["fila",IC("\
+⏳ ","arena")+"Pasan 2 días y no la retira…"],["aviso",IC("🔔 ","campana")+"Le recordamos solo: menos bicis ocupando espacio"]]},mantencion:{tit:"Recordatorio de mantención",pasos:[["fila",IC("\
+🔧 ","herramienta")+"Pedro hizo mantención en marzo"],["fila",IC("📅 ","calendario")+"Pasan 4 meses…"],["izq",IC("🔔 ","campana")+"“Pedro, a tu bici le toca mantención. Reserva aquí "+IC(
+"👉","derecha","en")+"”"],["aviso",IC("✅ ","ok","verde")+"Pedro vuelve solo: $25.000 más"]]},certificadas:{tit:"Bicis usadas certificadas",pasos:[["fila",IC("🔍 ","lupa")+"Revisas la Trek usa\
+da: 50 de 50 puntos "+IC("✅","ok","verde en")],["fila",IC("📸 ","camara")+"3 fotos · "+IC("🛡️","escudo","en")+" garantía 3 meses · $380.000"],["der",IC("🏷️ ","etiqueta")+"Queda public\
+ada en tu página con su informe"],["izq",IC("📲 ","celular")+"“Hola, me interesa la Trek. ¿Aceptas $350.000?”"],["aviso",IC("💰 ","billete")+"Vendes la bici con confianza: trae su “papel”"]]},
+tradein:{tit:"Parte de pago",pasos:[["fila",IC("🚲 ","bici")+"Pedro trae su Oxford 2021 · buena"],["der",IC("🔄 ","refrescar")+"Calculadora: se vende en $220.000 · arreglos $30.000"],["fila",IC(
+"💵 ","billete")+"Ofrécele $135.000 en parte de pago"],["izq",IC("👍 ","pulgar")+"Pedro acepta y se lleva una nueva"],["aviso",IC("✅ ","ok","verde")+"Vendes más y ganas al revenderla"]]},pasaporte:{
+tit:"Pasaporte de la bici",pasos:[["fila",IC("🪪 ","carnet")+"Le pegas el sticker QR al cuadro de la bici de Pedro"],["fila",IC("🔧 ","herramienta")+"Cada mantención queda en su historial"],["izq",
+IC("🚨 ","alerta","rojo")+"A Pedro le roban la bici: la reporta en 1 toque"],["der",IC("📱 ","celular")+"Alguien escanea el QR: “REPORTADA COMO ROBADA”"],["aviso",IC("✅ ","ok","verde")+"Bici\
+ más segura y Pedro vuelve siempre a tu taller"]]},domicilio:{tit:"Mecánico a domicilio",pasos:[["izq",IC("🏠 ","casa")+"Pedro reserva: “Vengan a mi casa” · Av. Grecia 1234"],["fila",IC("🚐 ",
+"camion")+"Visita a domicilio +$5.000"],["fila",IC("🗺️ ","mapa")+"Tu ruta del día: 3 visitas en orden"],["der",IC("📲 ","celular")+"“Pedro, vamos en camino "+IC("🚐","camion","en")+"”"],
+["aviso",IC("✅ ","ok","verde")+"Cobras más y llegas a quien no puede venir"]]},garantias:{tit:"Garantías",pasos:[["fila",IC("🎉 ","chispa")+"Entregas la bici de Pedro: "+IC("🛡️","escudo","e\
+n")+" Garantía 3 meses del trabajo"],["der",IC("📲 ","celular")+"“Pedro, tu garantía vale hasta el 16/02”"],["izq",IC("😟 ","triste")+"Al mes suena el cambio: Pedro toca "+IC("🛡️","escu\
+do","en")+" Usar mi garantía"],["fila",IC("🔔 ","campana")+"Te llega el aviso y lo resuelves"],["aviso",IC("✅ ","ok","verde")+"El cliente confía y vuelve a tu taller"]]},acuerdo:{tit:"Acuerdo de\
+ pago firmado",pasos:[["fila",IC("📝 ","lapiz")+"Juan te debe $90.000: arma 3 cuotas de $30.000, una al mes"],["der",IC("📲 ","celular")+"“Juan, revisa y acepta tu acuerdo de pago”"],["izq",IC(
+"✍️ ","lapiz")+"Juan escribe su nombre y toca Acepto"],["fila",IC("✅ ","ok","verde")+"Acuerdo firmado el 17/11 con su calendario"],["aviso",IC("🤝 ","conexion")+"Sin “yo no acordé eso”: queda \
+todo por escrito"]]},contador:{tit:"Link para el contador",pasos:[["fila",IC("🧮 ","calculadora")+"Activas el link del contador"],["der",IC("📲 ","celular")+"Se lo mandas una vez por WhatsApp"],["\
+izq",IC("📊 ","grafico")+"Tu contador ve ventas, gastos y cobros de cada mes"],["fila",IC("⬇️ ","bajar")+"Baja la planilla para Excel"],["aviso",IC("✅ ","ok","verde")+"Nada de pantallazos ni f\
+otos de cuadernos"]]},escalonado:{tit:"Cobranza escalonada",pasos:[["fila",IC("📅 ","calendario")+"María lleva 3 días atrasada → mensaje "+IC("😊","cara","en")+" amable"],["fila",IC("📅 ","c\
+alendario")+"A los 10 días → "+IC("😐","triste","en")+" neutral"],["fila",IC("📅 ","calendario")+"A los 25 días → "+IC("😠","triste","en")+" firme (con respeto y en horario)"],["der",IC("💬\
+ ","chat")+"Tú solo tocas Enviar: el tono lo elige la app"],["aviso",IC("💰 ","billete")+"Cobras más sin pelear"]]},gastos_fijos:{tit:"Gastos fijos automáticos",pasos:[["fila",IC("🔁 ","repetir")+
+"Arriendo $250.000 · día 5 de cada mes"],["fila",IC("🔁 ","repetir")+"Luz $35.000 · día 20"],["izq",IC("📅 ","calendario")+"Llega el 5: el arriendo ya está anotado en tu caja"],["aviso",IC("✅\
+ ","ok","verde")+"Tu balance del mes siempre cuadra"]]},destacar:{tit:"Destacado en el mapa",pasos:[["fila",IC("⭐ ","estrella","oro")+"Tu estacionamiento sale con borde dorado"],["izq",IC("🔎 ","l\
+upa")+"Quien busca cerca lo ve primero en la lista"],["der",IC("📲 ","celular")+"“Reservé tu lugar para mañana”"],["aviso",IC("💰 ","billete")+"Más reservas con el mismo lugar"]]},acceso:{tit:"\
+Control de acceso con QR",pasos:[["izq",IC("🚗 ","auto")+"Llega Pedro con su reserva"],["fila",IC("📷 ","camara")+"Escaneas su pase QR"],["fila",IC("✅ ","ok","verde")+"VIGENTE · patente ABCD12 ·\
+ hasta las 18:00"],["fila",IC("🕐 ","reloj")+"Entrada 09:02 · Salida 17:45 anotadas"],["aviso",IC("🔒 ","candado")+"Nadie entra sin reserva"]]},descuentos:{tit:"Descuento por estadía larga",pasos:[
+["fila",IC("🏷️ ","etiqueta")+"Desde 5 días: 10 % menos"],["izq",IC("🔎 ","lupa")+"Ana ve “-10 % reservando 5 días o más”"],["der",IC("✅ ","ok","verde")+"Reserva 7 días en vez de 3"],[
+"aviso",IC("💰 ","billete")+"Lugar ocupado más tiempo"]]},suscripciones:{tit:"Compras recurrentes",pasos:[["fila",IC("🔁 ","repetir")+"Ana · 1 kg de café cada 15 días · $12.000"],["izq",IC("🔔\
+ ","campana")+"“Mañana toca tu compra: $12.000”"],["fila",IC("📅 ","calendario")+"Llega el día: se crea solo y "+IC("⚡","rayo","en")+" se cobra con su tarjeta"],["aviso",IC("💰 ","billete")+
+"$24.000 al mes seguros, sin pedirlos"]]},courier:{tit:"Courier Chilexpress",pasos:[["fila",IC("📦 ","caja")+"Pedido de Ana · despacho a Temuco"],["der",IC("💲 ","pesos")+"Cotizas: Express $5.990\
+ · Día hábil $4.990"],["aviso",IC("🏷️ ","etiqueta")+"Etiqueta lista para imprimir"],["izq",IC("🚚 ","camion")+"A Ana le llega su código de seguimiento"]]},mercadolibre:{tit:"Mercado Libre",
+pasos:[["fila",IC("🛒 ","carro")+"Vendiste 2 × Polera en Mercado Libre"],["aviso",IC("📦 ","caja")+"Tu stock baja solo: 10 → 8"],["der",IC("✏️ ","lapiz")+"Cambias el stock en la Caja"],["av\
+iso",IC("✅ ","ok","verde")+"Mercado Libre se actualiza solo"]]},proveedores:{tit:"Stock mínimo y proveedores",pasos:[["fila",IC("📦 ","caja")+"Harina: mínimo 10 · quedan 4"],["aviso",IC("⚠️ ",
+"alerta","ambar")+"Bajó de su mínimo"],["der",IC("💬 ","chat")+"“Hola Don Juan, necesito: 16 × Harina, 12 × Azúcar”"],["aviso",IC("✅ ","ok","verde")+"Pedido al proveedor en 1 toque"]]},sucursales:{
+tit:"Sucursales y bodegas",pasos:[["fila",IC("🏬 ","tienda")+"Centro: 12 · Mall: 5 · Bodega: 30"],["izq",IC("🛒 ","carro")+"Venta en la Caja del Mall → baja solo ahí"],["fila","⇄ Mover 10 de \
+Bodega a Mall"],["aviso",IC("✅ ","ok","verde")+"Sabes qué hay en cada local"]]},otro_negocio:{tit:"Barbería + Spa",pasos:[["fila",IC("💈 ","tijera")+"Barbería El Filo · tu Premium y tus módulos"],
+["izq",IC("🌿 ","hoja")+"Abres Spa Armonía con el mismo correo"],["fila",IC("🔀 ","repetir")+"Cambias entre los dos con un toque"],["aviso",IC("🧩 ","apps")+"Los módulos sirven para los dos: pa\
+gas una sola vez"]]},estudio:{tit:"Estudio de contenido",pasos:[["fila",IC("🎯 ","diana")+"Objetivo: "+IC("💰","billete","en")+" Vender · Instagram"],["der",IC("🎣 ","anzuelo")+"“Estás perdiend\
+o plata por esto: el freno chilla”"],["fila",IC("🎬 ","video")+"Guión por segundos · copy · #hashtags · "+IC("📋","portapapeles","en")+" Copiar"],["aviso",IC("📊 ","grafico")+"Tus reels de\
+ los viernes 19:00 rinden ▲ 140 %"]]},promos:{tit:"Promo destacada",pasos:[["fila",IC("📣 ","megafono")+"“2x1 en cortes este jueves” + foto"],["izq",IC("📱 ","celular")+"Tus clientes la ven \
+al abrir la app"],["barras",[["Vieron",80],["Tocaron",35]]],["aviso",IC("✅ ","ok","verde")+"28 la vieron · 12 la tocaron"]]},ganancias:{tit:"Ganancias y ocupación",pasos:[["fila",IC("📊 ","grafi\
+co")+"Noviembre: $186.000 · 42 reservas"],["fila",IC("📈 ","tendencia")+"Ocupación: Lugar centro 78 % · Lugar casa 35 %"],["fila",IC("📅 ","calendario")+"Tu mejor día: viernes"],["aviso",IC("⬇\
+️ ","bajar")+"Planilla para Excel con un toque"]]},plan_mant:{tit:"Plan de mantención",pasos:[["fila",IC("🔁 ","repetir")+"Plan Rodador · $15.000 al mes · 1 mantención + 10% en repuestos"],["i\
+zq",IC("🚲 ","bici")+"Pedro se suscribe y paga 3 meses"],["fila",IC("🔧 ","herramienta")+"Trae la bici: "+IC("✅","ok","verde en")+" Usar el plan · total -10%"],["der",IC("📲 ","celular")+"“Pe\
+dro, tu plan vence el 16/02: ¿lo renovamos?”"],["aviso",IC("💰 ","billete")+"Plata segura cada mes y Pedro vuelve siempre"]]},stock:{tit:"Repuestos y stock",pasos:[["fila",IC("⛓️ ","enlace")+
+"Cadena 11v · stock 3"],["der",IC("🔧 ","herramienta")+"La usas en la orden de Pedro"],["fila",IC("📦 ","caja")+"Stock 2 · quedan pocas"],["izq",IC("📲 ","celular")+"Pedido listo a tu proveedo\
+r: 5 cadenas 11v"],["aviso",IC("✅ ","ok","verde")+"Nunca te quedas sin repuestos"]]},agenda_redes:{tit:"Reservas desde tus redes",pasos:[["izq",IC("📲 ","celular")+"Instagram: “¿Tienes hora hoy?”"],
+["der",IC("🤖 ","bot")+"Respuesta lista: “Reserva aquí "+IC("👉","derecha","en")+" tu link”"],["fila",IC("📅 ","calendario")+"Reserva hecha en 30 segundos"],["aviso",IC("✅ ","ok","verde")+
+"Sin contestar uno por uno"]]},cuentas_pagar:{tit:"Cuentas por pagar",pasos:[["fila",IC("📤 ","subir")+"Distribuidora Sur · $120.000 · vence el 30"],["aviso",IC("🔔 ","campana")+"“Vence en 3 día\
+s”"],["fila",IC("✅ ","ok","verde")+"Pagar → "+IC("🏦","banco","en")+" Transferencia"],["aviso",IC("💰 ","billete")+"Queda como gasto en tu caja"]]},cierre_caja:{tit:"Caja: abrir y cerrar",pasos:[
+["fila",IC("🔓 ","candado")+"Abriste la caja con $20.000"],["fila",IC("➕ ","mas")+"Ventas $85.000 · "+IC("➕","mas","en")+" Abonos $30.000 · "+IC("➖","menos","en")+" Gastos $15.000"],["fila",
+IC("🧮 ","calculadora")+"Debería haber $120.000 · contaste $118.000"],["aviso",IC("⬇️ ","bajar")+"Faltan $2.000 · queda anotado"]]},aviso_vence:{tit:"Aviso de vencimiento",pasos:[["fila",IC("\
+📅 ","calendario")+"La cuota de María vence mañana"],["der",IC("🔔 ","campana")+"“Tu pago vence mañana: $25.000 · paga desde tu link”"],["izq",IC("💳 ","tarjeta")+"María sube su comproba\
+nte"],["aviso",IC("✅ ","ok","verde")+"Cobraste sin escribir nada"]]},tarifas:{tit:"Tarifa fin de semana y noche",pasos:[["fila",IC("🌙 ","luna")+"Sábado y domingo +20 % · noche −10 %"],["izq",
+IC("🚗 ","auto")+"Ana reserva el sábado 4 horas"],["fila",IC("💲 ","pesos")+"$2.000 → $2.400 la hora"],["aviso",IC("💰 ","billete")+"Ganas más cuando más te buscan"]]},frecuentes:{tit:"Clie\
+ntes frecuentes",pasos:[["fila",IC("🥇 ","trofeo","oro")+"Pedro · 12 reservas · $186.000"],["fila",IC("🎁 ","regalo")+"Premio: 10 % menos desde la 3.ª reserva"],["izq",IC("🔁 ","repetir")+"“¡\
+Me sale más barato aquí!”"],["aviso",IC("✅ ","ok","verde")+"Pedro vuelve siempre contigo"]]},calendario:{tit:"Cerrar fechas",pasos:[["fila",IC("⛔ ","prohibido","rojo")+"Cerrado del 20/12 al 05\
+/01 · vacaciones"],["izq",IC("🔎 ","lupa")+"Ana ve las fechas cerradas en la ficha"],["aviso",IC("✅ ","ok","verde")+"Nadie reserva cuando no estás"]]},avisame:{tit:"Lista de espera",pasos:[["fil\
+a",IC("🚗 ","auto")+"Tu lugar mensual está ocupado"],["izq",IC("🔔 ","campana")+"3 personas: “Avísame cuando se libere”"],["fila",IC("✅ ","ok","verde")+"Lo marcas Disponible"],["aviso",IC(
+"📲 ","celular")+"Les llega el aviso y lo arriendan al tiro"]]},recordatorios:{tit:"Recordatorios",pasos:[["fila",IC("📅 ","calendario")+"Mañana 18:00 · Lucía"],["izq",IC("🔔 ","campana")+"“L\
+ucía, te esperamos mañana a las 18:00”"],["aviso",IC("✅ ","ok","verde")+"Menos clientes que olvidan venir"]]}});function escena(clave,nombre,detalle){const g=DEMO()[clave]||{tit:nombre,pasos:[["\
+fila",esc(detalle||nombre)],["aviso",IC("✅ ","ok","verde")+"Listo para usar en tu negocio"]]};let ms=250;const html=g.pasos.map(([k,v])=>{const d="animation-delay:"+ms+"ms";if(ms+=750,k==="barras"){
+const max=Math.max(...v.map(b=>b[1]));return'<div class="cfxd-p cfxd-barras" style="'+d+'">'+v.map((b,i)=>'<div class="cfxd-bar"><i style="height:'+Math.round(b[1]*100/max)+"%;animation-delay:"+(ms-600+
+i*120)+'ms"></i>'+b[0]+"</div>").join("")+"</div>"}return'<div class="cfxd-p cfxd-'+k+'" style="'+d+'">'+v+"</div>"}).join("");return{html:'<div class="cfxd-tit"><span>'+esc(g.tit)+"</span><span>Ejemp\
+lo</span></div>"+html,ms:ms+1400}}function noPrendido(clave){const d=document.createElement("dialog");d.className="cfxd",d.setAttribute("data-cfx-no-prendido",clave),d.innerHTML='<div tabindex="-1" au\
+tofocus><button type="button" class="cfxd-x" data-x aria-label="Cerrar">'+IC("✕","cerrar","solo")+"</button><h2>"+IC("🔜 ","reloj")+'Este módulo aún no está prendido</h2><p class="cfxd-sub">Todaví\
+a no está activo para tu app. Cuando CodeFix lo prenda, aparece aquí solo y lo puedes usar al tiro. ¿Lo necesitas ya? Escríbenos por '+IC("💬 ","chat")+'Chat con soporte.</p><div class="cfxd-btn\
+s"><button type="button" class="cerrar" data-x>Cerrar</button></div></div>',document.body.appendChild(d);const cerrar=()=>{try{d.close()}catch{}d.remove()};d.addEventListener("cancel",ev=>{ev.preventDefault(),
+cerrar()}),d.addEventListener("click",ev=>{(ev.target===d||ev.target.closest("[data-x]"))&&cerrar()});try{d.showModal()}catch{d.setAttribute("open","")}return d}const DE={pago:"pagado",prueba:"prueba \
+gratis",regalo:"regalo",campana:"oferta gratis",cupon:"cupón",transicion:"regalo de bienvenida",referido:"por invitar"},porQue=(D,m)=>IC("✅ ","ok","verde")+(D.activo?m.plan?"Incluido en tu Premium":
+m.vende?"Lo tienes activo · "+(DE[m.origen]||DE.pago)+(m.siempre?" para siempre":m.hasta?" hasta el "+fecha(m.hasta):""):"Incluido gratis para todos":"Activo en tu app");async function probar(clave,o){
+o=o||{};let D=o.datos;if(!D)try{D=await o.rpc("cfx_modulos_tienda")}catch{D=null}if(!D)return noPrendido(clave);const pack=(D.packs||[]).find(p=>p.clave===clave),mod=(D.modulos||[]).find(m=>m.clave===
+clave),x=pack||mod;if(!x)return noPrendido(clave);const lista=pack?pack.modulos.map(k=>D.modulos.find(m=>m.clave===k)||{clave:k,nombre:k,detalle:""}):[mod],activo=pack?lista.every(m=>m.activo):mod.activo,
+sinPlan=!D.activo&&!pack&&!!window.CFX_MODULOS_TIENDA.puede&&!window.CFX_MODULOS_TIENDA.puede(clave),puedeProbar=!activo&&puedePrueba(D,pack||mod,!!pack),usada=!activo&&D.dueno&&(pack?D.prueba_pack:mod.
+prueba_usada&&!mod.plan),d=document.createElement("dialog");d.className="cfxd",d.innerHTML='<div tabindex="-1" autofocus><button type="button" class="cfxd-x" data-x aria-label="Cerrar">'+IC("✕","cer\
+rar","solo")+"</button><h2>"+esc(x.nombre)+'</h2><p class="cfxd-sub">'+esc(x.detalle)+"</p>"+(pack?'<div class="cfxd-chips">'+lista.map((m,i2)=>'<button type="button" data-i="'+i2+'">'+esc(m.nombre)+"\
+</button>").join("")+"</div>":"")+(puedeProbar?'<div class="cfxd-btns cfxd-top"><button type="button" class="si" data-gratis>'+IC("🎁 ","regalo")+"Probar "+diasDe(D,pack?null:mod)+" días gratis</but\
+ton></div>":"")+(usada?'<p class="cfxd-usada">'+USADA+"</p>":"")+'<div class="cfxd-esc" aria-live="polite"></div><p class="cfxd-ej">'+IC("▶️ ","play")+'Ejemplo con datos inventados: no usa ni camb\
+ia nada de tu negocio. <a href="#" data-otra>Ver otra vez</a></p>'+(activo&&!pack?'<p class="cfxd-esta">'+(sinPlan?IC("🔒 ","candado")+"Viene con la versión Pro":porQue(D,mod))+"</p>":x.precio?'<p \
+class="cfxd-precio">'+pesos(x.precio)+"<small>/mes</small></p>":"")+'<div class="cfxd-btns">'+(x.nota&&!activo?PRONTO(x)+'<button type="button" class="si" disabled>'+IC("🔜 ","reloj")+"Pronto</butto\
+n>":activo?"":D.dueno&&!pack&&mod.regalo&&mod.regalo_meses?'<button type="button" class="si" data-regalo>'+IC("🎁 ","regalo")+"Activar gratis "+mod.regalo_meses+(mod.regalo_meses===1?" mes":" meses")+
+"</button>":D.dueno?'<button type="button" class="'+(puedeProbar?"":"si")+'" data-comprar>Comprar</button>':'<p class="cfxd-sub" style="text-align:center">Pídele al dueño del negocio que lo active en '+
+IC("🧩","apps","en")+" Módulos.</p>")+'<button type="button" class="cerrar" data-x>Cerrar</button></div><p class="cfxd-err"></p></div>',document.body.appendChild(d);const esc_=d.querySelector(".cfx\
+d-esc");let i=0,t=null;const ver=n=>{i=n,clearTimeout(t);const m=lista[i],e=escena(m.clave,m.nombre,m.detalle);esc_.innerHTML=e.html,d.querySelectorAll(".cfxd-chips button").forEach(b=>b.classList.toggle(
+"on",+b.dataset.i===i)),lista.length>1&&(t=setTimeout(()=>ver((i+1)%lista.length),e.ms))},cerrar=()=>{clearTimeout(t);try{d.close()}catch{}d.remove()};d.addEventListener("cancel",ev=>{ev.preventDefault(),
+cerrar()}),d.addEventListener("click",async ev=>{if(ev.target===d||ev.target.closest("[data-x]"))return cerrar();if(ev.target.closest("[data-otra]"))return ev.preventDefault(),ver(i);const c=ev.target.
+closest("[data-i]");if(c)return ver(+c.dataset.i);const rg=ev.target.closest("[data-regalo]");if(rg){await activarRegalo(o.rpc,x.clave,rg)&&(cerrar(),o.alCambiar&&o.alCambiar());return}if(ev.target.closest(
+"[data-comprar]")){cerrar(),window.CFX_PAGOS&&window.CFX_PAGOS.abrir({rpc:o.rpc,producto:{clave:x.clave,nombre:x.nombre,mensual:x.precio,anual:x.precio*D.anual_meses,links:D.descuento?null:x.links},alPagar:()=>o.
+alCambiar&&o.alCambiar()});return}const g=ev.target.closest("[data-gratis]");if(g){g.disabled=!0;try{const r=await o.rpc("cfx_modulo_probar",{p_item:x.clave});aviso("🎁 ¡Listo! Gratis hasta el "+fecha(
+r.hasta)),cerrar(),o.alCambiar&&o.alCambiar()}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"modulos"),g.disabled=!1,d.querySelector(".cfxd-err").textContent=e&&e.message||String(e)}}});try{d.showModal()}catch{
+d.setAttribute("open","")}return ver(0),d}async function candado(el,clave,o){o=o||{};let D=null;try{D=await o.rpc("cfx_modulos_tienda")}catch{return!1}const m=D&&D.activo&&(D.modulos||[]).find(x=>x.clave===
+clave&&x.vende);if(!m||m.activo)return!1;el.innerHTML='<div class="cfxk"><div class="ico">'+IC("🧩","apps","solo")+"</div><h2>"+esc(m.nombre)+"</h2><p>"+esc(m.detalle)+"</p><p><b>Este módulo no está\
+ activo en tu negocio.</b></p>"+(m.nota?PRONTO(m):"")+(m.prueba_usada&&D.dueno?'<p class="cfxd-usada">'+USADA+"</p>":"")+(puedePrueba(D,m)?'<button type="button" data-gratis>'+IC("🎁 ","regalo")+"Pr\
+obar "+diasDe(D,m)+" días gratis</button> ":"")+'<button type="button" data-demo>'+IC("▶️ ","play")+(m.prueba_usada&&!m.nota?"Ver y comprar":"Ver demo")+"</button></div>",el.querySelector("[data-\
+demo]").onclick=()=>probar(clave,Object.assign({},o,{datos:D}));const g=el.querySelector("[data-gratis]");return g&&(g.onclick=async()=>{await activarPrueba(o.rpc,clave,g)&&(o.alCambiar?o.alCambiar():
+location.reload())}),!0}window.CFX_MODULOS_TIENDA={montar,probar,candado,prueba,demo:escena}})();
