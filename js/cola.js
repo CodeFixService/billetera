@@ -63,8 +63,12 @@ ta-r="'+esc(o.op_id)+'">Reintentar</button><button type="button" class="no" data
 ss="cfx-cola-a" style="display:flex;gap:8px">'+(ops.some(o=>o.estado==="pendiente")&&!sin?'<button type="button" class="si" data-e>Subir ahora</button>':"")+'<button type="button" data-c>Cerrar</butto\
 n></div>',c.querySelectorAll("[data-r]").forEach(b=>{b.onclick=async()=>{await reintentar(b.dataset.r),llenar()}}),c.querySelectorAll("[data-x]").forEach(b=>{b.onclick=async()=>{await descartar(b.dataset.
 x)&&llenar()}});const e=c.querySelector("[data-e]");e&&(e.onclick=async()=>{await enviar(),llenar()}),c.querySelector("[data-c]").onclick=cerrar};await llenar(),d.body.appendChild(v);try{v.showModal()}catch{
-v.setAttribute("open","")}return v}function usar(sb,o){cliente=sb||null,appDef=o&&o.app||appDef,uidDef=o&&o.uid||uidDef,enviar()}w.addEventListener("online",()=>{enviar()}),w.addEventListener("offline",
-()=>{avisar()}),d.addEventListener("visibilitychange",()=>{d.visibilityState==="visible"&&enviar()}),setInterval(()=>{ultimo.pendientes&&enLinea()&&enviar()},CADA),window.CFX_LISTO?CFX_LISTO(()=>avisar()):
-d.readyState==="loading"?d.addEventListener("DOMContentLoaded",()=>avisar()):avisar();function revisar(rpc,fn){typeof fn=="function"?revisores[String(rpc)]=fn:delete revisores[String(rpc)]}w.CFX_COLA=
-{usar,poner,revisar,enviar,reintentar,descartar,pendientes,leer,guardar,recuperar,bandeja,necesitaRed,enLinea,hace,al(fn){if(typeof fn=="function"){oyentes.push(fn);try{fn(ultimo)}catch{}}return()=>{const i=oyentes.
-indexOf(fn);i>=0&&oyentes.splice(i,1)}},estado:()=>ultimo,cliente:()=>cliente}})();
+v.setAttribute("open","")}return v}const FRESCO=6e5,VIEJO=864e5,trayendo={};function fresco(k,traer,o){o=o||{};let datos=null,t=[];try{datos=JSON.parse(localStorage.getItem(k)),t=JSON.parse(localStorage.
+getItem(k+":t"))||[]}catch{}const edad=datos&&t[1]===String(o.version||"")?Date.now()-t[0]:NaN,pedir=()=>{if(trayendo[k]&&!o.forzar)return trayendo[k];const p=Promise.resolve().then(traer).then(x=>{if(x&&
+trayendo[k]===p){try{localStorage.setItem(k,JSON.stringify(x)),localStorage.setItem(k+":t",JSON.stringify([Date.now(),String(o.version||"")]))}catch{}o.al&&o.al(x)}return x||datos||{}}).catch(()=>datos||
+{}).finally(()=>{trayendo[k]===p&&delete trayendo[k]});return trayendo[k]=p};return o.forzar||!(edad>=0&&edad<VIEJO)?pedir():(edad>=FRESCO&&pedir(),Promise.resolve(datos))}function usar(sb,o){cliente=
+sb||null,appDef=o&&o.app||appDef,uidDef=o&&o.uid||uidDef,enviar()}w.addEventListener("online",()=>{enviar()}),w.addEventListener("offline",()=>{avisar()}),d.addEventListener("visibilitychange",()=>{d.
+visibilityState==="visible"&&enviar()}),setInterval(()=>{ultimo.pendientes&&enLinea()&&enviar()},CADA),window.CFX_LISTO?CFX_LISTO(()=>avisar()):d.readyState==="loading"?d.addEventListener("DOMContentL\
+oaded",()=>avisar()):avisar();function revisar(rpc,fn){typeof fn=="function"?revisores[String(rpc)]=fn:delete revisores[String(rpc)]}w.CFX_COLA={usar,poner,revisar,enviar,reintentar,descartar,pendientes,
+leer,fresco,guardar,recuperar,bandeja,necesitaRed,enLinea,hace,al(fn){if(typeof fn=="function"){oyentes.push(fn);try{fn(ultimo)}catch{}}return()=>{const i=oyentes.indexOf(fn);i>=0&&oyentes.splice(i,1)}},
+estado:()=>ultimo,cliente:()=>cliente}})();
