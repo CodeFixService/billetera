@@ -438,6 +438,7 @@
   const quieta = () => vuelo === 0 && Date.now() - tResp > 2500;
   function fallo() {
     if (activo !== true) return;
+    if (!tBlanco) vigilar(); // un error al tocar un botón también puede vaciar la pantalla, sin cambiar de página
     if (tParte) { otraFalla = true; return; } // falló algo más mientras se miraba: al terminar se vuelve a mirar
     otraFalla = false;
     const fin = () => { tParte = 0; if (otraFalla) fallo(); };
@@ -461,14 +462,16 @@
     x.style.display = 'none'; x.after(c);
   });
 
-  // Página en blanco: pasados 8 s de abrir o cambiar de pantalla no hay nada que ver (ni texto, ni campos, ni imágenes).
+  // Página en blanco: pasados 8 s de abrir, cambiar de pantalla, un error o volver a la app no hay nada que ver (ni texto, ni campos, ni imágenes).
   let tBlanco = 0;
   const vacia = () => {
     const b = d.body; if (!b) return true;
     if (b.innerText.trim()) return false;
-    return ![...b.querySelectorAll('img,svg,canvas,video,iframe,input,button,.cfx-esq')].some((x) => x.offsetWidth || x.getBoundingClientRect().width);
+    // Lo que flota y es chico (la campana, el ✨ del Asistente, la barrita de carga) sigue ahí aunque la pantalla se haya ido: no cuenta.
+    const flota = (x) => { let h = x; while (h.parentElement && h.parentElement !== b) h = h.parentElement; const c = h.getBoundingClientRect(); return getComputedStyle(h).position === 'fixed' && c.width * c.height < w.innerWidth * w.innerHeight / 4; };
+    return ![...b.querySelectorAll('img,svg,canvas,video,iframe,input,button,.cfx-esq')].some((x) => (x.offsetWidth || x.getBoundingClientRect().width) && !flota(x));
   };
-  const vigilar = () => { clearTimeout(tBlanco); tBlanco = setTimeout(() => { if (d.visibilityState === 'visible' && d.documentElement.style.visibility !== 'hidden' && vacia()) {
+  const vigilar = () => { clearTimeout(tBlanco); tBlanco = setTimeout(() => { tBlanco = 0; if (d.visibilityState === 'visible' && d.documentElement.style.visibility !== 'hidden' && vacia()) {
     const q = { t: 'blanco', m: 'La página quedó en blanco', d: pagina() };
     anotar(q.t, q.m, q.d, activo === true ? { espera: 60000 } : null);
     if (activo === true) levantar(q);
@@ -486,7 +489,7 @@
   w.addEventListener('pagehide', () => { if (tGuardar) guardar(); saliendo = true; });
   w.addEventListener('pageshow', () => { saliendo = false; });
   w.addEventListener('online', () => { if (activo === null) preguntar(); else enviar(); });
-  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'hidden') { if (tGuardar) guardar(); enviar(); } });
+  d.addEventListener('visibilitychange', () => { if (d.visibilityState === 'hidden') { if (tGuardar) guardar(); enviar(); } else if (activo === true && !tBlanco) vigilar(); });
   w.addEventListener('load', () => setTimeout(preguntar, 2000));
   // Después de recargar por un problema: ¿quedó bien?
   if (json(KP)) w.addEventListener('load', () => {

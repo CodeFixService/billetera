@@ -56,7 +56,7 @@ async function anotarPushFallido(s: Rpc, errores: unknown[]) {
   for (const [c, n] of Object.entries(cuenta)) await anotarFalla(s, 'push', { message: 'El servicio de push no aceptó el aviso' }, { st: +c, n, r: +c === 429 || +c >= 500 ? n : 0 });
 }
 
-const VERSION = '1.4.3';
+const VERSION = '1.4.4';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',

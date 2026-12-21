@@ -1,6 +1,6 @@
 {
-  "version": "1.21.192",
-  "bd": 108,
-  "funcion": "1.4.3",
-  "notas": "🛠️ Arreglos: el buscador encuentra \"cierre de caja\", la guía de tallas parte en la de tu rubro y la IA avanzada descarga mejor."
+  "version": "1.21.193",
+  "bd": 109,
+  "funcion": "1.4.4",
+  "notas": "🛠️ Mejoras internas de estabilidad."
 }
