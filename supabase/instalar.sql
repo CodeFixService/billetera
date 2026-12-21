@@ -12823,13 +12823,10 @@ begin
     if to_regprocedure('public.cfx_encargos_aviso_app(uuid)') is not null then
       begin execute 'select public.cfx_encargos_aviso_app($1)' into ok using e.id; av := coalesce(ok, false); exception when others then av := false; end;
     end if;
-    if not av and e.cliente_uid is not null and to_regprocedure('public.cfx_avisar(uuid,text,text)') is not null then
-      begin
-        perform public.cfx_avisar(e.cliente_uid, '📦 Tu encargo llegó', e.que || ' ya está en el local. Código ' || e.codigo ||
+    if not av then  -- G211 p5: canal de la app (cuenta o teléfono) o cfx_avisar a su cuenta
+      av := public._cfx_loc_aviso(e.negocio, e.cliente_uid, e.cliente_tel, '📦 Tu encargo llegó', e.que || ' ya está en el local. Código ' || e.codigo ||
           case when e.precio is not null and e.precio - (e.abono - e.devuelto) - e.pagado > 0
-               then '. Saldo por pagar: $' || replace(to_char(e.precio - (e.abono - e.devuelto) - e.pagado, 'FM999,999,999'), ',', '.') else '' end);
-        av := true;
-      exception when others then av := false; end;
+               then '. Saldo por pagar: $' || replace(to_char(e.precio - (e.abono - e.devuelto) - e.pagado, 'FM999,999,999'), ',', '.') else '' end, 'encargo=' || e.token);
     end if;
     if av then update public.cfx_encargos set avisado_at = now() where id = e.id returning * into e; end if;
   end if;
@@ -13000,13 +12997,35 @@ end $$;
 create or replace function public._cfx_loc_txt(p text, p_max int) returns text
 language sql immutable set search_path = '' as $$ select left(nullif(trim(regexp_replace(coalesce(p, ''), '[<>]', '', 'g')), ''), p_max) $$;
 
-revoke all on function public._cfx_loc_mod(text, uuid), public._cfx_loc_yo(), public._cfx_loc_llave(text), public._cfx_loc_nombre(uuid), public._cfx_loc_txt(text, int)
-  from public, anon, authenticated;
+-- G211 p5 📲 Aviso al CLIENTE por el canal de la app (lo usan 📦 encargos, 🛡️ garantías, 💬 ofertas y 📅 arriendos cuando no hay gancho propio del módulo).
+--   Gancho de la app: cfx_aviso_cliente_app(negocio uuid, cuenta uuid, tel text, titulo text, cuerpo text, ref text) → bool (true = avisado)
+--     cuenta = cliente_uid (puede venir null: el cliente no se registró) · tel = el que dejó · ref = 'encargo=<token>' | 'garantia=…' | 'oferta=…' | 'arriendo=…'
+--     La app busca su cuenta por teléfono (o su ficha del portal, Billetera) y avisa con el link a su página. Sin gancho: cfx_avisar a su cuenta (si tiene).
+create or replace function public._cfx_loc_aviso(p_negocio uuid, p_cuenta uuid, p_tel text, p_titulo text, p_cuerpo text, p_ref text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare ok boolean := false;
+begin
+  if to_regprocedure('public.cfx_aviso_cliente_app(uuid,uuid,text,text,text,text)') is not null then
+    begin execute 'select public.cfx_aviso_cliente_app($1, $2, $3, $4, $5, $6)' into ok using p_negocio, p_cuenta, nullif(trim(coalesce(p_tel, '')), ''), p_titulo, p_cuerpo, p_ref;
+    exception when others then ok := false; end;
+    if coalesce(ok, false) then return true; end if;
+  end if;
+  if p_cuenta is null or to_regprocedure('public.cfx_avisar(uuid,text,text)') is null then return false; end if;
+  begin perform public.cfx_avisar(p_cuenta, p_titulo, p_cuerpo); return true; exception when others then return false; end;
+end $$;
+
+-- Teléfono → 9 dígitos finales (para buscar la cuenta del cliente; '' si no alcanza).
+create or replace function public._cfx_loc_tel9(p text) returns text
+language sql immutable set search_path = '' as $$ select case when length(regexp_replace(coalesce(p, ''), '\D', '', 'g')) >= 8 then right(regexp_replace(coalesce(p, ''), '\D', '', 'g'), 9) else '' end $$;
+
+revoke all on function public._cfx_loc_mod(text, uuid), public._cfx_loc_yo(), public._cfx_loc_llave(text), public._cfx_loc_nombre(uuid), public._cfx_loc_txt(text, int),
+  public._cfx_loc_aviso(uuid, uuid, text, text, text, text), public._cfx_loc_tel9(text) from public, anon, authenticated;
 do $$ begin
   if to_regprocedure('public.cfx_local_yo_app()') is not null then revoke all on function public.cfx_local_yo_app() from public, anon, authenticated; end if;
   if to_regprocedure('public.cfx_local_modulo_app(text,uuid)') is not null then revoke all on function public.cfx_local_modulo_app(text, uuid) from public, anon, authenticated; end if;
   if to_regprocedure('public.cfx_local_llave_app(text)') is not null then revoke all on function public.cfx_local_llave_app(text) from public, anon, authenticated; end if;
   if to_regprocedure('public.cfx_local_nombre_app(uuid)') is not null then revoke all on function public.cfx_local_nombre_app(uuid) from public, anon, authenticated; end if;
+  if to_regprocedure('public.cfx_aviso_cliente_app(uuid,uuid,text,text,text,text)') is not null then revoke all on function public.cfx_aviso_cliente_app(uuid, uuid, text, text, text, text) from public, anon, authenticated; end if;
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -13016,7 +13035,7 @@ end $$;
 --   ref_tipo/ref_id = de dónde viene (reserva, orden, venta, usada…; opcional) → cfx_garantia_de(tipo, id) para la pantalla de esa orden.
 --   Ganchos opcionales de la app (to_regprocedure):
 --     cfx_garantias_reclamo_app(id uuid) → bool          (avisar al negocio que usaron una garantía; si no: cfx_avisar al dueño)
---     cfx_garantias_aviso_app(id uuid, estado text) → bool (avisar al cliente la respuesta; si no: cfx_avisar a su cuenta)
+--     cfx_garantias_aviso_app(id uuid, estado text) → bool (avisar al cliente la respuesta; si no: _cfx_loc_aviso → cfx_aviso_cliente_app o cfx_avisar a su cuenta)
 --   BiciTaller (antes tabla propia public.garantias) copia sus filas aquí con el mismo id y token: los links viejos siguen sirviendo.
 --   Re-ejecutable.
 -- ---------------------------------------------------------------------
@@ -13151,12 +13170,11 @@ begin
   if to_regprocedure('public.cfx_garantias_aviso_app(uuid,text)') is not null then
     begin execute 'select public.cfx_garantias_aviso_app($1, $2)' into ok using g.id, p_estado; exception when others then ok := false; end;
   end if;
-  if not coalesce(ok, false) and g.cliente_uid is not null and to_regprocedure('public.cfx_avisar(uuid,text,text)') is not null then
+  if not coalesce(ok, false) then  -- G211 p5: canal de la app (cuenta o teléfono) o cfx_avisar a su cuenta
     nom := public._cfx_loc_nombre(g.negocio);
-    begin
-      perform public.cfx_avisar(g.cliente_uid, case when p_estado = 'resuelto' then '🛡️ Garantía: listo' else '🛡️ Garantía: respuesta' end,
-        coalesce(nom || ' · ', '') || coalesce(nullif(g.respuesta, ''), case when p_estado = 'resuelto' then 'Tu reclamo quedó resuelto' else 'Tu reclamo no lo cubre la garantía' end));
-    exception when others then null; end;
+    perform public._cfx_loc_aviso(g.negocio, g.cliente_uid, g.telefono, case when p_estado = 'resuelto' then '🛡️ Garantía: listo' else '🛡️ Garantía: respuesta' end,
+      coalesce(nom || ' · ', '') || coalesce(nullif(g.respuesta, ''), case when p_estado = 'resuelto' then 'Tu reclamo quedó resuelto' else 'Tu reclamo no lo cubre la garantía' end),
+      'garantia=' || g.token);
   end if;
   return public.cfx_garantia_json(g);
 end $$;
@@ -13616,18 +13634,18 @@ begin
   if to_regprocedure('public.cfx_arriendos_aviso_app(uuid,text)') is not null then
     begin execute 'select public.cfx_arriendos_aviso_app($1, $2)' into ok using a.id, p_tipo; exception when others then ok := false; end;
   end if;
-  if coalesce(ok, false) or to_regprocedure('public.cfx_avisar(uuid,text,text)') is null then return; end if;
+  if coalesce(ok, false) then return; end if;
   select nombre into it from public.cfx_arr_items where id = a.item_id;
   nom := public._cfx_loc_nombre(a.negocio);
   begin
-    if p_tipo in ('pedido', 'atraso') and public.cfx_negocio_dueno(a.negocio) is not null then
+    if p_tipo in ('pedido', 'atraso') and public.cfx_negocio_dueno(a.negocio) is not null and to_regprocedure('public.cfx_avisar(uuid,text,text)') is not null then
       perform public.cfx_avisar(public.cfx_negocio_dueno(a.negocio), case when p_tipo = 'pedido' then '📅 Pedido de arriendo' else '⏰ Arriendo atrasado' end,
         a.codigo || ' · ' || it || ' · ' || coalesce(nullif(a.nombre, ''), 'Cliente'));
     end if;
-    if p_tipo in ('confirmado', 'atraso') and a.cliente_uid is not null then
-      perform public.cfx_avisar(a.cliente_uid, case when p_tipo = 'confirmado' then '📅 Arriendo confirmado' else '⏰ Tu arriendo está atrasado' end,
+    if p_tipo in ('confirmado', 'atraso') then  -- G211 p5: canal de la app (cuenta o teléfono) o cfx_avisar a su cuenta
+      perform public._cfx_loc_aviso(a.negocio, a.cliente_uid, a.telefono, case when p_tipo = 'confirmado' then '📅 Arriendo confirmado' else '⏰ Tu arriendo está atrasado' end,
         coalesce(nom || ' · ', '') || it || case when p_tipo = 'confirmado' then ' desde el ' || to_char(a.desde at time zone 'America/Santiago', 'DD/MM HH24:MI')
-          else ': devuélvelo lo antes posible (tiene recargo)' end);
+          else ': devuélvelo lo antes posible (tiene recargo)' end, 'arriendo=' || a.token);
     end if;
   exception when others then null; end;
 end $$;
@@ -14087,13 +14105,12 @@ begin
     begin execute 'select public.cfx_ofertas_aviso_app($1, $2)' into ok using o.id, p_tipo; exception when others then ok := false; end;
     if coalesce(ok, false) then return true; end if;
   end if;
-  if o.cliente_uid is null or to_regprocedure('public.cfx_avisar(uuid,text,text)') is null then return false; end if;
   t := case p_tipo when 'aceptada' then '✅ Aceptaron tu oferta' when 'rechazada' then '❌ Tu oferta no fue aceptada'
                    when 'contra' then '🔁 Te hicieron una contraoferta' else '⌛ Tu oferta venció' end;
   c := o.que || ' · ' || case p_tipo when 'aceptada' then 'precio ' || public._cfx_of_plata(coalesce(o.final, o.oferta))
                                     when 'contra' then 'te lo dejan en ' || public._cfx_of_plata(o.contra) || ' (tienes 3 días para aceptar)'
                                     else 'código ' || o.codigo end;
-  begin perform public.cfx_avisar(o.cliente_uid, t, c); return true; exception when others then return false; end;
+  return public._cfx_loc_aviso(o.negocio, o.cliente_uid, o.cliente_tel, t, c, 'oferta=' || o.token);  -- G211 p5: canal de la app (cuenta o teléfono)
 end $$;
 
 -- Vencer las que pasaron su plazo (de un local, o de todos con null). Devuelve cuántas vencieron.
@@ -15037,6 +15054,26 @@ revoke all on function public.cfx_modulo_usado_app(text, uuid) from public, anon
 create or replace function public.cfx_negocio_rubro_app(p_negocio uuid) returns text
 language sql stable security definer set search_path = '' as $$ select n.rubro from public.negocios n where n.id = p_negocio $$;
 revoke all on function public.cfx_negocio_rubro_app(uuid) from public, anon, authenticated;
+-- G211 p5 📲 Aviso al CLIENTE de 📦 encargos · 🛡️ garantías · 💬 ofertas · 📅 arriendos (núcleo _cfx_loc_aviso): su cuenta, o el cliente del negocio con ese
+--   teléfono por el push del PORTAL (sin cuenta: entra con su código) → link c/?garantia=… (encargo: c/#<código>). true solo si le llega (tiene push). Nunca lanza error.
+create or replace function public.cfx_aviso_cliente_app(p_negocio uuid, p_cuenta uuid, p_tel text, p_titulo text, p_cuerpo text, p_ref text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare t9 text := public._cfx_loc_tel9(p_tel); c public.clientes; url text;
+begin
+  if p_cuenta is not null then
+    perform privado.avisar_usuario(p_cuenta, p_titulo, p_cuerpo, 'c/?' || coalesce(nullif(p_ref, ''), ''), true);
+    return true;
+  end if;
+  if t9 = '' then return false; end if;
+  select x.* into c from public.clientes x where x.negocio = p_negocio and x.estado <> 'borrado' and public._cfx_loc_tel9(x.telefono) = t9
+  order by exists (select 1 from public.push_subs s where s.cliente = x.id) desc, x.ultimo_mov desc nulls last limit 1;
+  if c.id is null or not exists (select 1 from public.push_subs s where s.cliente = c.id) then return false; end if;
+  url := case when coalesce(p_ref, '') like 'encargo=%' or coalesce(p_ref, '') = '' then 'c/#' || c.link_codigo else 'c/?' || p_ref end;
+  perform privado.push(null, null, c.id, p_titulo, p_cuerpo, url);
+  return true;
+exception when others then return false;
+end $$;
+revoke all on function public.cfx_aviso_cliente_app(uuid, uuid, text, text, text, text) from public, anon, authenticated;
 create or replace function public.cfx_modulos_app() returns text[]  -- compatibilidad: lee el registro
 language sql stable security definer set search_path = '' as $$ select coalesce(array_agg(clave order by orden, clave), '{}') from public.cfx_modulos_registro $$;
 revoke all on function public.cfx_modulos_app() from public, anon, authenticated;
