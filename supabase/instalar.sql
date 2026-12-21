@@ -5977,6 +5977,54 @@ begin
 end $$;
 grant execute on function public.cfx_error_anotar(text, text, text, text, text) to anon, authenticated;
 
+-- G214 🛟 Capturador universal (errores.js). Llega APAGADO en cada app; la base manda: apagado, no guarda nada aunque un teléfono lo envíe.
+alter table public.cfx_errores add column if not exists tipo text not null default 'js';
+create or replace function public.cfx_error_conf() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('activo', coalesce((select (valor ->> 'activo')::boolean from public.cfx_config where clave = 'errores'), false))
+$$;
+revoke all on function public.cfx_error_conf() from public;
+grant execute on function public.cfx_error_conf() to anon, authenticated;
+
+create or replace function public.cfx_error_interruptor(p_activo boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  insert into public.cfx_config as c (clave, valor) values ('errores', jsonb_build_object('activo', coalesce(p_activo, false)))
+    on conflict (clave) do update set valor = c.valor || excluded.valor;
+  perform public.cfx_anotar('capturador de errores', case when p_activo then 'prendido' else 'apagado' end);
+  return coalesce(p_activo, false);
+end $$;
+revoke all on function public.cfx_error_interruptor(boolean) from public, anon;
+grant execute on function public.cfx_error_interruptor(boolean) to authenticated;
+
+-- Lote de errores del teléfono: [{t tipo, m mensaje, d dónde, p página, b navegador, v versión, n veces, u última vez en ms}]. Máx. 20 por envío.
+-- Misma firma que cfx_error_anotar: el mismo error visto por el monitoreo viejo y por este es UNA fila. Devuelve cuántos recibió.
+create or replace function public.cfx_error_lote(p_lote jsonb) returns int
+language plpgsql security definer set search_path = '' as $$
+declare e jsonb; m text; d text; tp text; f text; k int; u timestamptz; n int := 0;
+begin
+  if not (public.cfx_error_conf() ->> 'activo')::boolean or jsonb_typeof(p_lote) is distinct from 'array' then return 0; end if;
+  delete from public.cfx_errores where ultimo < now() - interval '30 days';
+  for e in select x from jsonb_array_elements(p_lote) with ordinality t(x, i) where i <= 20 and jsonb_typeof(x) = 'object' loop
+    m := left(coalesce(e ->> 'm', ''), 300); d := left(coalesce(e ->> 'd', ''), 600); tp := e ->> 't';
+    continue when m = '';
+    if tp is null or tp not in ('js', 'promesa', 'recurso', 'base', 'funcion', 'archivo', 'sesion', 'red', 'blanco', 'pegada') then tp := 'js'; end if;
+    k := case when e ->> 'n' ~ '^[0-9]{1,6}$' then least(greatest((e ->> 'n')::int, 1), 1000) else 1 end;
+    u := case when e ->> 'u' ~ '^[0-9]{12,13}$' then least(greatest(to_timestamp((e ->> 'u')::bigint / 1000.0), now() - interval '29 days'), now()) else now() end;
+    f := md5(m || '|' || split_part(d, E'\n', 1));
+    if not exists (select 1 from public.cfx_errores where firma = f) and (select count(*) from public.cfx_errores) >= 300 then continue; end if;
+    insert into public.cfx_errores as c (firma, tipo, mensaje, donde, pagina, navegador, version, veces, con_cuenta, ultimo)
+      values (f, tp, m, d, left(coalesce(e ->> 'p', ''), 200), left(coalesce(e ->> 'b', ''), 120), left(coalesce(e ->> 'v', ''), 20), k, auth.uid() is not null, u)
+      on conflict (firma) do update set veces = least(c.veces + excluded.veces, 1000000), tipo = excluded.tipo, ultimo = greatest(c.ultimo, excluded.ultimo),
+        pagina = excluded.pagina, navegador = excluded.navegador, version = excluded.version;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.cfx_error_lote(jsonb) from public;
+grant execute on function public.cfx_error_lote(jsonb) to anon, authenticated;
+
 -- B13: sin cuenta también (la vitrina la abren clientes sin cuenta). Valores acotados, máximo 40 páginas por día y 1 fila por día y página.
 create or replace function public.cfx_carga_anotar(p_pagina text, p_ms int, p_lcp int default null, p_cache boolean default false)
 returns void language plpgsql security definer set search_path = '' as $$

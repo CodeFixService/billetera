@@ -165,12 +165,14 @@
   const vistos = new Set();
   const conf = () => { for (const k of Object.keys(window)) if (/_CONFIG$/.test(k) && window[k] && window[k].SUPABASE_URL && window[k].SUPABASE_ANON_KEY) return window[k]; return null; };
   function ultimos() { try { return JSON.parse(sessionStorage.getItem('cfx-errs') || '[]') || []; } catch (e) { return []; } }
-  function anotarError(msg, donde) {
+  function anotarError(msg, donde, solo) {
     try {
       msg = String(msg || '').trim(); donde = String(donde || '');
       const cfg = conf(), k = msg + '|' + donde.split('\n')[0];
       // G55: los últimos 8 errores de esta sesión van adjuntos al 🐞 Reportar una falla (aunque no se manden al servidor).
       if (msg && !RUIDO.test(msg) && !RUIDO.test(donde)) { try { const u = ultimos().filter((x) => x.m !== msg); u.unshift({ m: msg.slice(0, 200), d: donde.split('\n')[0].slice(0, 120), p: (location.pathname + location.hash.split('?')[0]).slice(0, 80), c: new Date().toISOString() }); sessionStorage.setItem('cfx-errs', JSON.stringify(u.slice(0, 8))); } catch (e) { /* nada */ } }
+      // G214 🛟 Con el capturador universal prendido (errores.js) manda él: aquí solo se pasa lo que una pantalla anota a mano (lo automático ya lo vio).
+      if (window.CFX_ERRORES && window.CFX_ERRORES.activo()) { if (!solo) window.CFX_ERRORES.anotar('js', msg, donde); return; }
       if (!cfg || !f0 || !msg || RUIDO.test(msg) || RUIDO.test(donde) || vistos.has(k) || vistos.size >= 5 || /^(localhost|127\.)/.test(location.hostname) && !window.CFX_ERRORES_LOCAL) return;
       vistos.add(k);
       f0.call(window, cfg.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/cfx_error_anotar', { method: 'POST', keepalive: true,
@@ -197,8 +199,8 @@
   }
   window.addEventListener('load', () => setTimeout(anotarCarga, 3000));
 
-  window.addEventListener('error', (e) => { if (e && e.message) anotarError(e.message, (e.filename || '').replace(location.origin, '') + ':' + (e.lineno || 0) + ':' + (e.colno || 0) + (e.error && e.error.stack ? '\n' + e.error.stack : '')); });
-  window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; anotarError(r && r.message ? r.message : (typeof r === 'string' ? r : ''), r && r.stack ? r.stack : 'promesa'); });
+  window.addEventListener('error', (e) => { if (e && e.message) anotarError(e.message, (e.filename || '').replace(location.origin, '') + ':' + (e.lineno || 0) + ':' + (e.colno || 0) + (e.error && e.error.stack ? '\n' + e.error.stack : ''), true); });
+  window.addEventListener('unhandledrejection', (e) => { const r = e && e.reason; anotarError(r && r.message ? r.message : (typeof r === 'string' ? r : ''), r && r.stack ? r.stack : 'promesa', true); });
 
   window.CFX_CARGA = {
     anotarError, anotarCarga, ultimos,
