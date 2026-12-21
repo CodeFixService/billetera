@@ -65,6 +65,8 @@
     S.mod = await rpc('mis_modulos').catch(() => ({})) || {};
     if (mod('gastos_fijos') && esDueno()) { const n = await rpc('gastos_fijos_aplicar').catch(() => 0); if (n > 0) toast('🔁 ' + n + (n === 1 ? ' gasto fijo anotado' : ' gastos fijos anotados') + ' en tu caja'); }
   }
+  // G215 🔒: en el ☰ Más, el módulo sin encender va con candado a la pestaña "Apagados"; al encenderlo vuelve solo a su categoría.
+  const enc = (k) => (mod(k) ? { dato: '' } : { dato: '🔒', apagado: true });
   // Pantalla de un módulo que no está activo: qué hace + botón a la tienda (demo y comprar).
   function sinModulo(k, tit) {
     pintar(el('h2', null, tit), el('div', { class: 'tarjeta' }, el('p', null, 'Este módulo aún no está activo en tu billetera.'),
@@ -1237,25 +1239,25 @@
     const proPide = (msg) => (prem() ? null : () => alPlan(msg));
     const items = [
       { k: 'comprobantes', ico: icoH('recibo', 20), t: 'Comprobantes', dato: p.comprobantes || '', grupo: g, ir: '#comprobantes' },
-      d && { k: 'cobranza', ico: icoH('megafono', 20), t: 'Cobrar a todos de una', dato: prem() ? '' : '🔒 PRO', grupo: g, accion: proPide('Cobrar a todos de una es Pro: ves quién te debe y le mandas el mensaje con un toque.') || (() => { location.hash = 'cobranza'; }) },
+      d && { k: 'cobranza', ico: icoH('megafono', 20), t: 'Cobrar a todos de una', ...(prem() ? { dato: '' } : { dato: '🔒 PRO', apagado: true }), grupo: g, accion: proPide('Cobrar a todos de una es Pro: ves quién te debe y le mandas el mensaje con un toque.') || (() => { location.hash = 'cobranza'; }) },
       d && { k: 'reportes', ico: icoH('grafico', 20), t: 'Reportes', grupo: g, ir: '#reportes' },
-      d && { k: 'conexiones', ico: icoH('enlace', 20), t: 'Billeteras conectadas', dato: prem() ? '' : '🔒 PRO', grupo: g, ir: '#conexiones' },
+      d && { k: 'conexiones', ico: icoH('enlace', 20), t: 'Billeteras conectadas', ...(prem() ? { dato: '' } : { dato: '🔒 PRO', apagado: true }), grupo: g, ir: '#conexiones' },
       d && { k: 'productos', ico: icoH('etiqueta', 20), t: 'Productos frecuentes', grupo: g, ir: '#productos' },
       window.CFX_CALC && { k: 'calculadora', ico: '🧮', t: 'Calculadora', d: 'Promedio, %, margen, IVA, cuotas… y tus productos', grupo: g, accion: () => CFX_CALC.abrir({ titulo: 'Calculadora' }) },  // G196 #13 (núcleo)
-      d && { k: 'fijos', ico: '🔁', t: 'Gastos fijos', d: 'Se anotan solos cada mes', dato: mod('gastos_fijos') ? '' : '🧩', grupo: g, ir: '#fijos' },
-      d && { k: 'contador', ico: '🧮', t: 'Link para el contador', dato: mod('contador') ? '' : '🧩', grupo: g, ir: '#contador' },
-      window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', dato: mod('encargos') ? '' : '🧩', grupo: g, ir: '#encargos' },  // G209 c (núcleo)
-      window.CFX_GARANTIAS && { k: 'garantias', ico: '🛡️', t: 'Garantías', d: 'De lo que vendes: el cliente la ve y la usa', dato: mod('garantias') ? '' : '🧩', grupo: g, ir: '#garantias' },  // G209 d (núcleo)
-      window.CFX_FICHA && { k: 'ficha', ico: '📋', t: 'Ficha técnica', d: 'Tus campos para lo que vendes o atiendes', dato: mod('ficha') ? '' : '🧩', grupo: g, ir: '#ficha' },  // G209 d (núcleo)
-      window.CFX_TALLAS && { k: 'tallas', ico: '📏', t: 'Guía de tallas', d: 'Tu cliente ve su talla en su link', dato: mod('tallas') ? '' : '🧩', grupo: g, ir: '#tallas' },  // G209 d (núcleo)
-      window.CFX_ARRIENDOS && { k: 'arriendos', ico: '📅', t: 'Arriendos', d: 'Arrienda por hora, día o mes', dato: mod('arriendos') ? '' : '🧩', grupo: g, ir: '#arriendos' },  // G209 e (núcleo)
-      window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: 3 días para responder', dato: mod('ofertas') ? '' : '🧩', grupo: g, ir: '#ofertas' },  // G209 f (núcleo)
-      d && { k: 'pagar', ico: '📤', t: 'Cuentas por pagar', d: 'Lo que debes a proveedores', dato: mod('cuentas_pagar') ? '' : '🧩', grupo: g, ir: '#pagar' },
-      { k: 'cierre', ico: '💵', t: 'Caja: abrir y cerrar', d: 'Cuadra el efectivo de cada turno', extra: 'cierre de caja cuadrar arqueo', dato: mod('cierre_caja') ? '' : '🧩', grupo: g, ir: '#cierre' },
-      d && { k: 'avisovence', ico: '🔔', t: 'Aviso de vencimiento', d: 'Le avisamos solo al cliente', dato: mod('aviso_vence') ? '' : '🧩', grupo: g, ir: '#avisovence' },
+      d && { k: 'fijos', ico: '🔁', t: 'Gastos fijos', d: 'Se anotan solos cada mes', ...enc('gastos_fijos'), grupo: g, ir: '#fijos' },
+      d && { k: 'contador', ico: '🧮', t: 'Link para el contador', ...enc('contador'), grupo: g, ir: '#contador' },
+      window.CFX_ENCARGOS && { k: 'encargos', ico: '📦', t: 'Encargos con abono', d: 'Lo que no tienes: abono y aviso al llegar', ...enc('encargos'), grupo: g, ir: '#encargos' },  // G209 c (núcleo)
+      window.CFX_GARANTIAS && { k: 'garantias', ico: '🛡️', t: 'Garantías', d: 'De lo que vendes: el cliente la ve y la usa', ...enc('garantias'), grupo: g, ir: '#garantias' },  // G209 d (núcleo)
+      window.CFX_FICHA && { k: 'ficha', ico: '📋', t: 'Ficha técnica', d: 'Tus campos para lo que vendes o atiendes', ...enc('ficha'), grupo: g, ir: '#ficha' },  // G209 d (núcleo)
+      window.CFX_TALLAS && { k: 'tallas', ico: '📏', t: 'Guía de tallas', d: 'Tu cliente ve su talla en su link', ...enc('tallas'), grupo: g, ir: '#tallas' },  // G209 d (núcleo)
+      window.CFX_ARRIENDOS && { k: 'arriendos', ico: '📅', t: 'Arriendos', d: 'Arrienda por hora, día o mes', ...enc('arriendos'), grupo: g, ir: '#arriendos' },  // G209 e (núcleo)
+      window.CFX_OFERTAS && { k: 'ofertas', ico: '💬', t: 'Ofertas de clientes', d: 'Te ofrecen un precio: 3 días para responder', ...enc('ofertas'), grupo: g, ir: '#ofertas' },  // G209 f (núcleo)
+      d && { k: 'pagar', ico: '📤', t: 'Cuentas por pagar', d: 'Lo que debes a proveedores', ...enc('cuentas_pagar'), grupo: g, ir: '#pagar' },
+      { k: 'cierre', ico: '💵', t: 'Caja: abrir y cerrar', d: 'Cuadra el efectivo de cada turno', extra: 'cierre de caja cuadrar arqueo', ...enc('cierre_caja'), grupo: g, ir: '#cierre' },
+      d && { k: 'avisovence', ico: '🔔', t: 'Aviso de vencimiento', d: 'Le avisamos solo al cliente', ...enc('aviso_vence'), grupo: g, ir: '#avisovence' },
       d && window.CodeFixVitrina && CodeFixVitrina.redes && { k: 'misredes', ico: '📱', t: 'Mis redes', d: 'Instagram, TikTok… con ícono para tus clientes', grupo: g, ir: '#misredes' },  // G141 a (núcleo)
-      d && { k: 'estudio', ico: '🎬', t: 'Estudio de contenido', d: 'Ideas para tus redes listas para copiar', dato: mod('estudio') ? '' : '🧩', grupo: g, ir: '#estudio' },  // G112 d (núcleo)
-      d && { k: 'recurrentes', ico: '🔁', t: 'Cobros recurrentes', d: 'Lo que tu cliente paga fijo: se avisa y se cobra solo', dato: mod('suscripciones') ? '' : '🧩', grupo: g, ir: '#recurrentes' },  // G162 (núcleo)
+      d && { k: 'estudio', ico: '🎬', t: 'Estudio de contenido', d: 'Ideas para tus redes listas para copiar', ...enc('estudio'), grupo: g, ir: '#estudio' },  // G112 d (núcleo)
+      d && { k: 'recurrentes', ico: '🔁', t: 'Cobros recurrentes', d: 'Lo que tu cliente paga fijo: se avisa y se cobra solo', ...enc('suscripciones'), grupo: g, ir: '#recurrentes' },  // G162 (núcleo)
       d && { k: 'modulos', ico: '🧩', t: 'Módulos', d: 'Acuerdos, cuentas por pagar, cierre de caja…', grupo: 'Tu plan', ir: '#modulos' },
       cola().length && { k: 'pendientes', ico: icoH('reloj', 20), t: 'Por subir', dato: cola().length, grupo: g, ir: '#pendientes' },
       d && { k: 'premium', ico: icoH('estrella', 20), t: pagar ? (pl.estado === 'pro' ? 'Pagar mi Pro' : 'Pasar a Pro') : 'Mi plan', d: (pl.pago_pendiente ? '⏳ Pago en revisión · ' : '') + sub.replace(/^[^\wÁÉÍÓÚáéíóú¡¿]+/, '') + (uso ? ' · ' + uso : ''),

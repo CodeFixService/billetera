@@ -86,3 +86,7 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 - gancho cfx_modulos_plan_app() (FREE acuerdo, contador · PREMIOS aviso_vence, cierre_caja; ficha/ofertas/arriendos/tallas al final con nota) + cfx_modulo_usado_app (gastos fijos, cuentas por pagar) · pop-up 🚀 al lanzar (núcleo lanzamientos.sql + ayuda.js). Lo lanza Josué en CM → 🧩 Módulos → 🚀 Lanzamientos. Detalle: SaaS/docs/CADENA-G210.md.
 - 🎨 Íconos (1.21.194 · núcleo 4.18 · bd y función sin cambio): emoji de la interfaz sin dibujo → se agrega en centromando/nucleo/iconos.js (catálogo P + asignar) y se sincroniza; nunca a mano en la app. Avatares y selectores de emojis quedan a color (contenido).
 - 🛟 G214 (1.21.193 · bd 109 · núcleo 4.17 · enviar 1.4.4): capturador universal de errores = js/errores.js (núcleo, PRIMERO en el <head>). Llega APAGADO. Se prende por app en CM → Control → 🩺 Salud. Error que un catch esconde → CFX_ERRORES.falla(e, 'dónde'). Función nueva que solo lee → node SaaS/pruebas/lecturas.js. Detalle: SaaS/docs/CADENA-G214.md.
+
+## 🔒 G215 (1.21.195 · núcleo 4.19 · bd y función sin cambio) Apagados
+- ☰ Más: lo que el negocio no tiene encendido va junto a la pestaña "Apagados" (núcleo CFX_CATEGORIAS, x.apagado); al encenderlo vuelve solo a su categoría. js/app.js vMas: enc(k) = módulo sin encender → { dato:'🔒', apagado:true }; lo Pro (Cobrar a todos, Billeteras conectadas) sale '🔒 PRO'.
+- Opción nueva de un módulo → ponerle su candado igual. ✕ de la demo redonda (núcleo). Prueba: centromando/pruebas/g215b.js

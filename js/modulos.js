@@ -253,7 +253,9 @@
     '@media(min-width:600px){dialog.cfxd{margin:auto}}.cfxd *{box-sizing:border-box}' +
     '.cfxd>div{position:relative;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);border-radius:20px 20px 0 0;padding:16px 16px calc(14px + env(safe-area-inset-bottom));font-family:var(--cfx-letra,system-ui,sans-serif);max-height:94vh;overflow:auto}' +
     '@media(min-width:600px){.cfxd>div{border-radius:20px}}.cfxd h2{margin:0 44px 2px 0;font-size:19px;overflow-wrap:anywhere}.cfxd p{margin:4px 0}.cfxd .cfxd-sub{color:var(--cfx-texto-2,#5b6472);font-size:14px}' +
-    '.cfxd-x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;color:inherit;font-size:18px;cursor:pointer}' +
+    // ✕ = círculo de 40 px igual que en las demás hojas: sin el alto mínimo de los botones de la app (quedaba ovalado) y sin anillo al abrir.
+    '.cfxd .cfxd-x{position:absolute;top:10px;right:10px;width:40px;height:40px;min-width:0;min-height:0;padding:0;margin:0;display:grid;place-items:center;border-radius:50%;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;box-shadow:none;color:inherit;font-size:18px;line-height:1;cursor:pointer}' +
+    '.cfxd>div:focus{outline:none}.cfxd .cfxd-x:focus-visible{outline:2px solid var(--brand,#2563eb);outline-offset:2px}.cfxd h2+.cfxd-sub{margin-right:48px}.cfxd-esta{margin:10px 0 0;text-align:center;font-weight:700;font-size:14px}' +
     '.cfxd-chips{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0}.cfxd-chips button{font:inherit;font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid transparent;background:var(--cfx-fondo-2,rgba(100,116,139,.14));color:inherit;cursor:pointer}' +
     '.cfxd-chips button.on{border-color:var(--brand,#2563eb);color:var(--brand,#2563eb);font-weight:700}' +
     '.cfxd-top{margin:10px 0 0}.cfxd-usada{margin:8px 0 0;padding:8px 10px;border-radius:12px;font-size:13px;background:var(--cfx-fondo-2,rgba(100,116,139,.14));color:var(--cfx-texto-2,#5b6472)}' +
@@ -262,7 +264,7 @@
     '.cfxd-p{opacity:0;transform:scale(.6) translateY(10px);animation:cfxdPum .45s cubic-bezier(.2,1.6,.4,1) forwards;max-width:88%;padding:8px 11px;border-radius:14px;font-size:14px;line-height:1.3;overflow-wrap:anywhere}' +
     '@keyframes cfxdPum{to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.cfxd-p,.cfxd-bar i,.cfxd-sello{animation-duration:.01s!important}}' +
     '.cfxd-izq{align-self:flex-start;background:var(--cfx-tarjeta,#fff);border:1px solid var(--cfx-borde,rgba(100,116,139,.3))}' +
-    '.cfxd-der{align-self:flex-end;background:var(--brand,#2563eb);color:#fff}' +
+    '.cfxd-der{align-self:flex-end;background:var(--brand,#2563eb);color:var(--brand-ink,#fff)}' +
     '.cfxd-aviso{align-self:center;max-width:100%;background:#15803d;color:#fff;font-weight:700;text-align:center}' +
     '.cfxd-fila{align-self:stretch;max-width:100%;background:var(--cfx-tarjeta,#fff);border:1px solid var(--cfx-borde,rgba(100,116,139,.3))}' +
     '.cfxd-gran{align-self:center;max-width:100%;font-size:30px;letter-spacing:4px;text-align:center;background:none;padding:2px}' +
@@ -273,7 +275,7 @@
     '.cfxd-ej{font-size:12px;color:var(--cfx-texto-2,#5b6472);text-align:center;margin:6px 0 0}.cfxd-precio{font-weight:800;font-size:18px;margin:10px 0 0;text-align:center}' +
     '.cfxd-precio small{font-weight:600;font-size:13px;color:var(--cfx-texto-2,#5b6472)}' +
     '.cfxd-btns{display:grid;gap:8px;margin-top:10px}.cfxd-btns button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:1px solid var(--brand,#2563eb);background:transparent;color:var(--brand,#2563eb);white-space:normal}' +
-    '.cfxd-btns .si{background:var(--brand,#2563eb);color:#fff}.cfxd-btns .cerrar{border-color:var(--cfx-borde,rgba(100,116,139,.35));color:inherit;font-weight:700}.cfxd-btns button:disabled{opacity:.6}' +
+    '.cfxd-btns .si{background:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfxd-btns .cerrar{border-color:var(--cfx-borde,rgba(100,116,139,.35));color:inherit;font-weight:700}.cfxd-btns button:disabled{opacity:.6}' +
     '.cfxd-err{color:#b91c1c;font-size:13px;min-height:1em;margin:6px 0 0}' +
     '.cfxk{border:1px dashed var(--brand,#2563eb);border-radius:16px;padding:16px;margin:14px auto;max-width:480px;text-align:center;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,inherit)}' +
     '.cfxk .ico{font-size:42px;line-height:1}.cfxk h2{margin:6px 0 2px;font-size:19px}.cfxk p{margin:4px 0;color:var(--cfx-texto-2,#5b6472)}' +
@@ -361,7 +363,7 @@
   // G198 #12: el módulo no llegó a la tienda (apagado en CM → Control → 🧩 Módulos): se DICE, nunca un toque que no hace nada.
   function noPrendido(clave) {
     const d = document.createElement('dialog'); d.className = 'cfxd'; d.setAttribute('data-cfx-no-prendido', clave);
-    d.innerHTML = '<div><button type="button" class="cfxd-x" data-x aria-label="Cerrar">' + IC('✕', 'cerrar', 'solo') + '</button><h2>' + IC('🔜 ', 'reloj') + 'Este módulo aún no está prendido</h2>' +
+    d.innerHTML = '<div tabindex="-1" autofocus><button type="button" class="cfxd-x" data-x aria-label="Cerrar">' + IC('✕', 'cerrar', 'solo') + '</button><h2>' + IC('🔜 ', 'reloj') + 'Este módulo aún no está prendido</h2>' +
       '<p class="cfxd-sub">Todavía no está activo para tu app. Cuando CodeFix lo prenda, aparece aquí solo y lo puedes usar al tiro. ¿Lo necesitas ya? Escríbenos por ' + IC('💬 ', 'chat') + 'Chat con soporte.</p>' +
       '<div class="cfxd-btns"><button type="button" class="cerrar" data-x>Cerrar</button></div></div>';
     document.body.appendChild(d);
@@ -371,6 +373,9 @@
     try { d.showModal(); } catch (e) { d.setAttribute('open', ''); }
     return d;
   }
+  const DE = { pago: 'pagado', prueba: 'prueba gratis', regalo: 'regalo', campana: 'oferta gratis', cupon: 'cupón', transicion: 'regalo de bienvenida', referido: 'por invitar' };
+  const porQue = (D, m) => IC('✅ ', 'ok', 'verde') + (!D.activo ? 'Activo en tu app' : m.plan ? 'Incluido en tu Premium' : !m.vende ? 'Incluido gratis para todos'
+    : 'Lo tienes activo · ' + (DE[m.origen] || DE.pago) + (m.siempre ? ' para siempre' : m.hasta ? ' hasta el ' + fecha(m.hasta) : ''));
   async function probar(clave, o) {
     o = o || {};
     let D = o.datos;
@@ -381,16 +386,19 @@
     const x = pack || mod; if (!x) return noPrendido(clave);
     const lista = pack ? pack.modulos.map((k) => D.modulos.find((m) => m.clave === k) || { clave: k, nombre: k, detalle: '' }) : [mod];
     const activo = pack ? lista.every((m) => m.activo) : mod.activo;
+    // Venta apagada: la tienda da todo por activo, pero la app puede pedir su plan. Gancho opcional: CFX_MODULOS_TIENDA.puede = (clave) => boolean.
+    const sinPlan = !D.activo && !pack && !!window.CFX_MODULOS_TIENDA.puede && !window.CFX_MODULOS_TIENDA.puede(clave);
     const puedeProbar = !activo && puedePrueba(D, pack || mod, !!pack);  // G95: vuelve 🎁 (G25 lo había quitado), una vez por correo
     const usada = !activo && D.dueno && (pack ? D.prueba_pack : mod.prueba_usada && !mod.plan);
     const d = document.createElement('dialog'); d.className = 'cfxd';
-    d.innerHTML = '<div><button type="button" class="cfxd-x" data-x aria-label="Cerrar">' + IC('✕', 'cerrar', 'solo') + '</button><h2>' + esc(x.nombre) + '</h2><p class="cfxd-sub">' + esc(x.detalle) + '</p>' +
+    d.innerHTML = '<div tabindex="-1" autofocus><button type="button" class="cfxd-x" data-x aria-label="Cerrar">' + IC('✕', 'cerrar', 'solo') + '</button><h2>' + esc(x.nombre) + '</h2><p class="cfxd-sub">' + esc(x.detalle) + '</p>' +
       (pack ? '<div class="cfxd-chips">' + lista.map((m, i) => '<button type="button" data-i="' + i + '">' + esc(m.nombre) + '</button>').join('') + '</div>' : '') +
       // G142 a: 🎁 arriba (a la vista sin desplazar) y, si ese correo ya lo probó, se DICE (no desaparece en silencio).
       (puedeProbar ? '<div class="cfxd-btns cfxd-top"><button type="button" class="si" data-gratis>' + IC('🎁 ', 'regalo') + 'Probar ' + diasDe(D, pack ? null : mod) + ' días gratis</button></div>' : '') +
       (usada ? '<p class="cfxd-usada">' + USADA + '</p>' : '') +
       '<div class="cfxd-esc" aria-live="polite"></div><p class="cfxd-ej">' + IC('▶️ ', 'play') + 'Ejemplo con datos inventados: no usa ni cambia nada de tu negocio. <a href="#" data-otra>Ver otra vez</a></p>' +
-      (x.precio ? '<p class="cfxd-precio">' + pesos(x.precio) + '<small>/mes</small></p>' : '') +
+      // Ya lo tiene: se dice POR QUÉ (gratis por ahora, regalo, prueba…) en vez de mostrar solo el precio, que parecía sin candado.
+      (activo && !pack ? '<p class="cfxd-esta">' + (sinPlan ? IC('🔒 ', 'candado') + 'Viene con la versión Pro' : porQue(D, mod)) + '</p>' : x.precio ? '<p class="cfxd-precio">' + pesos(x.precio) + '<small>/mes</small></p>' : '') +
       '<div class="cfxd-btns">' +
       (x.nota && !activo ? PRONTO(x) + '<button type="button" class="si" disabled>' + IC('🔜 ', 'reloj') + 'Pronto</button>' : activo ? '' : D.dueno && !pack && mod.regalo && mod.regalo_meses ? '<button type="button" class="si" data-regalo>' + IC('🎁 ', 'regalo') + 'Activar gratis ' + mod.regalo_meses + (mod.regalo_meses === 1 ? ' mes' : ' meses') + '</button>'
         : D.dueno ? '<button type="button" class="' + (puedeProbar ? '' : 'si') + '" data-comprar>Comprar</button>' : '<p class="cfxd-sub" style="text-align:center">Pídele al dueño del negocio que lo active en ' + IC('🧩', 'apps', 'en') + ' Módulos.</p>') +

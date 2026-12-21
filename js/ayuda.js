@@ -1788,7 +1788,7 @@
         '.cfx-lz .cfx-lz-ico{font-size:40px;line-height:1;margin:12px 0 6px}.cfx-lz h2{margin:0 0 4px;font-size:20px;overflow-wrap:anywhere}.cfx-lz p{margin:4px 0;color:var(--cfx-texto-2,#5b6472);font-size:14px;line-height:1.4;overflow-wrap:anywhere}' +
         '.cfx-lz .cfx-lz-demo{text-align:left;margin:12px 0 4px}.cfx-lz .cfx-lz-demo:empty{display:none}.cfx-lz .cfx-lz-btns{display:grid;gap:8px;margin-top:14px}' +
         '.cfx-lz .cfx-lz-btns button{min-height:44px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;border:1px solid var(--cfx-borde,rgba(100,116,139,.35));background:transparent;color:inherit;width:100%}' +
-        '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:#fff}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
+        '.cfx-lz .cfx-lz-btns .si{background:var(--brand,#2563eb);border-color:var(--brand,#2563eb);color:var(--brand-ink,#fff)}.cfx-lz .cfx-lz-btns .cfx-lz-no{border:0;font-weight:600;color:var(--cfx-texto-2,#5b6472);min-height:36px}';
       document.head.appendChild(st);
     }
     const d = document.createElement('dialog'); d.className = 'cfx-lz'; d.dataset.clave = m.clave;
@@ -3188,7 +3188,8 @@
     inteligencia: 'ia asistente',
     plan: 'plan premium modulos invitar verificar'
   }).forEach(([c, ks]) => ks.split(' ').forEach((k) => { CAT_DE[k] = c; }));
-  const FIJOS = /^(Configuración|Cuenta y ayuda)$/;
+  //   x.apagado: true (módulo que el negocio no tiene encendido) → va a la pestaña 'Apagados', todos juntos; al encenderse vuelve a su categoría.
+  const FIJOS = /^(Configuración|Cuenta y ayuda)$/, APAGADOS = 'Apagados';
   const CFX_CATEGORIAS = {
     lista: CATS,
     de: (k) => CAT_DE[k] || null,  // null = sin categoría de fábrica
@@ -3198,6 +3199,7 @@
       o = o || {}; const N = o.nombres || {};
       const L = (items || []).filter(Boolean).map((x, i) => {
         if (FIJOS.test(x.grupo || '')) return { x, i, p: 99 };
+        if (x.apagado) return { x: Object.assign({}, x, { grupo: APAGADOS }), i, p: 98 };
         const c = (x.cat && CATS.some((y) => y.k === x.cat)) ? x.cat : CAT_DE[x.k];
         if (!c) { const j = CATS.findIndex((y) => CFX_CATEGORIAS.nombre(y.k, N) === x.grupo); return { x, i, p: j < 0 ? 50 : j }; }
         return { x: Object.assign({}, x, { grupo: CFX_CATEGORIAS.nombre(c, N), cfxCat: c }), i, p: CATS.findIndex((y) => y.k === c) };
