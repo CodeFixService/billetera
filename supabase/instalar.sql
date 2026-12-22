@@ -7054,6 +7054,7 @@ language sql stable security definer set search_path = '' as $$
     when 'garantias'     then public._cfx_usado_tabla('cfx_garantias', 'negocio', p_negocio)
     when 'ficha'         then public._cfx_usado_tabla('cfx_fichas', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_fichas_cfg', 'negocio', p_negocio)
     when 'arriendos'     then public._cfx_usado_tabla('cfx_arr_items', 'negocio', p_negocio) or public._cfx_usado_tabla('cfx_arriendos', 'negocio', p_negocio)
+                              or public._cfx_usado_tabla('cfx_arr_conf', 'negocio', p_negocio)  -- G216: solo escribió su contrato
     when 'ofertas'       then public._cfx_usado_tabla('cfx_ofertas', 'negocio', p_negocio)
     when 'tallas'        then public._cfx_usado_tabla('cfx_tallas_cfg', 'negocio', p_negocio)
     when 'giftcards'     then public._cfx_usado_tabla('cfx_giftcards', 'negocio', p_negocio)
@@ -15512,6 +15513,8 @@ revoke all on function public.cfx_arriendos_caja_app(uuid, int, text, text) from
 -- Se registran 1 vez (insert … on conflict do nothing: lo que Josué edite en el CM nunca se pisa). Orden = el de la lista.
 -- ⭐ Premium de fábrica: 🔔 aviso_vence · 💵 cierre_caja. Módulo nuevo: agregarlo al final de la lista (llega APAGADO, de pago, con el precio general).
 do $$ begin perform public.cfx_modulos_fichas(array['acuerdo', 'contador', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'cierre_caja', 'aviso_vence', 'estudio', 'suscripciones', 'ia', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas'], array['aviso_vence', 'cierre_caja']); end $$;  -- G209 f: + 💬 ofertas (llega APAGADO)  -- G209 e: + 📅 arriendos (llega APAGADO)  -- G209 d: + 🛡️ garantias, 📋 ficha, 📏 tallas (llegan APAGADOS) · G208: + 🧠 ia (llega APAGADO) · G209 c: + 📦 encargos (llega APAGADO)
+-- G216 🙈 No calzan con cobranza: ocultos de fábrica (no se borran; quien los tiene o los usó los sigue viendo). Josué los muestra en CM → 🧩 Módulos → 👁️ Mostrar.
+do $$ begin perform public.cfx_modulos_ocultos_fabrica(array['ficha', 'tallas', 'ofertas', 'arriendos', 'garantias']); end $$;
 -- G210 🚀 Clasificación de fábrica de esta app (solo PROPUESTA: la aplica Josué con 🧹 en CM → 🧩 Módulos → 🚀 Lanzamientos; nada cambia solo).
 -- free = 🎁 gratis para todos · premio = ⭐ incluido en Premium · espera = se lanza uno a uno, en este orden (lo que trae plata y retiene primero).
 create or replace function public.cfx_modulos_plan_app() returns jsonb
