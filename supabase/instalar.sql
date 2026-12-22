@@ -17,7 +17,7 @@ grant usage on schema privado to authenticated;
 -- ---------- Configuración interna ----------
 create table if not exists privado.config (clave text primary key, valor text not null);
 insert into privado.config values
-  ('version_bd', '111'),
+  ('version_bd', '112'),
   ('admin_email', 'juanjosuecastilloloyola@gmail.com'),
   ('url_proyecto', 'https://zbgfvxsqajtixjzxoxeu.supabase.co'),
   ('zona', 'America/Santiago'),
@@ -3550,8 +3550,8 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
   return (select coalesce(jsonb_agg(x order by x.creado desc), '[]') from (
-    select id, cuenta, email, nombre, rol, periodo, meses, producto, monto, medio, mp_pago, nota, estado, dias, motivo, creado, resuelto, comprobante is not null as con_comprobante, hasta, regalo, key_regalo, boleta,
-      public.cfx_dias_sugeridos(g) as sugeridos,
+    select id, cuenta, email, nombre, rol, periodo, meses, producto, monto, medio, mp_pago, nota, estado, dias, motivo, creado, resuelto, comprobante is not null as con_comprobante, hasta, regalo, key_regalo, boleta, cupon,
+      estado = 'pendiente' and public.cfx_cupon_fuera(g) is not null as cupon_no, public.cfx_dias_sugeridos(g) as sugeridos,
       (select count(*) from public.cfx_pagos z where z.cuenta = g.cuenta and z.estado = 'aprobado') as aprobados
     from public.cfx_pagos g where p_estado = 'todos' or estado = p_estado order by creado desc limit 200) x);
 end $$;
@@ -3582,16 +3582,38 @@ begin
   return (select comprobante from public.cfx_pagos where id = p_id);
 end $$;
 
+-- 🏷️ Cupón "solo primera compra" (cfx_cupones.primera, ej. PRIMERACOMPRA): ¿esta cuenta, o su negocio, ya tiene un pago aprobado?
+create or replace function public.cfx_compro_antes(p_cuenta uuid, p_rol text, p_menos uuid default null) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.cfx_pagos where cuenta = p_cuenta and estado = 'aprobado' and id is distinct from p_menos) then return true; end if;
+  return p_rol = 'negocio' and exists (select 1 from public.cfx_pagos p where p.rol = 'negocio' and p.estado = 'aprobado' and p.cuenta <> p_cuenta and p.id is distinct from p_menos
+    and public.cfx_negocio_cuenta(p.cuenta) = public.cfx_negocio_cuenta(p_cuenta));
+end $$;
+-- Si el pago trae un cupón de primera compra que YA no le corresponde, devuelve su % (si corresponde o no es de ese tipo: null).
+create or replace function public.cfx_cupon_fuera(g public.cfx_pagos) returns int
+language plpgsql stable security definer set search_path = '' as $$
+declare p int;
+begin
+  if g.cupon is null or g.producto is not null or g.periodo = 'otro' then return null; end if;
+  select pct into p from public.cfx_cupones where codigo = g.cupon and primera;
+  if p is null or not public.cfx_compro_antes(g.cuenta, g.rol, g.id) then return null; end if;
+  return p;
+end $$;
+revoke all on function public.cfx_compro_antes(uuid, text, uuid), public.cfx_cupon_fuera(public.cfx_pagos) from public, anon, authenticated;
+
 -- Días que corresponden a un pago (siempre días enteros): mensual 30, anual 365, N meses = N × 30, primer pago lo configurado,
 -- y "otro monto" en proporción al precio mensual (sin contar el cargo por pago online).
 create or replace function public.cfx_dias_sugeridos(g public.cfx_pagos) returns int
 language plpgsql stable security definer set search_path = '' as $$
-declare c jsonb := (select valor from public.cfx_config where clave = 'pagos'); m numeric; pct numeric; neto numeric;
+declare c jsonb := (select valor from public.cfx_config where clave = 'pagos'); m numeric; pct numeric; neto numeric; d int; f int;
 begin
-  if g.periodo = 'inicio' then return coalesce((c #>> '{negocio,inicio_dias}')::int, 30); end if;
-  if g.periodo = 'mensual' then return 30; end if;
-  if g.periodo = 'anual' then return 365; end if;
-  if g.periodo = 'meses' then return 30 * coalesce(g.meses, 1); end if;
+  d := case g.periodo when 'inicio' then coalesce((c #>> '{negocio,inicio_dias}')::int, 30) when 'mensual' then 30 when 'anual' then 365
+       when 'meses' then 30 * coalesce(g.meses, 1) end;
+  if d is not null then
+    f := public.cfx_cupon_fuera(g);  -- 🏷️ cupón de primera compra repetido: los días que alcanza lo que pagó
+    return case when f is null then d else greatest(1, floor(d * (100 - f) / 100.0))::int end;
+  end if;
   m := nullif((c #>> array[case when g.rol = 'cliente' then 'cliente' else 'negocio' end, 'mensual'])::numeric, 0);
   pct := case g.medio when 'link' then coalesce((c ->> 'comision_pct')::numeric, 0) when 'tarjeta' then coalesce((c #>> '{tarjeta,comision_pct}')::numeric, 0) else 0 end;
   neto := g.monto / (1 + pct / 100);
@@ -3619,11 +3641,21 @@ revoke all on function public.cfx_pago_key(public.cfx_pagos, int, text, text) fr
 -- Aprueba un pago pendiente y activa lo que pagó (lo usan el administrador y el pago automático de Mercado Pago).
 create or replace function public.cfx_pago_aprobar(p_id uuid, p_dias int default null, p_motivo text default '') returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare g public.cfx_pagos; d int; h timestamptz;
+declare g public.cfx_pagos; d int; h timestamptz; cup text;
 begin
   select * into g from public.cfx_pagos where id = p_id and estado = 'pendiente' for update;
   if g.id is null then raise exception 'Pago no encontrado o ya resuelto'; end if;
+  -- Dos pagos de la misma cuenta se aprueban de a uno: así el cupón de primera compra sirve en uno solo.
+  perform pg_advisory_xact_lock(hashtextextended('cfx-pago:' || g.cuenta::text, 0));
   d := coalesce(p_dias, public.cfx_dias_sugeridos(g));
+  if public.cfx_cupon_fuera(g) is not null then
+    if d > public.cfx_dias_sugeridos(g) then
+      raise exception 'El cupón % es solo para la primera compra y esta cuenta ya tiene un pago aprobado. Por lo que pagó van % días: aprueba con esos días o recházalo.', g.cupon, public.cfx_dias_sugeridos(g);
+    end if;
+    cup := g.cupon; g.cupon := null;
+    update public.cfx_pagos set cupon = null where id = p_id;  -- no cuenta como uso del cupón
+    p_motivo := left(coalesce(p_motivo, ''), 90) || ' · 🏷️ ' || cup || ' es solo para la primera compra: ' || d || ' días por lo pagado';
+  end if;
   if d < 0 or d > 3660 then raise exception 'Días no válidos'; end if;
   if g.regalo and d > 0 then
     perform public.cfx_pago_key(g, d, 'aprobado', p_motivo);
@@ -3632,7 +3664,8 @@ begin
   if d > 0 and g.producto is not null then h := public.cfx_modulos_dar(public.cfx_negocio_cuenta(g.cuenta), g.producto, d, 'pago');
   elsif d > 0 then h := public.cfx_dar_premium(g.cuenta, g.rol, d); end if;
   update public.cfx_pagos set estado = 'aprobado', dias = d, hasta = h, motivo = left(coalesce(p_motivo, ''), 200), resuelto = now(), comprobante = null where id = p_id;
-  perform public.cfx_avisar(g.cuenta, '✅ Pago aprobado', case when h is not null then case when g.producto is not null then '🧩 Módulo activo' else 'Premium activo' end || ' hasta el ' || to_char(h at time zone 'America/Santiago', 'DD/MM/YYYY') || '. ¡Gracias!' else 'Gracias, tu pago quedó registrado.' end);
+  perform public.cfx_avisar(g.cuenta, '✅ Pago aprobado', case when h is not null then case when g.producto is not null then '🧩 Módulo activo' else 'Premium activo' end || ' hasta el ' || to_char(h at time zone 'America/Santiago', 'DD/MM/YYYY') || '. ¡Gracias!' else 'Gracias, tu pago quedó registrado.' end
+    || case when cup is not null then ' El cupón ' || cup || ' vale solo en la primera compra: te dimos ' || d || ' días por lo que pagaste.' else '' end);
   return jsonb_build_object('estado', 'aprobado', 'dias', d, 'hasta', h);
 end $$;
 revoke all on function public.cfx_pago_aprobar(uuid, int, text) from public, anon, authenticated;
@@ -3854,6 +3887,8 @@ begin
     if public.cfx_modulo_pronto(p_producto) is not null then raise exception '🔜 Todavía no disponible: %', public.cfx_modulo_pronto(p_producto); end if;  -- G163
     cup := null;
   end if;
+  if coalesce(p_regalo, false) and cup is not null and exists (select 1 from public.cfx_cupones where codigo = cup and primera) then
+    raise exception 'El cupón % es para tu primera compra y no sirve para regalos. Quítalo para seguir.', cup; end if;
   if exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio not in ('mp', 'flow')) then raise exception 'Ya tienes un pago en revisión. Te avisamos apenas se apruebe.'; end if;
   if (select count(*) from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and medio in ('mp', 'flow') and creado > now() - interval '1 day') >= 10 then raise exception 'Demasiados intentos hoy. Escribe a soporte.'; end if;
   monto := public.cfx_mp_monto(p_periodo, p_meses, p_producto, cup);
@@ -4497,6 +4532,13 @@ alter table public.cfx_keys add column if not exists item text not null default 
 create table if not exists public.cfx_cupones (
   codigo text primary key check (codigo ~ '^[A-Z0-9-]{3,20}$'), pct int not null check (pct between 1 and 100), usos_max int, usos int not null default 0,
   vence date, activo boolean not null default true, creado timestamptz not null default now());
+-- 🏷️ primera = solo sirve si la cuenta (o su negocio) no tiene ningún pago aprobado. Se revisa al aplicarlo y otra vez al aprobar (pagos.sql).
+alter table public.cfx_cupones add column if not exists primera boolean not null default false;
+-- PRIMERACOMPRA viene de fábrica UNA sola vez: si después se cambia, pausa o borra en el CM, volver a correr este SQL no lo toca.
+do $$ begin
+  insert into public.cfx_config (clave, valor) values ('cupon_fabrica', '"PRIMERACOMPRA"') on conflict (clave) do nothing;
+  if found then insert into public.cfx_cupones (codigo, pct, primera) values ('PRIMERACOMPRA', 40, true) on conflict (codigo) do nothing; end if;
+end $$;
 create table if not exists public.cfx_verificaciones (
   cuenta uuid primary key, email text not null default '', nombre text not null default '', rut text not null, documento text not null default '',
   frente text, reverso text, selfie text, estado text not null default 'pendiente' check (estado in ('pendiente', 'aprobada', 'rechazada')),
@@ -4702,12 +4744,17 @@ end $$;
 -- ---------- Cupones de descuento (se aplican al pagar Premium) ----------
 create or replace function public.cfx_cupon_ver(p_codigo text) returns int
 language plpgsql stable security definer set search_path = '' as $$
-declare c public.cfx_cupones;
+declare c public.cfx_cupones; y jsonb;
 begin
   if auth.uid() is null then raise exception 'Inicia sesión'; end if;
   select * into c from public.cfx_cupones where codigo = upper(trim(coalesce(p_codigo, '')));
   if c.codigo is null or not c.activo or (c.vence is not null and c.vence < current_date) or (c.usos_max is not null and c.usos >= c.usos_max) then
     raise exception 'Cupón no válido o vencido';
+  end if;
+  if c.primera then
+    y := public.cfx_yo();
+    if public.cfx_compro_antes(coalesce((y ->> 'id')::uuid, auth.uid()), y ->> 'rol') then
+      raise exception 'El cupón % es solo para tu primera compra, y ya tienes un pago aprobado. Puedes pagar al precio normal.', c.codigo; end if;
   end if;
   return c.pct;
 end $$;
@@ -4717,12 +4764,14 @@ begin
   perform privado.solo_admin();
   return (select coalesce(jsonb_agg(to_jsonb(c) order by c.creado desc), '[]') from public.cfx_cupones c);
 end $$;
-create or replace function public.cfx_cupon_guardar(p_codigo text, p_pct int, p_usos_max int default null, p_vence date default null, p_activo boolean default true) returns void
+drop function if exists public.cfx_cupon_guardar(text, int, int, date, boolean);
+-- p_primera null = dejar como está (un CM sin actualizar no le quita la regla al cupón).
+create or replace function public.cfx_cupon_guardar(p_codigo text, p_pct int, p_usos_max int default null, p_vence date default null, p_activo boolean default true, p_primera boolean default null) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
-  insert into public.cfx_cupones (codigo, pct, usos_max, vence, activo) values (upper(trim(p_codigo)), p_pct, p_usos_max, p_vence, coalesce(p_activo, true))
-  on conflict (codigo) do update set pct = excluded.pct, usos_max = excluded.usos_max, vence = excluded.vence, activo = excluded.activo;
+  insert into public.cfx_cupones as x (codigo, pct, usos_max, vence, activo, primera) values (upper(trim(p_codigo)), p_pct, p_usos_max, p_vence, coalesce(p_activo, true), coalesce(p_primera, false))
+  on conflict (codigo) do update set pct = excluded.pct, usos_max = excluded.usos_max, vence = excluded.vence, activo = excluded.activo, primera = coalesce(p_primera, x.primera);
   perform public.cfx_anotar('cupón', upper(trim(p_codigo)) || ' ' || p_pct || '%');
 end $$;
 create or replace function public.cfx_cupon_borrar(p_codigo text) returns void
@@ -4852,11 +4901,11 @@ grant execute on function public.cfx_humano_guardar(text, text) to authenticated
 revoke all on function public.cfx_anotar(text, text), public.cfx_cupon_usado() from public, anon, authenticated;
 revoke all on function public.cfx_registro_lista(int), public.cfx_planes(), public.cfx_plan_guardar(text, text, jsonb, jsonb), public.cfx_textos(), public.cfx_texto_guardar(text, text),
   public.cfx_aviso_masivo(text, text, text), public.cfx_keys_crear(int, text, int, text, text), public.cfx_keys_lista(), public.cfx_key_revocar(uuid), public.cfx_key_canjear(text),
-  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean), public.cfx_cupon_borrar(text),
+  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean, boolean), public.cfx_cupon_borrar(text),
   public.cfx_verif_estado(), public.cfx_verif_enviar(text, text, text, text, text), public.cfx_verif_lista(text), public.cfx_verif_fotos(uuid), public.cfx_verif_resolver(uuid, boolean, text) from public, anon;
 grant execute on function public.cfx_registro_lista(int), public.cfx_planes(), public.cfx_plan_guardar(text, text, jsonb, jsonb), public.cfx_textos(), public.cfx_texto_guardar(text, text),
   public.cfx_aviso_masivo(text, text, text), public.cfx_keys_crear(int, text, int, text, text), public.cfx_keys_lista(), public.cfx_key_revocar(uuid), public.cfx_key_canjear(text),
-  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean), public.cfx_cupon_borrar(text),
+  public.cfx_cupon_ver(text), public.cfx_cupones_lista(), public.cfx_cupon_guardar(text, int, int, date, boolean, boolean), public.cfx_cupon_borrar(text),
   public.cfx_verif_estado(), public.cfx_verif_enviar(text, text, text, text, text), public.cfx_verif_lista(text), public.cfx_verif_fotos(uuid), public.cfx_verif_resolver(uuid, boolean, text) to authenticated;
 revoke all on function public.cfx_planes_app(), public.cfx_plan_guardar_app(text, text, jsonb, jsonb), public.cfx_textos_app(), public.cfx_texto_guardar_app(text, text),
   public.cfx_destinatarios(text), public.cfx_marcar_verificado(uuid, boolean) from public, anon, authenticated;

@@ -1,6 +1,6 @@
 {
-  "version": "1.21.199",
-  "bd": 111,
+  "version": "1.21.200",
+  "bd": 112,
   "funcion": "1.4.4",
-  "notas": "🧠 Asistente: ahora anota ventas, gastos, fiados y pagos (siempre te pregunta antes de guardar), te recuerda cosas con aviso al celular y predice tus ventas."
+  "notas": "🏷️ Nuevo: cupón PRIMERACOMPRA, 40% en tu primer pago de Premium."
 }
