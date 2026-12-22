@@ -211,7 +211,10 @@
         location.replace('app/'); return;
       } catch (e) { /* si falla, se muestra el formulario con el error */ error(e); }
     }
-    if (st.es_admin && !pend) { location.replace('admin/'); return; }
+    if (st.es_admin && !pend) {  // G217: el admin va al Centro de Mando (admin/ desvía); el 🤝 socio, a su panel. Sin respuesta → admin/socio/, donde el núcleo vuelve a decidir.
+      const socio = await rpc('cfx_es_socio').catch(() => true);
+      location.replace(socio ? 'admin/socio/' : 'admin/'); return;
+    }
     return pantallaNegocio(pend && pend.tipo === 'negocio' ? pend : null, st);
   }
 
@@ -223,7 +226,7 @@
       campo('Nombre del negocio', nombre), campo('Rubro', rubro),
       el('label', { class: 'check', for: 'acepta' }, acepta, el('span', null, 'Acepto los ', el('a', { href: 'legal/#terminos', target: '_blank' }, 'Términos'), ' y la ', el('a', { href: 'legal/#privacidad', target: '_blank' }, 'Privacidad'), '.')),
       el('div', { class: 'error general' }), el('button', { class: 'btn primario ancho', type: 'submit' }, 'Crear mi billetera'),
-      st && st.es_admin ? el('a', { class: 'btn texto ancho mt', href: 'admin/' }, 'Ir al panel de administración') : null,
+      st && st.es_admin ? el('a', { class: 'btn texto ancho mt', href: 'admin/socio/' }, 'Ir al panel de administración') : null,
       el('button', { class: 'btn texto ancho', type: 'button', onclick: salir }, 'Cerrar sesión'));
     form.onsubmit = async (e) => {
       e.preventDefault();

@@ -8,7 +8,8 @@ Leer esto antes que el código (G42j). Repo `billetera` (carpeta Emprendedor) ·
 | `/` | Portada, crear cuenta, entrar, recuperar clave, invitaciones de ayudante | index.html + js/inicio.js |
 | `/app/` | App del negocio: Inicio, ＋ Ingreso (CFX_VENTA) / － Gasto, clientes y fiados/cuotas, Caja (abrir y cerrar), Más | js/app.js (+ js/core.js) |
 | `/c/` | Link del cliente: código + PIN, ve saldo y cuotas, sube comprobantes | js/portal.js |
-| `/admin/` | Panel propio (G193: el panel vive en CM → Control → 🧭 Panel) | js/admin.js |
+| `/admin/` | G217 ↪️ Solo desvía al CM (sin núcleo). El panel vive en CM → Control → 🧭 Panel | admin/index.html |
+| `/admin/socio/` | Panel de los 🤝 socios (CM → Control → Socios); el admin que entra salta al CM | js/admin.js |
 - Propios: `js/app.js`, `js/core.js` (VERSION/BD l.4-5), `js/inicio.js`, `js/portal.js`, `js/admin.js`, `js/config.js` (⚠️ correo: solo Edit). El resto de `js/*.js` = núcleo.
 - Escrituras por `escribir()` → CFX_COLA (G199, sin internet). Buscador: opciones del Más con `extra` (G212: "cierre de caja" encuentra Caja).
 - Base: `supabase/instalar.sql` ('version_bd' l.20) · función Edge `enviar`.

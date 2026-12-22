@@ -11,14 +11,14 @@
   const PLAN = { pro: 'Pro', prueba: 'Prueba Pro', free: 'Free' };
   const L = (x) => (Array.isArray(x) ? x : []); // listas que pueden faltar si la base de datos es antigua
   const bdVieja = (cfg) => Number((cfg && cfg.version_bd) || 0) < LC.BD;
-  const salir = async () => { await sb.auth.signOut().catch(() => {}); location.replace('../#ingresar'); };
+  const salir = async () => { await sb.auth.signOut().catch(() => {}); location.replace('../../#ingresar'); };
   $('#salir').onclick = salir;
 
   async function arrancar() {
     const { data } = await sb.auth.getSession();
-    if (!data.session) { location.replace('../#ingresar'); return; }
+    if (!data.session) { location.replace('../../#ingresar'); return; }
     const st = await rpc('mi_estado');
-    if (!st.es_admin) { pintar(el('div', { class: 'vacio' }, el('span', { class: 'ico' }, '🔒'), 'Solo el administrador puede entrar aquí.', el('br'), el('a', { href: '../app/' }, 'Volver a la app'))); return; }
+    if (!st.es_admin) { pintar(el('div', { class: 'vacio' }, el('span', { class: 'ico' }, '🔒'), 'Solo el administrador puede entrar aquí.', el('br'), el('a', { href: '../../app/' }, 'Volver a la app'))); return; }
     if (bdVieja(st.config)) document.querySelector('.app').insertBefore(el('a', { class: 'banda error', href: '#ajustes', style: 'text-decoration:none' },
       el('span', null, '⚠️ La base de datos está en v' + (st.config.version_bd || '4 o menos') + ' y esta versión de la app necesita v' + LC.BD + '. Corre la consulta de actualización.'), el('span', { class: 'btn chico' }, 'Ver cómo')), document.getElementById('vista'));
     LC.revisarVersion(st.config, (txt, fn) => {
@@ -262,7 +262,7 @@
   }
   const copiarFuncion = async () => {
     try {
-      const t = await (await fetch('../supabase/functions/enviar/corto.ts?t=' + Date.now(), { cache: 'no-store' })).text();
+      const t = await (await fetch('../../supabase/functions/enviar/corto.ts?t=' + Date.now(), { cache: 'no-store' })).text();
       if (!/^import /m.test(t)) throw new Error('No se pudo leer corto.ts');
       copiar(t.split('\n').filter((x) => !x.startsWith('--') && !x.startsWith('//')).join('\n').trim(), 'Código copiado ✓ Pégalo en Edge Functions → enviar → Deploy');
     } catch (e) { toast('No se pudo copiar: ' + e.message, { error: true }); }

@@ -43,7 +43,7 @@
     // Núcleo (premium.js): con Pro la billetera se ve dorada y la primera vez saluda.
     // Núcleo (ayuda.js): cabecera común [campana][FREE/PRO][foto], menú de la cuenta, ayuda y sensación Premium.
     window.CFX_AYUDA_PEND = { rpc: (f, x) => LC.rpc(f, x), app: 'billetera', admin: !!S.st.es_admin, premium: S.st.plan.estado === 'pro', pro: S.st.plan.estado !== 'free', id: S.uid, hasta: S.st.plan.hasta,
-      beneficios: LC.plan(S.st.config, 'pro').beneficios, nombre: S.neg.nombre, email: (S.st.email || ''), cuenta: '#cuenta', panel: S.st.es_admin ? '../admin/' : null, salir };
+      beneficios: LC.plan(S.st.config, 'pro').beneficios, nombre: S.neg.nombre, email: (S.st.email || ''), cuenta: '#cuenta', panel: S.st.es_admin ? '../admin/socio/' : null, salir };
     if (window.CFX_AYUDA) window.CFX_AYUDA.iniciar(window.CFX_AYUDA_PEND);
     if (esDueno() && S.cx && S.cx.bloqueado) CFX_PAGOS.abrir({ rpc, salir });
     window.addEventListener('online', () => { red(); sincronizar(); });
@@ -1268,7 +1268,7 @@
       { k: 'letra', ico: '🔠', t: 'Letra más grande', dato: document.documentElement.classList.contains('grande') ? 'Sí' : 'No', grupo: 'Configuración', accion: () => {
         const on = !document.documentElement.classList.contains('grande'); document.documentElement.classList.toggle('grande', on); local.set('lc-letra-grande', on); vMas(); } },
       { k: 'ayuda', ico: icoH('ayuda', 20), t: 'Ayuda', d: 'Preguntas frecuentes', grupo: 'Configuración', abrir: enHoja(vAyuda), alCerrar: fueraHoja },
-      S.st.es_admin && { k: 'panel', ico: icoH('escudo', 20), t: 'Administración', grupo: 'Tu plan', ir: '../admin/' }
+      S.st.es_admin && { k: 'panel', ico: icoH('escudo', 20), t: 'Administración', grupo: 'Tu plan', ir: '../admin/socio/' }
     ];
     window.CFX_MENU.montar(caja, items, { categorias: true });  // G207 🗂️ categorías universales (núcleo CFX_CATEGORIAS)
   }

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Administración · Billetera</title>
+  <meta name="theme-color" content="#334155">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="manifest" href="../../manifest.webmanifest">
+  <link rel="icon" href="../../icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/vendor/bootstrap-utilities.min.css">
+<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/tema.css">
+<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script defer fetchpriority="high" src="../../js/errores.js"></script>
+<script defer fetchpriority="high" src="../../js/cola.js"></script>
+<script defer fetchpriority="high" src="../../js/equipos.js"></script>
+<script defer fetchpriority="high" src="../../js/seguro.js"></script>
+<script defer fetchpriority="high" src="../../js/carga.js"></script>
+<script defer fetchpriority="high" src="../../js/humano.js"></script>
+</head>
+<body>
+  <div class="app con-nav">
+    <header class="barra-sup"><h1>Administración</h1><button class="btn chico" id="salir" type="button">🚪 Cerrar sesión</button></header>
+    <main id="vista"><div class="vacio"><div class="spinner" style="margin:40px auto"></div></div></main>
+    <footer class="pie">Billetera v<span id="ver"></span></footer>
+  </div>
+  <nav class="nav" id="nav" aria-label="Menú de administración">
+    <a href="#resumen" data-v="resumen"><span class="ico" data-ico="grafico">📈</span>Resumen</a>
+    <a href="#negocios" data-v="negocios"><span class="ico" data-ico="tienda">🏪</span>Billeteras</a>
+    <a href="#registro" data-v="registro"><span class="ico" data-ico="recibo">📜</span>Registro</a>
+    <a href="#ajustes" data-v="ajustes"><span class="ico" data-ico="ajustes">⚙️</span>Ajustes</a>
+  </nav>
+  <script defer fetchpriority="high" src="../../vendor/supabase.js"></script>
+  <script defer fetchpriority="high" src="../../js/config.js"></script>
+  <script defer fetchpriority="high" src="../../js/core.js"></script>
+  <script defer fetchpriority="high" src="../../js/admin.js"></script>
+<script defer fetchpriority="high" src="../../js/iconos.js"></script>
+<script defer fetchpriority="high" src="../../js/instalar.js"></script>
+<script type="module">window.CFX_BARRA = { orden: ['resumen', 'negocios', '+', 'registro', 'ajustes'], nuevo: { texto: 'Cuenta', ir: 'negocios', click: '#bCrearCta' } }; // pagos de conexiones extra: CM → Pagos</script>
+<script defer fetchpriority="high" src="../../js/barra.js"></script>
+<script defer fetchpriority="high" src="../../js/auto.js"></script>
+<script defer fetchpriority="high" src="../../js/fotos.js"></script>
+<script defer fetchpriority="high" src="../../js/voz.js"></script>
+<script defer fetchpriority="high" src="../../js/respaldo.js"></script>
+<script defer fetchpriority="high" src="../../js/pagos.js"></script>
+<script defer fetchpriority="high" src="../../js/verificar.js"></script>
+<script defer fetchpriority="high" src="../../js/premium.js"></script>
+<script defer fetchpriority="high" src="../../js/ayuda.js"></script>
+<script defer fetchpriority="high" src="../../js/datos.js"></script>
+<script defer fetchpriority="high" src="../../js/vitrina.js"></script>
+<script defer fetchpriority="high" src="../../js/ui.js"></script>
+<script defer fetchpriority="high" src="../../js/filtro.js"></script>
+<script defer fetchpriority="high" src="../../js/limpiar.js"></script>
+<script defer fetchpriority="high" src="../../js/buscar.js"></script>
+<script defer fetchpriority="high" src="../../js/empresa.js"></script>
+</body>
+</html>

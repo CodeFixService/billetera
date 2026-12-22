@@ -2,57 +2,29 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Administración · Billetera</title>
-  <meta name="theme-color" content="#334155">
   <meta name="robots" content="noindex, nofollow">
-  <link rel="manifest" href="../manifest.webmanifest">
-  <link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../css/vendor/bootstrap-utilities.min.css">
-<link rel="stylesheet" href="../css/app.css">
-<link rel="stylesheet" href="../css/tema.css">
-<script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
-<script defer fetchpriority="high" src="../js/errores.js"></script>
-<script defer fetchpriority="high" src="../js/cola.js"></script>
-<script defer fetchpriority="high" src="../js/equipos.js"></script>
-<script defer fetchpriority="high" src="../js/seguro.js"></script>
-<script defer fetchpriority="high" src="../js/carga.js"></script>
-<script defer fetchpriority="high" src="../js/humano.js"></script>
+  <style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui,sans-serif;text-align:center;padding:40px 16px}</style>
+  <!-- G217 ↪️ Solo desvía al Centro de Mando, sin el núcleo (sincronizar.py la salta). El panel de los 🤝 socios (el CM no los deja entrar) sigue en admin/socio/. -->
+  <script>
+    (function () {
+      var h = location.hostname, p = h.split('.'), base = 'https://centromando.codefixservice.workers.dev/', s = null;
+      try { s = JSON.parse(localStorage.getItem('cfx:sitio') || 'null'); } catch (e) { /* sin datos guardados */ }
+      // Mismas reglas que web('saas', 'cm') del núcleo: dominio propio de CodeFix → cm.<dominio> · Workers y pruebas → los Workers de la cuenta.
+      if (s && s.activo && /^[a-z0-9.-]+\.[a-z]{2,24}$/.test(s.dominio || '')) base = 'https://cm.' + s.dominio + '/';
+      else if (/\.workers\.dev$/.test(h) && p.length >= 4) base = 'https://centromando.' + p.slice(1).join('.') + '/';
+      else if (p.length >= 3 && !/^[\d.]+$|(github\.io|pages\.dev|workers\.dev)$/.test(h)) base = 'https://cm.' + p.slice(1).join('.') + '/';
+      // Los avisos push traen admin/#pagos, #negocios/… y #soporte/…: caen en la pestaña del CM que hace lo mismo.
+      var a = { pagos: 'pagos', soporte: 'mensajes', negocios: 'apps', registro: 'registro' }[location.hash.slice(1).split('/')[0]];
+      window.CM = base + 'admin/' + (a ? '#' + a : '');
+      location.replace(window.CM);
+    })();
+  </script>
 </head>
 <body>
-  <div class="app con-nav">
-    <header class="barra-sup"><h1>Administración</h1><button class="btn chico" id="salir" type="button">🚪 Cerrar sesión</button></header>
-    <main id="vista"><div class="vacio"><div class="spinner" style="margin:40px auto"></div></div></main>
-    <footer class="pie">Billetera v<span id="ver"></span></footer>
-  </div>
-  <nav class="nav" id="nav" aria-label="Menú de administración">
-    <a href="#resumen" data-v="resumen"><span class="ico" data-ico="grafico">📈</span>Resumen</a>
-    <a href="#negocios" data-v="negocios"><span class="ico" data-ico="tienda">🏪</span>Billeteras</a>
-    <a href="#registro" data-v="registro"><span class="ico" data-ico="recibo">📜</span>Registro</a>
-    <a href="#ajustes" data-v="ajustes"><span class="ico" data-ico="ajustes">⚙️</span>Ajustes</a>
-  </nav>
-  <script defer fetchpriority="high" src="../vendor/supabase.js"></script>
-  <script defer fetchpriority="high" src="../js/config.js"></script>
-  <script defer fetchpriority="high" src="../js/core.js"></script>
-  <script defer fetchpriority="high" src="../js/admin.js"></script>
-<script defer fetchpriority="high" src="../js/iconos.js"></script>
-<script defer fetchpriority="high" src="../js/instalar.js"></script>
-<script type="module">window.CFX_BARRA = { orden: ['resumen', 'negocios', '+', 'registro', 'ajustes'], nuevo: { texto: 'Cuenta', ir: 'negocios', click: '#bCrearCta' } }; // pagos de conexiones extra: CM → Pagos</script>
-<script defer fetchpriority="high" src="../js/barra.js"></script>
-<script defer fetchpriority="high" src="../js/auto.js"></script>
-<script defer fetchpriority="high" src="../js/fotos.js"></script>
-<script defer fetchpriority="high" src="../js/voz.js"></script>
-<script defer fetchpriority="high" src="../js/respaldo.js"></script>
-<script defer fetchpriority="high" src="../js/pagos.js"></script>
-<script defer fetchpriority="high" src="../js/verificar.js"></script>
-<script defer fetchpriority="high" src="../js/premium.js"></script>
-<script defer fetchpriority="high" src="../js/ayuda.js"></script>
-<script defer fetchpriority="high" src="../js/datos.js"></script>
-<script defer fetchpriority="high" src="../js/vitrina.js"></script>
-<script defer fetchpriority="high" src="../js/ui.js"></script>
-<script defer fetchpriority="high" src="../js/filtro.js"></script>
-<script defer fetchpriority="high" src="../js/limpiar.js"></script>
-<script defer fetchpriority="high" src="../js/buscar.js"></script>
-<script defer fetchpriority="high" src="../js/empresa.js"></script>
+  <p>Abriendo el Centro de Mando…</p>
+  <p><a id="ir" href="https://centromando.codefixservice.workers.dev/admin/">Abrir ahora</a></p>
+  <script>document.getElementById('ir').href = window.CM;</script>
 </body>
 </html>
