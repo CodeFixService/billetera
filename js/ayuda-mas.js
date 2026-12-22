@@ -120,65 +120,66 @@ cceso en la base de datos) y respaldamos la información. Si ocurre una vulnerac
 "9":"8")+". Menores de edad","Las cuentas de negocio son para mayores de 18 años. Los datos de menores de 14 años solo se tratan con autorización de su madre, padre o representante legal."],[(propio?
 "10":"9")+". Almacenamiento en tu teléfono","La app guarda en tu teléfono solo lo necesario para funcionar (sesión, preferencias, fotos propias y la app para usarla sin internet). No usamos cookies d\
 e publicidad ni rastreadores de terceros."],[(propio?"11":"10")+". Cambios y reclamos","Si cambiamos esta política te avisamos en la app y te pedimos aceptarla de nuevo. Si no quedas conforme con nues\
-tra respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales."]].filter(Boolean)}const secciones=S=>S.map(x=>"<h3>"+esc(x[0])+"</h3><p>"+esc(x[1])+"</p>").join(""),vigencia=n=>esc(
-n)+" · versión "+LEGAL.version+" · vigente desde el "+LEGAL.desde;function terminos(app){const a=app||detectar(),caja=dialogo('<h2>📄 Términos y condiciones</h2><p style="margin:0">'+vigencia(nombreDe(
-a)||"esta app")+'</p><div class="ca-cuerpo">'+secciones(textoTerminos(a))+'</div><div class="ca-pie"><button type="button" data-priv>🔒 Privacidad</button><button type="button" data-cerrar>Entendido</\
-button></div>');caja.querySelector("[data-priv]").onclick=()=>privacidad(a)}function privacidad(app){const a=app||detectar(),caja=dialogo('<h2>🔒 Política de privacidad</h2><p style="margin:0">'+vigencia(
-nombreDe(a)||"esta app")+'</p><div class="ca-cuerpo">'+secciones(textoPrivacidad(a))+'</div><div class="ca-pie"><button type="button" data-term>📄 Términos</button><button type="button" data-cerrar>En\
-tendido</button></div>');caja.querySelector("[data-term]").onclick=()=>terminos(a)}const DER={rectificacion:["✏️","Corregir un dato","¿Qué dato está mal y cuál es el correcto?"],oposicion:["✋",
-"Oponerme a un uso","¿Qué uso de tus datos no quieres?"],bloqueo:["⏸️","Bloquear mis datos","Mientras revisamos, tus datos no se usan para nada más que guardarlos. ¿Por qué? (opcional)"],supresion:[
-"🗑️","Borrar mi cuenta y mis datos","Se borra todo lo que la ley no obliga a guardar. ¿Algo que debamos saber? (opcional)"],acceso:["📄","Acceso"],portabilidad:["📥","Copia de mis datos"]},ESTADO_D={
-pendiente:"En revisión",prorrogada:"En revisión (prorrogada)",respondida:"Respondida",rechazada:"No acogida"},CON_NEGOCIOS=["barberia"],fechaC=x=>x?new Date(x).toLocaleDateString("es-CL",{day:"numer\
-ic",month:"short",year:"numeric"}):"";async function misDatos(){const a=detectar(),caja=dialogo('<h2>🗂️ Mis datos y privacidad</h2><div class="ca-cuerpo" data-md><p>Cargando…</p></div><div class="ca-\
-pie"><button type="button" data-priv>🔒 Política</button><button type="button" data-cerrar>Cerrar</button></div>');caja.querySelector("[data-priv]").onclick=()=>privacidad(a);const z=caja.querySelector(
-"[data-md]");let c,L;try{[c,L]=await Promise.all([N.R("cfx_consent_estado"),N.R("cfx_derechos_mios")])}catch{z.innerHTML="<p>Esta opción llega con la próxima actualización de la app (se actualiza sola\
- en máx. 10 minutos). Mientras, pídelo por el chat de soporte.</p>";return}const sw=(k,t,d)=>'<label class="cfx-md-sw" style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="\
-checkbox" data-c="'+k+'"'+(c[k]?" checked":"")+' style="width:22px;height:22px;flex:none;margin:0"><span><b>'+t+"</b><br><small>"+d+(c.cambiado&&c.cambiado[k]?" · cambiado el "+fechaC(c.cambiado[k]):
-"")+"</small></span></label>";z.innerHTML='<h3>Lo que aceptas</h3><p style="margin:0"><small>Aparte de los términos. Puedes cambiarlo cuando quieras y se respeta al tiro.</small></p>'+sw("ofertas","O\
-fertas y novedades de CodeFix","Avisos con promociones de la app.")+(CON_NEGOCIOS.includes(a)?sw("negocios","Ofertas de los negocios","Promociones de los negocios donde eres cliente."):"")+'<h3>Tus de\
-rechos</h3><button type="button" class="cfx-md-b" data-bajar style="width:100%;margin:4px 0">📥 Descargar mis datos</button><p style="margin:2px 0 8px"><small>Copia de todo lo de tu cuenta en un archi\
-vo (acceso y portabilidad). Es gratis y al instante.</small></p>'+Object.keys(DER).filter(k=>DER[k][2]).map(k=>'<button type="button" class="cfx-md-b" data-t="'+k+'" style="width:100%;margin:4px 0;tex\
-t-align:left">'+DER[k][0]+" "+DER[k][1]+"</button>").join("")+'<div data-form hidden style="margin:8px 0"><p data-preg style="margin:0 0 6px"></p><textarea data-txt rows="3" maxlength="600" style="wid\
-th:100%;box-sizing:border-box"></textarea><button type="button" class="ca-si" data-enviar style="width:100%;margin-top:6px;background:var(--ca-color);color:#fff">Enviar solicitud</button></div><p styl\
-e="margin:6px 0"><small>Respondemos dentro de 30 días corridos (prorrogables una vez por otros 30, avisándote).</small></p><h3>Mis solicitudes</h3><div data-lista></div>';const lista=()=>{z.querySelector(
-"[data-lista]").innerHTML=L.length?L.map(x=>'<div class="cfx-md-sol" style="padding:6px 0;border-top:1px solid rgba(127,127,127,.25)"><b>'+(DER[x.tipo]||["",x.tipo])[0]+" "+esc((DER[x.tipo]||["",x.tipo])[1])+
-"</b> · "+esc(ESTADO_D[x.estado]||x.estado)+"<br><small>"+fechaC(x.creado)+(/pendiente|prorrogada/.test(x.estado)?" · respondemos antes del "+fechaC(x.vence):"")+"</small>"+(x.respuesta?"<br><small>"+
-esc(x.respuesta)+"</small>":"")+"</div>").join(""):'<p style="margin:0"><small>No has hecho solicitudes.</small></p>'};lista();let tipo="";z.onchange=async ev=>{const i=ev.target.closest("[data-c]");if(i){
-i.disabled=!0;try{c=await N.R("cfx_consent_guardar",{p_tipo:i.dataset.c,p_si:i.checked}),aviso(i.checked?"✓ Aceptado":"✓ Ya no te llegan")}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ayuda"),
-i.checked=!i.checked,aviso(e&&e.message||"No se pudo guardar.")}i.disabled=!1}},z.onclick=async ev=>{const b=ev.target.closest("[data-bajar],[data-t],[data-enviar]");if(b){if(b.dataset.t){tipo=b.dataset.
-t;const f=z.querySelector("[data-form]");f.hidden=!1,f.querySelector("[data-preg]").textContent=DER[tipo][0]+" "+DER[tipo][1]+": "+DER[tipo][2],f.querySelector("[data-txt]").focus();return}b.disabled=
-!0;try{if(b.hasAttribute("data-bajar")){const d=await N.R("cfx_mis_datos"),u=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({app:nombreDe(a)||a},d),null,2)],{type:"application/json"})),l=document.
-createElement("a");l.href=u,l.download="mis-datos-"+(a||"app")+"-"+new Date().toISOString().slice(0,10)+".json",document.body.appendChild(l),l.click(),l.remove(),setTimeout(()=>URL.revokeObjectURL(u),
-5e3),aviso("📥 Listo: se descargó tu copia")}else await N.R("cfx_derecho_pedir",{p_tipo:tipo,p_detalle:z.querySelector("[data-txt]").value}),z.querySelector("[data-form]").hidden=!0,z.querySelector(
-"[data-txt]").value="",aviso("✓ Solicitud enviada");L=await N.R("cfx_derechos_mios"),lista()}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ayuda"),aviso(e&&e.message||"No se pudo. Revisa tu inte\
-rnet.")}b.disabled=!1}}}async function pedirLegal(v){const a=detectar(),n=nombreDe(a)||"la app";await new Promise(listo=>{const caja=dialogo("<h2>"+(v?"📄 Actualizamos los términos":"📄 Términos y \
-privacidad")+'</h2><p style="margin:0 0 6px">'+(v?"Pusimos al día los Términos y la Política de privacidad de "+esc(n)+" con la nueva ley de datos personales (Ley 21.719). Léelos y acéptalos para s\
-eguir.":"Para usar "+esc(n)+" lee y acepta los Términos y la Política de privacidad (al día con la Ley 21.719 de datos personales).")+'</p><div class="ca-cuerpo"><details><summary><b>📄 Términos y \
-condiciones</b></summary>'+secciones(textoTerminos(a))+"</details><details><summary><b>🔒 Política de privacidad</b></summary>"+secciones(textoPrivacidad(a))+'</details><p style="margin-top:10px"><\
-small>'+vigencia(n)+'</small></p><label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:14px"><input type="checkbox" data-ok style="width:22px;height:22px;flex:none;mar\
-gin:0"> <span>Leí y acepto los Términos y la Política de privacidad.</span></label><p class="ca-err" style="color:var(--cfx-mal,#dc2626);margin:4px 0 0"></p></div><div class="ca-pie"><button type="but\
-ton" data-salir>Salir</button><button type="button" data-acepto style="background:var(--ca-color);color:#fff">Aceptar</button></div>',listo,!0),err=caja.querySelector(".ca-err");caja.querySelector("[d\
-ata-salir]").onclick=()=>{cerrar(),salir()},caja.querySelector("[data-acepto]").onclick=async ev=>{if(!caja.querySelector("[data-ok]").checked){err.textContent="Marca la casilla para aceptar.";return}
-ev.target.disabled=!0,err.textContent="";try{await N.R("cfx_legal_aceptar",{p_version:LEGAL.version})}catch{ev.target.disabled=!1,err.textContent="No se pudo guardar. Revisa tu internet e intenta de n\
-uevo.";return}try{localStorage.setItem(legalKey(),String(LEGAL.version))}catch{}cerrar()}})}let qrCarga=null;function qrLib(){if(window.qrcode)return Promise.resolve();const rutas=/\/js\/ayuda\.js/.test(
-yo||"")?["vendor/qrcode.js","shared/vendor/qrcode.js"]:["shared/vendor/qrcode.js","vendor/qrcode.js"],una=r=>new Promise((ok,mal)=>{const s=document.createElement("script");s.src=RAIZ+r,s.onload=()=>window.
-qrcode?ok():mal(new Error("Sin QR")),s.onerror=()=>{s.remove(),mal(new Error("No se pudo cargar el QR"))},document.head.appendChild(s)});return qrCarga||(qrCarga=una(rutas[0]).catch(()=>una(rutas[1])).
-catch(e=>{throw qrCarga=null,e}))}async function qrLienzo(texto){await qrLib();const q=window.qrcode(0,"M");q.addData(String(texto)),q.make();const n=q.getModuleCount(),m=4,k=8,c=document.createElement(
-"canvas");c.width=c.height=k*(n+2*m);const g=c.getContext("2d");g.fillStyle="#fff",g.fillRect(0,0,c.width,c.height),g.fillStyle="#000";for(let r=0;r<n;r++)for(let j=0;j<n;j++)q.isDark(r,j)&&g.fillRect(
-(j+m)*k,(r+m)*k,k,k);return c.setAttribute("role","img"),c.setAttribute("aria-label","Código QR de "+texto),c.style.cssText="width:200px;height:200px;max-width:100%;border-radius:12px;background:#fff\
-;display:block;margin:8px auto;image-rendering:pixelated",c}function qrGuardar(c,nombre){c.toBlob(async b=>{if(!b)return;const f=window.File?new File([b],nombre,{type:"image/png"}):null;if(f&&navigator.
-canShare&&navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==="AbortError")return}const a=document.createElement("a");a.href=URL.createObjectURL(b),a.
-download=nombre,document.body.appendChild(a),a.click(),a.remove(),setTimeout(()=>URL.revokeObjectURL(a.href),4e3)},"image/png")}async function invitar(){const caja=dialogo('<h2>🎁 Invita y gana</h2><p\
->Comparte tu link: quien se registre con él queda asociado a tu cuenta y te ganas días de Premium.</p><div class="ca-cuerpo" id="caRef"><p>Cargando…</p></div><div class="ca-pie"><button type="button" \
-data-cerrar>Cerrar</button></div>');try{const r=await N.R("cfx_ref_mio");if(!r||!r.codigo)throw new Error("Tu cuenta no tiene código.");const link=RAIZ+(/^[a-z0-9/_-]*$/i.test(window.CFX_REF_RUTA||"")&&
-window.CFX_REF_RUTA||"")+"?ref="+r.codigo,z=caja.querySelector("#caRef");z.innerHTML='<p style="text-align:center;margin:6px 0"><b style="font-size:24px;letter-spacing:.06em">'+esc(r.codigo)+'</b></p>\
-<div class="ca-qr" style="text-align:center"></div><p style="word-break:break-all;font-size:13px;opacity:.8;text-align:center">'+esc(link)+"</p><p>Invitaste a <b>"+r.invitados+"</b> persona"+(r.invitados===
-1?"":"s")+(r.pagaron?" · "+r.pagaron+" ya pagaron":"")+(r.invitados>=3?" 🏆":"")+'</p><button type="button" class="ca-op" data-a="share"><span>📤</span><b>Compartir mi link</b></button><button type\
-="button" class="ca-op" data-a="copiar"><span>📋</span><b>Copiar link</b></button><button type="button" class="ca-op" data-a="qr" hidden><span>🔳</span><b>Guardar QR (para imprimir o mostrar)</b></but\
-ton>';let lienzo=null;qrLienzo(link).then(c=>{lienzo=c,z.querySelector(".ca-qr").appendChild(c),z.querySelector('[data-a="qr"]').hidden=!1}).catch(()=>{}),z.onclick=async ev=>{const b=ev.target.closest(
-"[data-a]");if(!b)return;const txt="Te recomiendo esta app 👉 "+link;if(b.dataset.a==="qr"){lienzo&&qrGuardar(lienzo,"invita-"+r.codigo+".png");return}if(b.dataset.a==="share"&&navigator.share)try{await navigator.
-share({text:txt,url:link})}catch{}else try{await navigator.clipboard.writeText(link),b.querySelector("b").textContent="¡Copiado!"}catch{}}}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ayuda"),caja.
-querySelector("#caRef").innerHTML="<p>"+esc(e.message)+"</p>"}}function lanzar(m){if(document.querySelector(".cfx-lz, dialog[open]"))return;try{sessionStorage.setItem("cfx-lz",m.clave)}catch{}const marcar=que=>Promise.
+tra respuesta, puedes reclamar ante la Agencia de Protección de Datos Personales."]].filter(Boolean)}const secciones=S=>S.map(x=>"<h3>"+esc(x[0])+"</h3><p>"+esc(x[1])+"</p>").join(""),legalHtml=a=>({
+vigencia:vigencia(nombreDe(a)||"esta app"),terminos:secciones(textoTerminos(a)),privacidad:secciones(textoPrivacidad(a))}),vigencia=n=>esc(n)+" · versión "+LEGAL.version+" · vigente desde el "+LEGAL.
+desde;function terminos(app){const a=app||detectar(),caja=dialogo('<h2>📄 Términos y condiciones</h2><p style="margin:0">'+vigencia(nombreDe(a)||"esta app")+'</p><div class="ca-cuerpo">'+secciones(
+textoTerminos(a))+'</div><div class="ca-pie"><button type="button" data-priv>🔒 Privacidad</button><button type="button" data-cerrar>Entendido</button></div>');caja.querySelector("[data-priv]").onclick=
+()=>privacidad(a)}function privacidad(app){const a=app||detectar(),caja=dialogo('<h2>🔒 Política de privacidad</h2><p style="margin:0">'+vigencia(nombreDe(a)||"esta app")+'</p><div class="ca-cuerpo\
+">'+secciones(textoPrivacidad(a))+'</div><div class="ca-pie"><button type="button" data-term>📄 Términos</button><button type="button" data-cerrar>Entendido</button></div>');caja.querySelector("[da\
+ta-term]").onclick=()=>terminos(a)}const DER={rectificacion:["✏️","Corregir un dato","¿Qué dato está mal y cuál es el correcto?"],oposicion:["✋","Oponerme a un uso","¿Qué uso de tus datos no\
+ quieres?"],bloqueo:["⏸️","Bloquear mis datos","Mientras revisamos, tus datos no se usan para nada más que guardarlos. ¿Por qué? (opcional)"],supresion:["🗑️","Borrar mi cuenta y mis datos",
+"Se borra todo lo que la ley no obliga a guardar. ¿Algo que debamos saber? (opcional)"],acceso:["📄","Acceso"],portabilidad:["📥","Copia de mis datos"]},ESTADO_D={pendiente:"En revisión",prorrogada:"\
+En revisión (prorrogada)",respondida:"Respondida",rechazada:"No acogida"},CON_NEGOCIOS=["barberia"],fechaC=x=>x?new Date(x).toLocaleDateString("es-CL",{day:"numeric",month:"short",year:"numeric"}):"";
+async function misDatos(){const a=detectar(),caja=dialogo('<h2>🗂️ Mis datos y privacidad</h2><div class="ca-cuerpo" data-md><p>Cargando…</p></div><div class="ca-pie"><button type="button" data-priv>🔒\
+ Política</button><button type="button" data-cerrar>Cerrar</button></div>');caja.querySelector("[data-priv]").onclick=()=>privacidad(a);const z=caja.querySelector("[data-md]");let c,L;try{[c,L]=await Promise.
+all([N.R("cfx_consent_estado"),N.R("cfx_derechos_mios")])}catch{z.innerHTML="<p>Esta opción llega con la próxima actualización de la app (se actualiza sola en máx. 10 minutos). Mientras, pídelo por el\
+ chat de soporte.</p>";return}const sw=(k,t,d)=>'<label class="cfx-md-sw" style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><input type="checkbox" data-c="'+k+'"'+(c[k]?" checked":"")+
+' style="width:22px;height:22px;flex:none;margin:0"><span><b>'+t+"</b><br><small>"+d+(c.cambiado&&c.cambiado[k]?" · cambiado el "+fechaC(c.cambiado[k]):"")+"</small></span></label>";z.innerHTML='<h3>\
+Lo que aceptas</h3><p style="margin:0"><small>Aparte de los términos. Puedes cambiarlo cuando quieras y se respeta al tiro.</small></p>'+sw("ofertas","Ofertas y novedades de CodeFix","Avisos con prom\
+ociones de la app.")+(CON_NEGOCIOS.includes(a)?sw("negocios","Ofertas de los negocios","Promociones de los negocios donde eres cliente."):"")+'<h3>Tus derechos</h3><button type="button" class="cfx-md-\
+b" data-bajar style="width:100%;margin:4px 0">📥 Descargar mis datos</button><p style="margin:2px 0 8px"><small>Copia de todo lo de tu cuenta en un archivo (acceso y portabilidad). Es gratis y al inst\
+ante.</small></p>'+Object.keys(DER).filter(k=>DER[k][2]).map(k=>'<button type="button" class="cfx-md-b" data-t="'+k+'" style="width:100%;margin:4px 0;text-align:left">'+DER[k][0]+" "+DER[k][1]+"</butt\
+on>").join("")+'<div data-form hidden style="margin:8px 0"><p data-preg style="margin:0 0 6px"></p><textarea data-txt rows="3" maxlength="600" style="width:100%;box-sizing:border-box"></textarea><butt\
+on type="button" class="ca-si" data-enviar style="width:100%;margin-top:6px;background:var(--ca-color);color:#fff">Enviar solicitud</button></div><p style="margin:6px 0"><small>Respondemos dentro de 3\
+0 días corridos (prorrogables una vez por otros 30, avisándote).</small></p><h3>Mis solicitudes</h3><div data-lista></div>';const lista=()=>{z.querySelector("[data-lista]").innerHTML=L.length?L.map(
+x=>'<div class="cfx-md-sol" style="padding:6px 0;border-top:1px solid rgba(127,127,127,.25)"><b>'+(DER[x.tipo]||["",x.tipo])[0]+" "+esc((DER[x.tipo]||["",x.tipo])[1])+"</b> · "+esc(ESTADO_D[x.estado]||
+x.estado)+"<br><small>"+fechaC(x.creado)+(/pendiente|prorrogada/.test(x.estado)?" · respondemos antes del "+fechaC(x.vence):"")+"</small>"+(x.respuesta?"<br><small>"+esc(x.respuesta)+"</small>":"")+"\
+</div>").join(""):'<p style="margin:0"><small>No has hecho solicitudes.</small></p>'};lista();let tipo="";z.onchange=async ev=>{const i=ev.target.closest("[data-c]");if(i){i.disabled=!0;try{c=await N.
+R("cfx_consent_guardar",{p_tipo:i.dataset.c,p_si:i.checked}),aviso(i.checked?"✓ Aceptado":"✓ Ya no te llegan")}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ayuda"),i.checked=!i.checked,aviso(
+e&&e.message||"No se pudo guardar.")}i.disabled=!1}},z.onclick=async ev=>{const b=ev.target.closest("[data-bajar],[data-t],[data-enviar]");if(b){if(b.dataset.t){tipo=b.dataset.t;const f=z.querySelector(
+"[data-form]");f.hidden=!1,f.querySelector("[data-preg]").textContent=DER[tipo][0]+" "+DER[tipo][1]+": "+DER[tipo][2],f.querySelector("[data-txt]").focus();return}b.disabled=!0;try{if(b.hasAttribute("\
+data-bajar")){const d=await N.R("cfx_mis_datos"),u=URL.createObjectURL(new Blob([JSON.stringify(Object.assign({app:nombreDe(a)||a},d),null,2)],{type:"application/json"})),l=document.createElement("a");
+l.href=u,l.download="mis-datos-"+(a||"app")+"-"+new Date().toISOString().slice(0,10)+".json",document.body.appendChild(l),l.click(),l.remove(),setTimeout(()=>URL.revokeObjectURL(u),5e3),aviso("📥 List\
+o: se descargó tu copia")}else await N.R("cfx_derecho_pedir",{p_tipo:tipo,p_detalle:z.querySelector("[data-txt]").value}),z.querySelector("[data-form]").hidden=!0,z.querySelector("[data-txt]").value=
+"",aviso("✓ Solicitud enviada");L=await N.R("cfx_derechos_mios"),lista()}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ayuda"),aviso(e&&e.message||"No se pudo. Revisa tu internet.")}b.disabled=!1}}}
+async function pedirLegal(v){const a=detectar(),n=nombreDe(a)||"la app";await new Promise(listo=>{const caja=dialogo("<h2>"+(v?"📄 Actualizamos los términos":"📄 Términos y privacidad")+'</h2><p\
+ style="margin:0 0 6px">'+(v?"Pusimos al día los Términos y la Política de privacidad de "+esc(n)+" con la nueva ley de datos personales (Ley 21.719). Léelos y acéptalos para seguir.":"Para usar "+
+esc(n)+" lee y acepta los Términos y la Política de privacidad (al día con la Ley 21.719 de datos personales).")+'</p><div class="ca-cuerpo"><details><summary><b>📄 Términos y condiciones</b></summ\
+ary>'+secciones(textoTerminos(a))+"</details><details><summary><b>🔒 Política de privacidad</b></summary>"+secciones(textoPrivacidad(a))+'</details><p style="margin-top:10px"><small>'+vigencia(n)+'\
+</small></p><label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;font-size:14px"><input type="checkbox" data-ok style="width:22px;height:22px;flex:none;margin:0"> <span>Leí y a\
+cepto los Términos y la Política de privacidad.</span></label><p class="ca-err" style="color:var(--cfx-mal,#dc2626);margin:4px 0 0"></p></div><div class="ca-pie"><button type="button" data-salir>Salir\
+</button><button type="button" data-acepto style="background:var(--ca-color);color:#fff">Aceptar</button></div>',listo,!0),err=caja.querySelector(".ca-err");caja.querySelector("[data-salir]").onclick=
+()=>{cerrar(),salir()},caja.querySelector("[data-acepto]").onclick=async ev=>{if(!caja.querySelector("[data-ok]").checked){err.textContent="Marca la casilla para aceptar.";return}ev.target.disabled=!0,
+err.textContent="";try{await N.R("cfx_legal_aceptar",{p_version:LEGAL.version})}catch{ev.target.disabled=!1,err.textContent="No se pudo guardar. Revisa tu internet e intenta de nuevo.";return}try{localStorage.
+setItem(legalKey(),String(LEGAL.version))}catch{}cerrar()}})}let qrCarga=null;function qrLib(){if(window.qrcode)return Promise.resolve();const rutas=/\/js\/ayuda\.js/.test(yo||"")?["vendor/qrcode.js",
+"shared/vendor/qrcode.js"]:["shared/vendor/qrcode.js","vendor/qrcode.js"],una=r=>new Promise((ok,mal)=>{const s=document.createElement("script");s.src=RAIZ+r,s.onload=()=>window.qrcode?ok():mal(new Error(
+"Sin QR")),s.onerror=()=>{s.remove(),mal(new Error("No se pudo cargar el QR"))},document.head.appendChild(s)});return qrCarga||(qrCarga=una(rutas[0]).catch(()=>una(rutas[1])).catch(e=>{throw qrCarga=null,
+e}))}async function qrLienzo(texto){await qrLib();const q=window.qrcode(0,"M");q.addData(String(texto)),q.make();const n=q.getModuleCount(),m=4,k=8,c=document.createElement("canvas");c.width=c.height=
+k*(n+2*m);const g=c.getContext("2d");g.fillStyle="#fff",g.fillRect(0,0,c.width,c.height),g.fillStyle="#000";for(let r=0;r<n;r++)for(let j=0;j<n;j++)q.isDark(r,j)&&g.fillRect((j+m)*k,(r+m)*k,k,k);return c.
+setAttribute("role","img"),c.setAttribute("aria-label","Código QR de "+texto),c.style.cssText="width:200px;height:200px;max-width:100%;border-radius:12px;background:#fff;display:block;margin:8px auto\
+;image-rendering:pixelated",c}function qrGuardar(c,nombre){c.toBlob(async b=>{if(!b)return;const f=window.File?new File([b],nombre,{type:"image/png"}):null;if(f&&navigator.canShare&&navigator.canShare(
+{files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==="AbortError")return}const a=document.createElement("a");a.href=URL.createObjectURL(b),a.download=nombre,document.body.
+appendChild(a),a.click(),a.remove(),setTimeout(()=>URL.revokeObjectURL(a.href),4e3)},"image/png")}async function invitar(){const caja=dialogo('<h2>🎁 Invita y gana</h2><p>Comparte tu link: quien se re\
+gistre con él queda asociado a tu cuenta y te ganas días de Premium.</p><div class="ca-cuerpo" id="caRef"><p>Cargando…</p></div><div class="ca-pie"><button type="button" data-cerrar>Cerrar</button></d\
+iv>');try{const r=await N.R("cfx_ref_mio");if(!r||!r.codigo)throw new Error("Tu cuenta no tiene código.");const link=RAIZ+(/^[a-z0-9/_-]*$/i.test(window.CFX_REF_RUTA||"")&&window.CFX_REF_RUTA||"")+"?\
+ref="+r.codigo,z=caja.querySelector("#caRef");z.innerHTML='<p style="text-align:center;margin:6px 0"><b style="font-size:24px;letter-spacing:.06em">'+esc(r.codigo)+'</b></p><div class="ca-qr" style="t\
+ext-align:center"></div><p style="word-break:break-all;font-size:13px;opacity:.8;text-align:center">'+esc(link)+"</p><p>Invitaste a <b>"+r.invitados+"</b> persona"+(r.invitados===1?"":"s")+(r.pagaron?
+" · "+r.pagaron+" ya pagaron":"")+(r.invitados>=3?" 🏆":"")+'</p><button type="button" class="ca-op" data-a="share"><span>📤</span><b>Compartir mi link</b></button><button type="button" class="ca-o\
+p" data-a="copiar"><span>📋</span><b>Copiar link</b></button><button type="button" class="ca-op" data-a="qr" hidden><span>🔳</span><b>Guardar QR (para imprimir o mostrar)</b></button>';let lienzo=null;
+qrLienzo(link).then(c=>{lienzo=c,z.querySelector(".ca-qr").appendChild(c),z.querySelector('[data-a="qr"]').hidden=!1}).catch(()=>{}),z.onclick=async ev=>{const b=ev.target.closest("[data-a]");if(!b)return;
+const txt="Te recomiendo esta app 👉 "+link;if(b.dataset.a==="qr"){lienzo&&qrGuardar(lienzo,"invita-"+r.codigo+".png");return}if(b.dataset.a==="share"&&navigator.share)try{await navigator.share({text:txt,
+url:link})}catch{}else try{await navigator.clipboard.writeText(link),b.querySelector("b").textContent="¡Copiado!"}catch{}}}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ayuda"),caja.querySelector(
+"#caRef").innerHTML="<p>"+esc(e.message)+"</p>"}}function lanzar(m){if(document.querySelector(".cfx-lz, dialog[open]"))return;try{sessionStorage.setItem("cfx-lz",m.clave)}catch{}const marcar=que=>Promise.
 resolve().then(()=>N.R("cfx_lanzamiento_marcar",{p_clave:m.clave,p_que:que})).catch(()=>{});if(marcar("vista"),!document.getElementById("cfx-lz-css")){const st=document.createElement("style");st.id="c\
 fx-lz-css",st.textContent="dialog.cfx-lz{border:0;padding:0;margin:auto auto 0;width:100%;max-width:440px;max-height:94vh;background:transparent;color:inherit}dialog.cfx-lz::backdrop{background:rgba(1\
 5,23,42,.6)}@media(min-width:600px){dialog.cfx-lz{margin:auto}}.cfx-lz *{box-sizing:border-box}.cfx-lz>div{position:relative;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,#111827);border-ra\
@@ -312,5 +313,5 @@ null)):e.key==="Enter"&&document.activeElement===hx&&(e.preventDefault(),si.clic
 e.stopPropagation(),b===si)return rdRecSumar(cols[0]),degOn&&rdRecSumar(cols[1]),cerrar2({color:cols[0],deg:conDeg?degOn?cols[1]:"":void 0});if(b.classList.contains("cfx-rd-no"))return cerrar2(null);if(b.
 dataset.rdF)return fil=b.dataset.rdF,listos();if(b.dataset.rdC)return hsv=hsvDe(b.dataset.rdC),pintar(!0);if(b.dataset.rdT)return tab(+b.dataset.rdT);b.dataset.rdD&&(degPoner(b.dataset.rdD==="1"),degOn&&
 tab(1))}}),v.addEventListener("cancel",e=>{e.preventDefault(),cerrar2(null)}),document.addEventListener("keydown",tecla,!0),document.body.appendChild(v);try{v.showModal()}catch{v.setAttribute("open","")}
-vivo(!0),rec(),listos(),conDeg&&degPoner(degOn),pintar(!1)})}window.CFX_AYUDA_MAS={registro,guia,chat,falla,terminos,privacidad,misDatos,pedirLegal,qrLienzo,qrGuardar,invitar,lanzar,promos,servidores,
+vivo(!0),rec(),listos(),conDeg&&degPoner(degOn),pintar(!1)})}window.CFX_AYUDA_MAS={registro,guia,chat,falla,terminos,privacidad,misDatos,pedirLegal,legalHtml,qrLienzo,qrGuardar,invitar,lanzar,promos,servidores,
 rueda,rdRueda}})();

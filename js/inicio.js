@@ -80,10 +80,11 @@
     const email = el('input', { id: 'email', type: 'email', autocomplete: 'email', required: true, inputmode: 'email' });
     const clave = el('input', { id: 'clave', type: 'password', autocomplete: 'current-password', required: true });
     const form = el('form', { class: 'tarjeta', novalidate: true },
-      el('h1', null, 'Ingresar'), campo('Correo', email), campo('Contraseña', clave),
+      el('h1', null, 'Ingresar'), campo('Correo', email), campo('Contraseña de Billetera', clave),
       el('div', { class: 'error general' }),
       el('button', { class: 'btn primario ancho', type: 'submit' }, 'Ingresar'),
-      el('div', { class: 'fila entre mt' }, el('a', { href: '#recuperar' }, '¿Olvidaste tu contraseña?'), el('a', { href: '#crear' }, 'Crear cuenta')));
+      el('div', { class: 'fila entre mt' }, el('a', { href: '#recuperar' }, '¿Olvidaste tu contraseña?'), el('a', { href: '#crear' }, 'Crear cuenta')),
+      el('p', { class: 'sutil centro mt', id: 'inQuien' }, 'Billetera es un servicio de ', el('b', null, 'CodeFix'), ' (Chile). Usa la contraseña de tu cuenta de aquí, no la de tu correo.', el('br'), el('a', { href: 'legal/' }, 'Términos y privacidad')));
     let fallos = 0;
     form.onsubmit = async (e) => {
       e.preventDefault();
