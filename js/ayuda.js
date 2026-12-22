@@ -975,11 +975,11 @@ ar</button>"+(c.off?'<button type="button" class="si" data-iaf="poner">✅ Poner
 "lugar"&&(delete c.x,delete c.y),a==="quitar"&&(c.off=!0,aviso("Botón quitado. Lo vuelves a poner en ☰ Más → Botón flotante.")),a==="poner"&&(c.off=!1,aviso("✅ Botón puesto")),iafGuardar(c),
 pintar(),IAF?IAF.revisar():c.off||iafMontar()}),pintar()}function iafEditar(){const h=hoja(iafIco()+" Botón flotante");iafPanel(h.zona)}const IAF_ITEM=o=>({k:"ia-flot",ico:"✨",t:"Botón flotante",d:"\
 Pon, quita, agranda o achica el botón del Asistente",abrir:z=>iafPanel(z),grupo:o.categorias?CFX_CATEGORIAS.nombre("inteligencia",o.nombres):"",cfxCat:o.categorias?"inteligencia":void 0,cfxNucleo:!0});
-let iaFuente=!1,MOD_V=null;const IA_PEND=[],conIA=(el,h,o)=>{if(!el||!h||!h.sumar)return;el.cfxMenuH=h;const poner=m=>{!m||el.cfxMenuH!==h||(h.quitar(x=>esOculto(x,m)),m.ia===!0&&(h.sumar([IA_ITEM(o),
-IAF_ITEM(o)]),iafMontar(),!iaFuente&&window.CFX_BUSCAR&&window.CFX_BUSCAR.fuente&&(iaFuente=!0,window.CFX_BUSCAR.fuente({k:"ia",t:"Asistente IA",ico:"chispa",min:4,buscar:async q=>[{t:"🧠 Preguntarle \
-al asistente: “"+q+"”",d:"Te llevo a la opción con los datos listos",accion:()=>window.CFX_IA.abrir({texto:q})}]}))))};if(MOD_V)return poner(MOD_V);const ir2=()=>window.CFX_MODULOS.cargar().then(
+let iaFuente=!1,MOD_V=null;const IA_PEND=[],conIA=(el,h,o)=>{if(!el||!h||!h.sumar)return;el.cfxMenuH=h;const poner=m=>{!m||el.cfxMenuH!==h||(h.quitar(x=>esOculto(x,m)),!(m.ia!==!0&&!o.ia)&&(h.sumar([IA_ITEM(
+o),IAF_ITEM(o)]),iafMontar(),!iaFuente&&window.CFX_BUSCAR&&window.CFX_BUSCAR.fuente&&(iaFuente=!0,window.CFX_BUSCAR.fuente({k:"ia",t:"Asistente IA",ico:"chispa",min:4,buscar:async q=>[{t:"🧠 Preguntar\
+le al asistente: “"+q+"”",d:"Te llevo a la opción con los datos listos",accion:()=>window.CFX_IA.abrir({texto:q})}]}))))};if(MOD_V)return poner(MOD_V);const ir2=()=>window.CFX_MODULOS.cargar().then(
 poner);R?ir2():IA_PEND.push(ir2)};window.CFX_MENU={montar:(el,items,o)=>{MENU_USADO=!0,o=o||{},o.categorias&&(items=CFX_CATEGORIAS.agrupar(items,o));const h=perfil(el,o.perfil,{items,menu:!0,buscarEn:o.
-buscarEn,buscar:o.buscar});return conIA(el,h,o),h},hoja,cerrar:cerrarHojas},window.CFX_AJUSTES={montar:ajustes,registro};let MOD=null;window.CFX_MODULOS={cargar(rpc){return MOD||(MOD=Promise.resolve().
-then(()=>(rpc||R)("cfx_modulos")).then(m=>(MOD_V=m||{},MOD_V)).catch(()=>(MOD=null,{}))),MOD},async activo(k,rpc){return(await window.CFX_MODULOS.cargar(rpc))[k]!==!1}},window.CFX_AYUDA_N={get R(){return R},
-get APP(){return APP},get estado(){return estado},RAIZ,yo,LEGAL,NOMBRE,HEX,esc,dialogo,cerrar,salir,aviso,paso,ir,pasos,version,detectar,nombreDe,legalKey,pintarBoya,tienda,rgbDe,hexDe,legible,CHEV},window.
-CFX_AYUDA_PEND&&iniciar(window.CFX_AYUDA_PEND)})();
+buscarEn,buscar:o.buscar});return conIA(el,h,o),h},hoja,cerrar:cerrarHojas,asistente:()=>iafMontar()},window.CFX_AJUSTES={montar:ajustes,registro};let MOD=null;window.CFX_MODULOS={cargar(rpc){return MOD||
+(MOD=Promise.resolve().then(()=>(rpc||R)("cfx_modulos")).then(m=>(MOD_V=m||{},MOD_V)).catch(()=>(MOD=null,{}))),MOD},async activo(k,rpc){return(await window.CFX_MODULOS.cargar(rpc))[k]!==!1}},window.CFX_AYUDA_N=
+{get R(){return R},get APP(){return APP},get estado(){return estado},RAIZ,yo,LEGAL,NOMBRE,HEX,esc,dialogo,cerrar,salir,aviso,paso,ir,pasos,version,detectar,nombreDe,legalKey,pintarBoya,tienda,rgbDe,hexDe,
+legible,CHEV},window.CFX_AYUDA_PEND&&iniciar(window.CFX_AYUDA_PEND)})();
