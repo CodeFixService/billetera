@@ -45,6 +45,7 @@
     window.CFX_AYUDA_PEND = { rpc: (f, x) => LC.rpc(f, x), app: 'billetera', admin: !!S.st.es_admin, premium: S.st.plan.estado === 'pro', pro: S.st.plan.estado !== 'free', id: S.uid, hasta: S.st.plan.hasta,
       beneficios: LC.plan(S.st.config, 'pro').beneficios, nombre: S.neg.nombre, email: (S.st.email || ''), cuenta: '#cuenta', panel: S.st.es_admin ? '../admin/socio/' : null, salir };
     if (window.CFX_AYUDA) window.CFX_AYUDA.iniciar(window.CFX_AYUDA_PEND);
+    conectarIA();
     if (esDueno() && S.cx && S.cx.bloqueado) CFX_PAGOS.abrir({ rpc, salir });
     window.addEventListener('online', () => { red(); sincronizar(); });
     window.addEventListener('offline', red);
@@ -1774,6 +1775,65 @@
         el('a', { class: 'btn primario', href: '#soporte' }, '💬 Chat con soporte'),
         el('a', { class: 'btn', href: '../legal/#terminos' }, 'Términos y privacidad')),
       el('p', { class: 'sutil centro mt' }, 'Versión ' + LC.VERSION));
+  }
+
+  // G218 🧠 El asistente guarda con las MISMAS funciones de la app (registrar_caja / registrar_movimiento): mismo stock, mismos límites, misma bandeja sin internet.
+  let iaAl = 0;
+  function conectarIA() {
+    if (!window.CFX_IA || !window.CFX_IA.ejecutor) return;
+    const cuandoISO = (o) => (o.fecha && o.fecha !== hoyISO() ? new Date(o.fecha + 'T' + new Date().toTimeString().slice(0, 8)).toISOString() : new Date().toISOString());
+    const texto = (o) => (o.lineas ? o.lineas.map((l) => (l.cant > 1 ? l.cant + ' × ' : '') + l.nombre).join(', ') : o.detalle || '');
+    const DUP = { pregunta: 'Hace menos de un minuto anotaste lo mismo. ¿Es otro?', si: 'Sí, es otro', acepta: { dup: true } };
+    async function caja(movs, o) {
+      if (!navigator.onLine) { await encolarMovs(movs); return { cola: true }; }
+      const hechos = [];
+      for (const m of movs) {
+        try {
+          const r = await escribir('registrar_caja', { ...argsCaja(m), p_confirmar_dup: hechos.length > 0 || !!(o.acepta && o.acepta.dup) });
+          if (r && r.duplicado) return DUP;
+          hechos.push(m.id);
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia');
+          if (e.pista === 'COLA') { const resto = movs.slice(hechos.length + 1); if (resto.length) await encolarMovs(resto); return { cola: true }; }
+          // Falló a medias: se anula lo que alcanzó a entrar (vuelve el stock) y la tarjeta queda con ids nuevos para reintentar limpia.
+          let quedaron = 0; for (const id of hechos) await escribir('anular_caja', { p_id: id, p_motivo: 'Venta incompleta del asistente' }).catch(() => { quedaron++; });
+          if (hechos.length) { o.id = uuid(); (o.lineas || []).forEach((l) => { l.id = uuid(); }); }
+          throw new Error((e.message || e) + (quedaron ? ' · Ojo: ' + quedaron + ' de ' + movs.length + ' sí quedó en la Caja, revísala antes de repetir.' : hechos.length ? ' · No se guardó nada.' : ''));
+        }
+      }
+      cargarProductos().catch(() => {}); refrescarVista(); refrescarEstado().catch(() => {});
+      return { ids: hechos };
+    }
+    async function mov(o, tipo) {
+      const c = cliente(o.cliente.id); if (!c) throw new Error('Ese cliente ya no está en tu lista');
+      if (tipo === 'cargo' && c.fuera_de_plan) throw new Error('Este cliente quedó en "solo cobro" por el límite del plan Free.');
+      if (tipo === 'cargo' && (c.bloqueado || c.estado !== 'activo')) throw new Error(c.nombre + ' es "solo cobro": no se le puede anotar más deuda.');
+      const m = { id: o.id, cliente: c.id, tipo, monto: o.lineas ? o.lineas.reduce((s, l) => s + l.precio * l.cant, 0) : o.monto, descripcion: texto(o).slice(0, 80) || null, medio: tipo === 'abono' ? o.medio : null, fecha: cuandoISO(o), vence: null };
+      const enCola = () => { S.clientes = S.clientes.map((x) => (x.id === c.id ? { ...x, saldo: x.saldo + (tipo === 'cargo' ? m.monto : -m.monto) } : x)); local.set('lc-clientes-' + S.uid, S.clientes); refrescarVista(); return { cola: true }; };
+      if (!navigator.onLine) { await encolarMovs([m]); return enCola(); }
+      const A = o.acepta || {}; let r;
+      try { r = await escribir('registrar_movimiento', { p_id: m.id, p_cliente: m.cliente, p_tipo: tipo, p_monto: m.monto, p_descripcion: m.descripcion, p_medio: m.medio, p_fecha: m.fecha, p_vence: null, p_signo: null, p_forzar_limite: !!A.limite, p_confirmar_dup: !!A.dup }); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'ia'); if (e.pista === 'COLA') return enCola(); throw e; }
+      if (r.duplicado) return DUP;
+      if (r.limite) return { pregunta: c.nombre + ' debe ' + pesos(r.saldo) + ' y su límite es ' + pesos(r.limite) + '. ¿Anotar igual?', si: 'Anotar igual', acepta: { limite: true, dup: true } };
+      if (!r.ok) throw new Error(r.motivo || 'No se anotó');
+      await cargarClientes().catch(() => {}); refrescarVista(); refrescarEstado().catch(() => {});
+      return { id: m.id };
+    }
+    window.CFX_IA.ejecutor({
+      productos: () => S.productos, clientes: () => S.clientes.filter((c) => c.estado === 'activo' || c.saldo > 0),
+      medios: { venta: MEDIOS, gasto: MEDIOS, abono: MEDIOS.filter((m) => m[0] !== 'tarjeta') },
+      categorias: async (t) => (await categoriasDe(t)).map((c) => c.nombre),
+      preparar: async () => { if (!navigator.onLine || Date.now() - iaAl < 20000) return; await Promise.all([cargarClientes(), cargarProductos()]); iaAl = Date.now(); },
+      guardar: {
+        venta: (o) => caja(o.lineas.map((l) => ({ k: 'caja', id: l.id, tipo: 'ingreso', monto: l.precio * l.cant, categoria: 'Ventas', medio: o.medio, fecha: cuandoISO(o), producto: l.prod ? l.prod.id : null, cantidad: l.prod ? l.cant : null,
+          descripcion: ((l.cant > 1 ? l.cant + ' × ' : '') + l.nombre + (o.cliente ? ' · ' + o.cliente.nombre : '')).slice(0, 120) })), o),
+        gasto: (o) => caja([{ k: 'caja', id: o.id, tipo: 'gasto', monto: o.monto, categoria: o.categoria, medio: o.medio, fecha: cuandoISO(o), producto: null, cantidad: null, descripcion: o.detalle || null }], o),
+        fiado: (o) => mov(o, 'cargo'), abono: (o) => mov(o, 'abono') },
+      deshacer: async (o, r) => {
+        if (r.ids) for (const id of r.ids.slice()) { await escribir('anular_caja', { p_id: id, p_motivo: 'Deshecho desde el asistente' }); r.ids.splice(r.ids.indexOf(id), 1); }
+        else await escribir('anular_movimiento', { p_id: r.id, p_motivo: 'Deshecho desde el asistente' });
+        await Promise.all([cargarClientes(), cargarProductos()]).catch(() => {}); refrescarVista(); refrescarEstado().catch(() => {});
+      } });
   }
 
   // ================= CAJA: ingresos y gastos =================
