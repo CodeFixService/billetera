@@ -1,6 +1,6 @@
 {
-  "version": "1.21.197",
+  "version": "1.21.198",
   "bd": 110,
   "funcion": "1.4.4",
-  "notas": "✏️ Mejoras: la app se llama Billetera en todas partes · solo ves los módulos que calzan con tu negocio."
+  "notas": "🔐 Ingreso más claro: dice de quién es la cuenta · ⚙️ la app avisa mejor cuando algo falla."
 }
