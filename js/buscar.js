@@ -84,6 +84,12 @@ let cache=null,t=0,prom=null;return async q=>{(!cache||Date.now()-t>(o.ttl||6e4)
 t,x.d,x.extra].join(" "))},x)),t=Date.now(),prom=null,cache),e=>{throw prom=null,e})),await prom);const n=norm(q),P=n.split(" ").filter(Boolean);return cache.filter(x=>P.every(p=>x._n.includes(p))).sort(
 (a,b)=>(norm(a.t).startsWith(n)?0:1)-(norm(b.t).startsWith(n)?0:1))}}window.CFX_BUSCAR={montar,lista,enfocar,fuente:f=>{f&&extras.fuentes.push(f)},atajo:a=>{typeof a=="function"?extras.atajos.push(a):
 [].concat(a||[]).forEach(x=>extras.atajos.push(x))},norm,fuentes:()=>{const out=[];return BARRAS.forEach(b=>{const F=typeof b.cfg.fuentes=="function"?b.cfg.fuentes():b.cfg.fuentes;[].concat(F||[]).forEach(
-f=>out.push(f))}),extras.fuentes.forEach(f=>out.push(f)),out.filter((f,i)=>f&&typeof f.buscar=="function"&&f.k!=="ia"&&out.indexOf(f)===i&&!out.slice(0,i).some(g=>g&&f.k&&g.k===f.k))},_indice:cfg=>indice(
+f=>out.push(f))}),extras.fuentes.forEach(f=>out.push(f)),out.filter((f,i)=>f&&typeof f.buscar=="function"&&f.k!=="ia"&&out.indexOf(f)===i&&!out.slice(0,i).some(g=>g&&f.k&&g.k===f.k))},menuRecordado:()=>leer(
+LLAVE+":menu",[]).filter(s=>!(window.CFX_CATEGORIAS&&CFX_CATEGORIAS.oculto&&CFX_CATEGORIAS.oculto({k:s.k,modulo:s.m,apagado:s.g==="Apagados"}))),abrirDelMenu:k=>abrirDelMenu(k,BARRAS[0]&&BARRAS[0].cfg||
+{}),faltaMenu:()=>/(^\/|\/(app|equipo|taller)\/)(index\.html)?$/.test(location.pathname)&&!vivos().some(r=>r.menu)&&!leer(LLAVE+":menu",[]).length,conocerMenu:async()=>{if(!window.CFX_BUSCAR.faltaMenu()||
+[...d.querySelectorAll("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea")].some(i=>visible(i)&&!i.closest(".cfxia")&&i.value!==i.defaultValue))return!1;const bs=[...d.querySelectorAll(
+"nav.cfx-barra > button, nav.cfx-barra > a")],m=bs.find(b=>b.classList.contains("cfx-menu-app")||/^m[aá]s$/i.test(textoDe(b))&&!b.classList.contains("cfx-mas"));if(!m)return!1;const url=location.href,
+antes=bs.find(b=>b!==m&&b.matches(".on, .active, .activo, .sel, [aria-current], [aria-selected=true]"));if(!antes)return!1;m.click();for(let i=0;i<30&&!vivos().some(r=>r.menu);i++)await new Promise(r=>setTimeout(
+r,100));recordarMenu(),antes.click();const h=new URL(url).hash;return await new Promise(r=>setTimeout(r,80)),h&&location.hash!==h&&(location.hash=h,await new Promise(r=>setTimeout(r,80))),!0},_indice:cfg=>indice(
 cfg||{})};const auto=()=>d.querySelectorAll("[data-cfx-buscar]").forEach(n=>{n._cfxBus||montar(n,Object.assign({texto:n.dataset.cfxBuscar||void 0},window.CFX_BUSCAR_CFG||{}))});window.CFX_LISTO?CFX_LISTO(
 auto):d.readyState==="loading"?d.addEventListener("DOMContentLoaded",auto):auto()})();

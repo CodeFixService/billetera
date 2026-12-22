@@ -97,34 +97,34 @@ ara"),asignar("🔄","refrescar"),asignar("🔁 ♻","repetir"),asignar("🚲 �
 "🏦","banco"),asignar("📊","grafico"),asignar("📈","tendencia"),asignar("📉","baja"),asignar("➕","mas"),asignar("🚀","cohete"),asignar("⚙","ajustes"),asignar("⚡","rayo"),asignar("🕐 🕒\
  ⏰ ⏱ 🕑 🕓 🕔 🕕 🔜","reloj"),asignar("🎯","diana"),asignar("👁 👀","ojo"),asignar("💎","diamante"),asignar("📍","pin"),asignar("🔳","qr"),asignar("⚖","balanza"),asignar("🏠\
  🏡","casa"),asignar("🚚","camion"),asignar("📦","caja"),asignar("🚪","puerta"),asignar("💡","ampolleta"),asignar("🔎 🔍","lupa"),asignar("📜 📄 📃 📑","documento"),asignar("📒 📗\
- 📚 📖 📓","libro"),asignar("❤ 💚 🤍 💙 💛 🧡 💜","corazon","rojo"),asignar("🗺","mapa"),asignar("🧭","brujula"),asignar("📏","regla"),asignar("🛡","escudo"),asignar("🏆 🥇",
-"trofeo","oro"),asignar("🚩 🏁","bandera"),asignar("🖼","imagen"),asignar("🩺","pulso"),asignar("🚗 🚙 🚕 🛻 🏍 🛵","auto"),asignar("♾","infinito"),asignar("📎","clip"),asignar(
-"☁","nube"),asignar("📧 ✉ 📩","correo"),asignar("🪪 📇","carnet"),asignar("🌙","luna"),asignar("☀","sol"),asignar("🌓","contraste"),asignar("⏸","pausa"),asignar("▶ ⏯","play"),asignar(
-"🌐 📡 🛰","mundo"),asignar("❓","ayuda"),asignar("🛟","salvavidas"),asignar("🗄 💻","servidor"),asignar("🖥","pantalla"),asignar("👑","corona","oro"),asignar("🧮","calculadora"),asignar(
-"🖨","impresora"),asignar("📞 ☎","telefono"),asignar("↗","flecha"),asignar("👋 ✋ 🖐 🙌 🙏 👏","mano"),asignar("💪","musculo"),asignar("🟢","punto","verde"),asignar("🔴","punt\
-o","rojo"),asignar("🟡 🟠","punto","ambar"),asignar("🔵","punto","azul"),asignar("⚪","punto","gris"),asignar("🙂 😊 😀 😃 🥰 😌 😄 😁 😎 😉","cara"),asignar("🧩 🔲","ap\
-ps"),asignar("🧠","cerebro"),asignar("👍","pulgar"),asignar("👉 ➡","derecha"),asignar("👇","abajo"),asignar("👆","arriba"),asignar("🍰 🎂 🧁 🍩","torta"),asignar("🍔 🍕 🌭 🥖 🍳 🍽\
- 🥑 🍎 🍓","comida"),asignar("👗 👕 👚 👖","ropa"),asignar("💅 💄","belleza"),asignar("🐾","huella"),asignar("🌱 🌿 🪴 🌵 🌸 🌷 🌴 🌻","planta","verde"),asignar("☕",
-"taza"),asignar("💤 😴","sueno"),asignar("🗂 📁 📂","carpeta"),asignar("🔌","enchufe"),asignar("📶","senal"),asignar("🔋","bateria","verde"),asignar("🪫","bateriaBaja","rojo"),asignar(
-"🎬 🎥 📹","video"),asignar("🤖","bot"),asignar("🙈","ojoNo"),asignar("🥈 🥉 🏅 🎖","medalla","oro"),asignar("😕 😞 😩 😐 😬 🙁 😢","triste"),asignar("🤔","ayuda"),asignar(
-"🎤 🎙","microfono"),asignar("⬜ ◻ ◽ ☐ ▫","casilla"),asignar("🎮","control"),asignar("🎧","audifonos"),asignar("🔢","numeros"),asignar("⚽ 🏀","pelota"),asignar("🎲","dado"),asignar(
-"➖","menos"),asignar("💲","pesos"),asignar("🧪","matraz"),asignar("🔮","bola"),asignar("🔤","letras"),asignar("📌","chincheta"),asignar("🔖","marcador"),asignar("🎣","anzuelo"),asignar(
-"🪟","ventana"),asignar("🎞","pelicula"),asignar("⬅ ◀","izquierda"),asignar("↩","volver"),asignar("⏭","siguiente"),asignar("🆕","chispa"),asignar("ℹ","info","azul"),asignar("🚦","sem\
-aforo"),asignar("🚨","alerta","rojo"),asignar("👩 👨 🙋","usuario"),asignar("🚐","camion"),asignar("🌈","paleta"),asignar("🦶","huella"),asignar("🧴","belleza"),asignar("😟 😠","tr\
-iste"),asignar("⛓","enlace"),asignar("👛 👝","billetera"),asignar("🅿","estacionamiento"),asignar("⏹","detener"),asignar("🎒","mochila"),asignar("🏙","edificios"),asignar("🏭","fabrica"),
-asignar("💼","maletin"),asignar("🛞","rueda"),asignar("🪑","sillin"),asignar("🧑‍🔧 👨‍🔧 👩‍🔧","herramienta"),asignar("🕵","ojo"),asignar("🛸","cohete"),asignar("🆓","e\
-tiqueta"),asignar("🔠","letras"),asignar("🔀","cruzar"),asignar("💔","corazonRoto","rojo"),asignar("🧺","canasto"),asignar("⚫","punto"),asignar("🟥","punto","rojo"),asignar("🟩","punto",
-"verde"),asignar("🟨 🟧","punto","ambar"),asignar("🟦","punto","azul"),asignar("📴","sinSenal"),asignar("🛎","timbre"),asignar("👟","zapato"),asignar("🧰","cajaHerramientas"),asignar("☢",
-"radiacion","rojo"),asignar("🗃","archivador"),asignar("↕","ordenar"),asignar("🛁","tina"),asignar("🪷","loto"),asignar("💆 🧖","cara");const W={},palabra=(lista,ic2)=>lista.split(" ").forEach(
-w=>{W[w]=ic2});palabra("compartir compartido compartida comparte","compartir"),palabra("enviar enviado enviada envía","enviar"),palabra("imprimir impresora","impresora"),palabra("editar","lapiz"),palabra(
-"descargar exportar","bajar"),palabra("actualizar","refrescar"),palabra("buscar","lupa"),palabra("copiar copiado","portapapeles"),palabra("eliminar borrar","basura"),palabra("salir","puerta"),palabra(
-"contraseña","llave"),palabra("notificaciones","campana"),palabra("ajustes configuración","ajustes"),palabra("calendario agendar","calendario");const LETRA=/^\s*([\p{L}]+)/u,ESTADO=new Set(["ok","no",
-"alerta","punto","prohibido","arena"]),BLOQUE="button, a, li, label, h1, h2, h3, h4, h5, h6, p, td, th, summary, dt, dd, legend, div, section, article, header, footer, nav",FUERA=".no-ico, [data-emoji\
-], textarea, input, select, option, optgroup, title, code, pre, [contenteditable], .logo-mini, .logo, .avatar, .app-ico, .emoji, .chat, .mensajes, .burbuja, .msg, .lp-tel, svg, script, style, noscript",
-EMO=/\p{Extended_Pictographic}(?:️|[\u{1F3FB}-\u{1F3FF}]|‍\p{Extended_Pictographic}️?)*️?/gu,RX=/^(\s*)(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}️?)*)️?(\s*)/u,clave=e=>e.
-replace(/[️\u{1F3FB}-\u{1F3FF}]/gu,""),css=document.createElement("style");css.textContent=".ic-e{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.17em;margin-right:.4e\
-m;flex:none;line-height:1}.ic-e.solo,.ic-e.en{margin-right:0}.ic-e svg{width:1.12em;height:1.12em;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}\
-.ic-e.verde{color:#16a34a}.ic-e.rojo{color:#dc2626}.ic-e.ambar{color:#d97706}.ic-e.oro{color:#f59e0b}.ic-e.azul{color:#2563eb}.ic-e.gris{color:#94a3b8}",document.head.appendChild(css);function svg(n){
+ 📚 📖 📓 🎓","libro"),asignar("❤ 💚 🤍 💙 💛 🧡 💜","corazon","rojo"),asignar("🗺","mapa"),asignar("🧭","brujula"),asignar("📏","regla"),asignar("🛡","escudo"),asignar("\
+🏆 🥇","trofeo","oro"),asignar("🚩 🏁","bandera"),asignar("🖼","imagen"),asignar("🩺","pulso"),asignar("🚗 🚙 🚕 🛻 🏍 🛵","auto"),asignar("♾","infinito"),asignar("📎","cli\
+p"),asignar("☁","nube"),asignar("📧 ✉ 📩","correo"),asignar("🪪 📇","carnet"),asignar("🌙","luna"),asignar("☀","sol"),asignar("🌓","contraste"),asignar("⏸","pausa"),asignar("▶ ⏯",
+"play"),asignar("🌐 📡 🛰","mundo"),asignar("❓","ayuda"),asignar("🛟","salvavidas"),asignar("🗄 💻","servidor"),asignar("🖥","pantalla"),asignar("👑","corona","oro"),asignar("🧮","\
+calculadora"),asignar("🖨","impresora"),asignar("📞 ☎","telefono"),asignar("↗","flecha"),asignar("👋 ✋ 🖐 🙌 🙏 👏","mano"),asignar("💪","musculo"),asignar("🟢","punto","verde"),
+asignar("🔴","punto","rojo"),asignar("🟡 🟠","punto","ambar"),asignar("🔵","punto","azul"),asignar("⚪","punto","gris"),asignar("🙂 😊 😀 😃 🥰 😌 😄 😁 😎 😉","cara"),asignar(
+"🧩 🔲","apps"),asignar("🧠","cerebro"),asignar("👍","pulgar"),asignar("👉 ➡","derecha"),asignar("👇","abajo"),asignar("👆","arriba"),asignar("🍰 🎂 🧁 🍩","torta"),asignar("🍔\
+ 🍕 🌭 🥖 🍳 🍽 🥑 🍎 🍓","comida"),asignar("👗 👕 👚 👖","ropa"),asignar("💅 💄","belleza"),asignar("🐾","huella"),asignar("🌱 🌿 🪴 🌵 🌸 🌷 🌴 🌻","pla\
+nta","verde"),asignar("☕","taza"),asignar("💤 😴","sueno"),asignar("🗂 📁 📂","carpeta"),asignar("🔌","enchufe"),asignar("📶","senal"),asignar("🔋","bateria","verde"),asignar("🪫",
+"bateriaBaja","rojo"),asignar("🎬 🎥 📹","video"),asignar("🤖","bot"),asignar("🙈","ojoNo"),asignar("🥈 🥉 🏅 🎖","medalla","oro"),asignar("😕 😞 😩 😐 😬 🙁 😢","trist\
+e"),asignar("🤔","ayuda"),asignar("🎤 🎙","microfono"),asignar("⬜ ◻ ◽ ☐ ▫","casilla"),asignar("🎮","control"),asignar("🎧","audifonos"),asignar("🔢","numeros"),asignar("⚽ 🏀",
+"pelota"),asignar("🎲","dado"),asignar("➖","menos"),asignar("💲","pesos"),asignar("🧪","matraz"),asignar("🔮","bola"),asignar("🔤","letras"),asignar("📌","chincheta"),asignar("🔖","mar\
+cador"),asignar("🎣","anzuelo"),asignar("🪟","ventana"),asignar("🎞","pelicula"),asignar("⬅ ◀","izquierda"),asignar("↩","volver"),asignar("⏭","siguiente"),asignar("🆕","chispa"),asignar(
+"ℹ","info","azul"),asignar("🚦","semaforo"),asignar("🚨","alerta","rojo"),asignar("👩 👨 🙋","usuario"),asignar("🚐","camion"),asignar("🌈","paleta"),asignar("🦶","huella"),asignar("\
+🧴","belleza"),asignar("😟 😠","triste"),asignar("⛓","enlace"),asignar("👛 👝","billetera"),asignar("🅿","estacionamiento"),asignar("⏹","detener"),asignar("🎒","mochila"),asignar("🏙",
+"edificios"),asignar("🏭","fabrica"),asignar("💼","maletin"),asignar("🛞","rueda"),asignar("🪑","sillin"),asignar("🧑‍🔧 👨‍🔧 👩‍🔧","herramienta"),asignar("🕵","ojo"),asignar(
+"🛸","cohete"),asignar("🆓","etiqueta"),asignar("🔠","letras"),asignar("🔀","cruzar"),asignar("💔","corazonRoto","rojo"),asignar("🧺","canasto"),asignar("⚫","punto"),asignar("🟥","punt\
+o","rojo"),asignar("🟩","punto","verde"),asignar("🟨 🟧","punto","ambar"),asignar("🟦","punto","azul"),asignar("📴","sinSenal"),asignar("🛎","timbre"),asignar("👟","zapato"),asignar("🧰",
+"cajaHerramientas"),asignar("☢","radiacion","rojo"),asignar("🗃","archivador"),asignar("↕","ordenar"),asignar("🛁","tina"),asignar("🪷","loto"),asignar("💆 🧖","cara");const W={},palabra=(lista,ic2)=>lista.
+split(" ").forEach(w=>{W[w]=ic2});palabra("compartir compartido compartida comparte","compartir"),palabra("enviar enviado enviada envía","enviar"),palabra("imprimir impresora","impresora"),palabra("e\
+ditar","lapiz"),palabra("descargar exportar","bajar"),palabra("actualizar","refrescar"),palabra("buscar","lupa"),palabra("copiar copiado","portapapeles"),palabra("eliminar borrar","basura"),palabra("s\
+alir","puerta"),palabra("contraseña","llave"),palabra("notificaciones","campana"),palabra("ajustes configuración","ajustes"),palabra("calendario agendar","calendario");const LETRA=/^\s*([\p{L}]+)/u,
+ESTADO=new Set(["ok","no","alerta","punto","prohibido","arena"]),BLOQUE="button, a, li, label, h1, h2, h3, h4, h5, h6, p, td, th, summary, dt, dd, legend, div, section, article, header, footer, nav",FUERA="\
+.no-ico, [data-emoji], textarea, input, select, option, optgroup, title, code, pre, [contenteditable], .logo-mini, .logo, .avatar, .app-ico, .emoji, .chat, .mensajes, .burbuja, .msg, .lp-tel, svg, scr\
+ipt, style, noscript",EMO=/\p{Extended_Pictographic}(?:️|[\u{1F3FB}-\u{1F3FF}]|‍\p{Extended_Pictographic}️?)*️?/gu,RX=/^(\s*)(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}️?)*)️?(\s*)/u,
+clave=e=>e.replace(/[️\u{1F3FB}-\u{1F3FF}]/gu,""),css=document.createElement("style");css.textContent=".ic-e{display:inline-flex;align-items:center;justify-content:center;vertical-align:-.17em;margi\
+n-right:.4em;flex:none;line-height:1}.ic-e.solo,.ic-e.en{margin-right:0}.ic-e svg{width:1.12em;height:1.12em;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-line\
+join:round}.ic-e.verde{color:#16a34a}.ic-e.rojo{color:#dc2626}.ic-e.ambar{color:#d97706}.ic-e.oro{color:#f59e0b}.ic-e.azul{color:#2563eb}.ic-e.gris{color:#94a3b8}",document.head.appendChild(css);function svg(n){
 return'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+"</svg>"}function esSelector(el){const p=el.
 parentElement;if(!p)return!1;if(p.dataset.esSel!==void 0)return p.dataset.esSel==="1";let n=0;for(const h of p.children)/^\s*\p{Extended_Pictographic}[️‍\p{Extended_Pictographic}]*\s*$/u.test(h.textContent)&&
 n++;return p.dataset.esSel=n>=6?"1":"0",n>=6}function primerTexto(el){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,null);let t;for(;t=w.nextNode();)if(t.data.trim())return t;return null}function convertirTexto(t){
