@@ -6538,6 +6538,24 @@ language sql stable security definer set search_path = '' as $$
   select coalesce((select r.estado = 'espera' from public.cfx_modulos_registro r where r.clave = p_clave), false)
 $$;
 revoke all on function public.cfx_modulo_espera(text) from public, anon, authenticated;
+-- G216 🙈 OCULTO EN ESTA APP: el módulo no calza aquí. No se ve ni se vende (tienda, ☰ Más, Apagados, recomendados, packs, 🚀 lanzamientos), pero NO se borra:
+-- 🛡️ quien ya lo tiene o lo usó lo SIGUE viendo con sus datos (cfx_modulo_ve). Va aparte de estado/prendido: al mostrarlo vuelve tal como estaba.
+-- null = nadie decidió · true = oculto · false = Josué dijo "mostrar" (la lista de fábrica no lo vuelve a ocultar). CM → Control → 🧩 Módulos → 🙈.
+alter table public.cfx_modulos_registro add column if not exists oculto boolean;
+create or replace function public.cfx_modulo_oculto(p_clave text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select r.oculto from public.cfx_modulos_registro r where r.clave = p_clave), false)
+$$;
+-- Lista de fábrica de cada app (la llama su instalar.sql DESPUÉS de cfx_modulos_fichas). Solo lo que nadie decidió: lo que Josué eligió en el CM no se pisa.
+create or replace function public.cfx_modulos_ocultos_fabrica(p_claves text[]) returns int
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  update public.cfx_modulos_registro set oculto = true where clave = any (coalesce(p_claves, '{}')) and oculto is null;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+revoke all on function public.cfx_modulo_oculto(text), public.cfx_modulos_ocultos_fabrica(text[]) from public, anon, authenticated;
 
 -- Lista ordenada (mismo orden y nombres que CFX_CATEGORIAS de ayuda.js).
 create or replace function public.cfx_modulos_categorias() returns jsonb
@@ -6659,11 +6677,14 @@ end $$;
 -- Para la app (esconde lo apagado): {"chat": true, ...}. Un negocio (o su equipo) ve lo que tiene activo (G19: módulos de pago).
 create or replace function public.cfx_modulos() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare n uuid := public.cfx_negocio_cuenta(auth.uid());
+declare n uuid := public.cfx_negocio_cuenta(auth.uid()); oc jsonb;
 begin
+  -- G216 🙈 "_ocultos": los que esta cuenta no debe ver ni en Apagados (ayuda.js los saca del ☰ Más). Solo viene si hay alguno.
+  select case when count(*) > 0 then jsonb_build_object('_ocultos', jsonb_agg(r.clave order by r.clave)) else '{}' end into oc
+    from public.cfx_modulos_registro r where r.oculto and not public.cfx_modulo_ve(r.clave, n);
   if n is not null and (coalesce((public.cfx_venta() ->> 'activo')::boolean, false)
-      or exists (select 1 from public.cfx_modulos_registro where estado = 'espera')) then return public.cfx_modulos_de(n); end if;  -- G210 🚀
-  return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}');
+      or exists (select 1 from public.cfx_modulos_registro where estado = 'espera' or oculto)) then return public.cfx_modulos_de(n) || oc; end if;  -- G210 🚀
+  return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}') || oc;
 end $$;
 
 -- Para el Centro de Mando: con nombre y para qué sirve.
@@ -6674,7 +6695,7 @@ begin
   return coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''),
       'activo', public.cfx_modulo(k), 'precio', public.cfx_venta_precio(k), 'categoria', public.cfx_modulo_categoria_de(k, r.categoria), 'nota', case when to_regprocedure('public.cfx_modulo_nota(text)') is not null then public.cfx_modulo_nota(k) end,
       'negocios', (select count(*) from public.cfx_modulos_negocio m where m.modulo = k and m.hasta > now()),
-      'estado', coalesce(r.estado, 'activo'), 'orden_lanzamiento', r.orden_lanzamiento, 'lanzar_el', r.lanzar_el, 'lanzado_at', r.lanzado_at, 'clasificacion', r.clasificacion) order by o)  -- G210 🚀
+      'estado', coalesce(r.estado, 'activo'), 'oculto', coalesce(r.oculto, false), 'orden_lanzamiento', r.orden_lanzamiento, 'lanzar_el', r.lanzar_el, 'lanzado_at', r.lanzado_at, 'clasificacion', r.clasificacion) order by o)  -- G210 🚀
     from unnest(public.cfx_modulos_de_app()) with ordinality u(k, o)
     left join public.cfx_modulos_registro r on r.clave = k
     left join public.cfx_modulos_catalogo() c on c.clave = k), '[]');
@@ -6948,6 +6969,7 @@ $$;
 create or replace function public.cfx_modulo_pronto(p_item text) returns text
 language plpgsql stable security definer set search_path = '' as $$  -- G210: plpgsql (usa funciones definidas más abajo)
 begin
+  if public.cfx_modulo_oculto(p_item) and not public.cfx_modulo_ve(p_item, public.cfx_negocio_cuenta(auth.uid())) then return 'no es para esta app'; end if;  -- G216 🙈
   return (select case when public.cfx_modulo_espera(p_item) and not public.cfx_modulo_ve(p_item, public.cfx_negocio_cuenta(auth.uid()))
     then '🚀 se lanza pronto'  -- G210: en espera (quien ya lo tiene o lo usó sí puede renovarlo)
     when not exists (select 1 from unnest(public.cfx_venta_modulos(p_item)) k where public.cfx_modulo_nota(k) is null)
@@ -7068,11 +7090,12 @@ begin
   return false;
 exception when others then return false;
 end $$;
--- G210 🚀 🛡️ REGLA DE ORO: ¿este negocio VE el módulo? Activo = sí (como siempre). En espera = solo si tiene derecho, su plan lo trae o ya lo usó.
+-- G210 🚀 🛡️ REGLA DE ORO: ¿este negocio VE el módulo? Activo = sí (como siempre). En espera u oculto = solo si tiene derecho, su plan lo trae o ya lo usó.
 -- No da nada: solo filtra. El acceso sigue siendo cfx_modulo_de.
 create or replace function public.cfx_modulo_ve(p_modulo text, p_negocio uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
-  select not public.cfx_modulo_espera(p_modulo) or (p_negocio is not null and (public.cfx_modulo_derecho(p_modulo, p_negocio)
+  select not (public.cfx_modulo_espera(p_modulo) or public.cfx_modulo_oculto(p_modulo)) or (  -- G216 🙈 oculto: misma regla
+    p_negocio is not null and (public.cfx_modulo_derecho(p_modulo, p_negocio)
     or public.cfx_modulo_plan(p_modulo, p_negocio) or public.cfx_modulo_usado(p_modulo, p_negocio)))
 $$;
 create or replace function public.cfx_modulo_de(p_modulo text, p_negocio uuid) returns boolean
@@ -7195,12 +7218,15 @@ begin
                                  public.cfx_modulo_plan(k, n) plan, public.cfx_modulo_derecho(k, n) derecho, public.cfx_modulo_oferta_meses(k, n) om) q
       where public.cfx_modulo(k) and (q.activo or public.cfx_modulo_ve(k, n))), '[]'),  -- G210 🚀 en espera: solo quien lo tiene o lo usó
     'packs', coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'detalle', coalesce(p.value ->> 'detalle', ''),
-        'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(public.cfx_venta_modulos(p.key)),
+        'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(q.ms),
         'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
-        'suelto', (select coalesce(sum(public.cfx_venta_precio(x)), 0) from unnest(public.cfx_venta_modulos(p.key)) x),
+        'suelto', (select coalesce(sum(public.cfx_venta_precio(x)), 0) from unnest(q.ms) x),
         'links', v #> array['links', p.key], 'nota', public.cfx_modulo_pronto(p.key), 'premium', public.cfx_pack_premium(p.key),  -- G198 #6 💎 trae ⭐ Premium
-        'pronto', (select coalesce(jsonb_agg(x), '[]') from unnest(public.cfx_venta_modulos(p.key)) x where public.cfx_modulo_nota(x) is not null)) order by coalesce((p.value ->> 'precio')::int, 0))
-      from jsonb_each(coalesce(v -> 'packs', '{}')) p where cardinality(public.cfx_venta_modulos(p.key)) > 0), '[]'));
+        'pronto', (select coalesce(jsonb_agg(x), '[]') from unnest(q.ms) x where public.cfx_modulo_nota(x) is not null)) order by coalesce((p.value ->> 'precio')::int, 0))
+      from jsonb_each(coalesce(v -> 'packs', '{}')) p
+      cross join lateral (select array(select x from unnest(public.cfx_venta_modulos(p.key)) with ordinality z(x, i)
+        where not public.cfx_modulo_oculto(x) or public.cfx_modulo_ve(x, n) order by i) ms) q  -- G216 🙈 el pack no nombra lo oculto
+      where cardinality(q.ms) > 0), '[]'));
 end $$;
 
 -- Probar gratis: cada módulo una vez, y un solo pack por negocio. Solo el dueño. G95: también una vez por CORREO (cfx_pruebas_usadas, no se borra).
@@ -7242,7 +7268,7 @@ declare n uuid := public.cfx_negocio_cuenta(auth.uid()); c jsonb := public.cfx_c
 begin
   if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then raise exception 'Solo el dueño del negocio'; end if;
   if public.cfx_modulo_nota(p_modulo) is not null then raise exception '🔜 Todavía no disponible: %', public.cfx_modulo_nota(p_modulo); end if;  -- G163
-  if not public.cfx_modulo_ve(p_modulo, n) then raise exception '🚀 Este módulo se lanza pronto'; end if;  -- G210
+  if not public.cfx_modulo_ve(p_modulo, n) then raise exception '%', case when public.cfx_modulo_oculto(p_modulo) then 'Este módulo no es para esta app' else '🚀 Este módulo se lanza pronto' end; end if;  -- G210
   if public.cfx_campana_puede(p_modulo, n) then mes := (c ->> 'meses')::int; marca := 'campana:' || p_modulo; nom := 'campaña';
   else
     o := public.cfx_modulo_oferta_meses(p_modulo, n);
@@ -7732,8 +7758,9 @@ begin
                      where m.modulo = r.clave and m.hasta > now() group by m.origen) x)) order by r.orden, r.clave) from public.cfx_modulos_registro r), '[]'),
     'ofertas', coalesce((select jsonb_agg(to_jsonb(o) || jsonb_build_object('vigente', o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta) order by o.hasta desc) from public.cfx_modulos_ofertas o where o.hasta > public.cfx_modulos_hoy() - 90), '[]'),
     'cupones', coalesce((select jsonb_agg(to_jsonb(c) order by c.creado desc) from public.cfx_modulos_cupones c), '[]'),
-    'lanzamientos', jsonb_build_object('espera', (select count(*) from public.cfx_modulos_registro where estado = 'espera'),  -- G210 🚀
-      'programados', (select count(*) from public.cfx_modulos_registro where estado = 'espera' and lanzar_el is not null),
+    'lanzamientos', jsonb_build_object('espera', (select count(*) from public.cfx_modulos_registro where estado = 'espera' and oculto is not true),  -- G210 🚀
+      'programados', (select count(*) from public.cfx_modulos_registro where estado = 'espera' and lanzar_el is not null and oculto is not true),
+      'ocultos', (select count(*) from public.cfx_modulos_registro where oculto),  -- G216 🙈
       'lanzados', (select count(*) from public.cfx_modulos_registro where lanzado_at is not null),
       'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null,
       'aviso', to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null,  -- pop-up (parte 3)
@@ -7832,6 +7859,7 @@ begin
   perform set_config('cfx.quien', 'CM', true);
   foreach k in array public.cfx_venta_modulos(p_item) loop
     if p_dias = 0 then delete from public.cfx_modulos_negocio where negocio = p_negocio and modulo = k;
+    elsif k <> p_item and public.cfx_modulo_oculto(k) and not public.cfx_modulo_ve(k, p_negocio) then continue;  -- G216 🙈 un pack no regala lo oculto (suelto sí)
     else h := greatest(h, public.cfx_modulo_dar_derecho(p_negocio, k, p_dias, 'regalo', p_nota)); end if;
   end loop;
   nom := coalesce((select g.nombre from public.cfx_modulos_registro g where g.clave = p_item), public.cfx_venta() #>> array['packs', p_item, 'nombre'], p_item);
@@ -7863,7 +7891,9 @@ begin
   perform set_config('cfx.quien', 'CM', true);
   foreach n in array lista loop
     foreach it in array its loop
-      foreach k in array public.cfx_venta_modulos(it) loop perform public.cfx_modulo_dar_derecho(n, k, dias, 'regalo', p ->> 'nota'); end loop;
+      foreach k in array public.cfx_venta_modulos(it) loop
+        continue when k <> it and public.cfx_modulo_oculto(k) and not public.cfx_modulo_ve(k, n);  -- G216 🙈
+        perform public.cfx_modulo_dar_derecho(n, k, dias, 'regalo', p ->> 'nota'); end loop;
     end loop;
     perform public.cfx_avisar(n, '🎁 Te regalamos módulos', left(array_to_string(array(select coalesce((select g.nombre from public.cfx_modulos_registro g where g.clave = i), public.cfx_venta() #>> array['packs', i, 'nombre'], i) from unnest(its) i), ', '), 120) ||
       case when dias is null then ': son tuyos para siempre.' else ' por ' || dias || ' días. Míralos en 🧩 Módulos.' end);
@@ -7968,7 +7998,8 @@ begin
     begin execute 'select public.cfx_modulos_usados_app($1)' into r using p_negocio; exception when others then r := null; end;
   end if;
   return array(select k from unnest(coalesce(r, public.cfx_modulos_de_app())) k where public.cfx_modulo(k) and not public.cfx_modulo_gratis(k)
-    and public.cfx_modulo_nota(k) is null and not public.cfx_modulo_plan(k, p_negocio));
+    and public.cfx_modulo_nota(k) is null and not public.cfx_modulo_plan(k, p_negocio)
+    and (not public.cfx_modulo_oculto(k) or public.cfx_modulo_ve(k, p_negocio)));  -- G216 🙈 la transición no regala lo oculto
 end $$;
 create or replace function public.cfx_modulos_transicion(p_confirmar boolean, p_meses int default null) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -8017,7 +8048,7 @@ begin
   if not ok then return jsonb_build_object('gancho', false, 'modulos', '[]'::jsonb); end if;
   neg := array(select x from public.cfx_modulos_negocios() x limit 5000);
   for r in select g.* from public.cfx_modulos_registro g order by g.orden, g.clave loop
-    prop := case when pl -> 'free' ? r.clave then 'free' when pl -> 'premio' ? r.clave then 'premio' when pl -> 'espera' ? r.clave then 'espera' end;
+    prop := case when r.oculto then null when pl -> 'free' ? r.clave then 'free' when pl -> 'premio' ? r.clave then 'premio' when pl -> 'espera' ? r.clave then 'espera' end;
     ol := case when prop = 'espera' then (select o::int from jsonb_array_elements_text(pl -> 'espera') with ordinality e(k, o) where e.k = r.clave limit 1) end;
     cons := case when prop = 'espera' then (select count(*) from unnest(neg) n where public.cfx_modulo_derecho(r.clave, n)
                  or public.cfx_modulo_plan(r.clave, n) or public.cfx_modulo_usado(r.clave, n)) end;
@@ -8121,7 +8152,7 @@ create or replace function public.cfx_modulo_lanzar_ya(p_clave text, p_quien tex
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.cfx_modulos_registro set prendido = true, estado = 'activo', lanzado_at = now(), lanzar_el = null, editado = now()
-  where clave = p_clave and (estado = 'espera' or not prendido);
+  where clave = p_clave and (estado = 'espera' or not prendido) and oculto is not true;  -- G216 🙈 lo oculto no se lanza
   if not found then return false; end if;
   insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(p_clave, true))
   on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
@@ -8136,6 +8167,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
   if not exists (select 1 from public.cfx_modulos_registro where clave = p_clave) then raise exception 'Módulo no encontrado'; end if;
+  if public.cfx_modulo_oculto(p_clave) then raise exception 'Está oculto en esta app: primero tócale 👁️ Mostrar'; end if;  -- G216
   if not public.cfx_modulo_lanzar_ya(p_clave) then raise exception 'Ese módulo ya está lanzado'; end if;
   return public.cfx_modulos_cm();
 end $$;
@@ -8144,7 +8176,7 @@ create or replace function public.cfx_modulos_lanzar_programados() returns int
 language plpgsql security definer set search_path = '' as $$
 declare k text; n int := 0;
 begin
-  for k in select clave from public.cfx_modulos_registro where estado = 'espera' and lanzar_el is not null and lanzar_el <= now() order by lanzar_el, orden_lanzamiento loop
+  for k in select clave from public.cfx_modulos_registro where estado = 'espera' and oculto is not true and lanzar_el is not null and lanzar_el <= now() order by lanzar_el, orden_lanzamiento loop
     if public.cfx_modulo_lanzar_ya(k, 'programado') then n := n + 1; end if;
   end loop;
   return n;
@@ -8175,6 +8207,20 @@ begin
   perform public.cfx_anotar('módulo', '↩️ ' || p_clave || ' vuelve a espera');
   return public.cfx_modulos_cm();
 end $$;
+
+-- G216 🙈 Ocultar / 👁️ mostrar un módulo en esta app (CM → 🧩 Módulos). Los datos y derechos no se tocan; ocultar cancela el 📅 programado.
+create or replace function public.cfx_modulo_ocultar(p_clave text, p_oculto boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  update public.cfx_modulos_registro set oculto = coalesce(p_oculto, true), lanzar_el = case when coalesce(p_oculto, true) then null else lanzar_el end
+  where clave = p_clave;
+  if not found then raise exception 'Módulo no encontrado'; end if;
+  perform public.cfx_anotar('módulo', case when coalesce(p_oculto, true) then '🙈 oculto ' else '👁️ a la vista ' end || p_clave);
+  return public.cfx_modulos_cm();
+end $$;
+revoke all on function public.cfx_modulo_ocultar(text, boolean) from public, anon;
+grant execute on function public.cfx_modulo_ocultar(text, boolean) to authenticated;
 
 -- ↑↓ Orden de lanzamiento: las claves en el orden nuevo (solo cuenta lo que está en espera; lo demás queda detrás).
 create or replace function public.cfx_modulos_orden(p_claves text[]) returns jsonb
@@ -14795,6 +14841,7 @@ begin
   left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
   where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '30 days'
     and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
+    and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
     and coalesce(v.veces, 0) < 3 and v.clic is null and v.no_mas is null and (v.ultimo_dia is null or v.ultimo_dia < hoy)
   order by g.lanzado_at desc
   limit 1;
@@ -14847,7 +14894,7 @@ begin
       'lista', coalesce(jsonb_agg(x order by x.lanzado_at desc), '[]'),
       'avisos', coalesce(jsonb_agg(x order by x.lanzado_at) filter (where x.dias >= 7 and x.revisado is null), '[]'),
       'siguiente', (select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, g.clave), 'icono', g.icono, 'lanzar_el', g.lanzar_el)
-                    from public.cfx_modulos_registro g where g.estado = 'espera'
+                    from public.cfx_modulos_registro g where g.estado = 'espera' and g.oculto is not true
                     order by g.orden_lanzamiento nulls last, g.clave limit 1))
     into r
   from (
