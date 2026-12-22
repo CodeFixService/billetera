@@ -448,36 +448,37 @@ g[1]&&g[1]===h[1]?.7:0))),0);return(un(A,B)+un(B,A))/(A.length+B.length)}async f
 return x;let m=null,mp=0;if(L.forEach(y=>{const p=parecidas(f,y.f);p>mp&&(m=y,mp=p)}),mp>=.85)return m;if(EMB)try{const q=await vec(f);let s=null,sp=0;for(const y of L.slice(0,150)){const p=coseno(q,await vec(
 y.f));p>sp&&(s=y,sp=p)}if(sp>=.88)return s}catch{}return null}const ENTRENA="En este momento estoy en entrenamiento y eso todavía no lo sé hacer. Ya anoté tu pregunta para aprenderla: más adelante vas\
  a poder pedirme muchas más cosas por este chat.";function abrir(o){const B=window.CFX_BUSCAR;return!B||!B.faltaMenu||!B.faltaMenu()?abrirYa(o):B.conocerMenu().catch(e=>{window.CFX_ERRORES&&CFX_ERRORES.
-falla(e,"ia")}).then(()=>abrirYa(o))}function abrirYa(o){o=o||{};const H=window.CFX_MENU&&window.CFX_MENU.hoja?window.CFX_MENU.hoja(IC("🧠 ","chispa")+"Asistente"):null,z=H?H.zona:document.body.appendChild(
-document.createElement("div")),w=document.createElement("div");w.className="cfxia",z.prepend(w);const voz=!!(window.CodeFixVoz&&window.CodeFixVoz.escuchar);w.innerHTML='<p class="cfxia-sub">Dime qué a\
-notar, qué recordarte o qué quieres saber. Nada se guarda sin tu Sí. Aprendo de lo que me preguntas: guardo la frase sin números ni los nombres que reconozco.</p><div class="cfxia-chat" id="cfxiaH" ar\
-ia-live="polite"></div><div id="cfxiaC"></div><div id="cfxiaR"></div><div class="cfxia-caja"><textarea id="cfxiaQ" data-sin-voz rows="2" placeholder="'+esc("Ej.: "+ejemplosDe()[0].t)+'"></textarea></d\
-iv><div class="cfxia-btns"><button type="button" class="si" data-ia="ir">'+IC("✨ ","chispa")+"Enviar</button>"+(voz?'<button type="button" data-ia="voz">'+IC("🎤 ","microfono")+"Dictar</button>":"")+
-'<button type="button" data-ia="foto">'+IC("📸 ","camara")+'Foto</button><button type="button" data-ia="notas">📝 Mis notas</button><input type="file" accept="image/*" capture="environment" hidden i\
-d="cfxiaF"></div><div class="cfxia-btns" id="cfxiaHb" hidden><button type="button" data-ia="olvidar">🗑️ Nueva conversación</button></div><details class="cfxia-av"><summary>'+IC("🧠 ","chispa")+
-'IA avanzada <span class="cfxia-sub" id="cfxiaMs"></span></summary><p class="cfxia-sub">Entiende mejor frases distintas. Corre en tu teléfono: se descarga una sola vez (unos 26 MB, con wifi o datos mó\
-viles). Si se corta, sigue donde quedó.</p><div class="cfxia-btns"><button type="button" data-ia="mod">Activar</button></div><div id="cfxiaMb"></div></details>';const q=w.querySelector("#cfxiaQ"),R=w.
-querySelector("#cfxiaR"),C=w.querySelector("#cfxiaC"),HL=w.querySelector("#cfxiaH"),burbujas=()=>{HL.innerHTML=historial().map(m=>'<p class="'+(m.de==="yo"?"yo":"ia")+'">'+esc(m.t)+"</p>").join(""),w.
-querySelector("#cfxiaHb").hidden=!HL.innerHTML,HL.scrollTop=HL.scrollHeight};burbujas();let ultT="",dia=[];const pintarDia=()=>{if(!dia.length){C.innerHTML="";return}C.innerHTML='<div class="cfxia-res\
-" style="margin-bottom:10px"><p><b>☀️ Tu día</b></p>'+dia.map((x,i)=>'<div style="display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2))"><p style="margi\
-n:0">'+esc(x.ico||"•")+" <b>"+esc(x.t)+"</b>"+(x.d?'<br><small class="cfxia-sub">'+esc(x.d)+"</small>":"")+'</p><div class="cfxia-btns">'+(x.accion||x.pregunta?'<button type="button" class="si" data\
--coach="'+i+'">'+IC("➡️ ","flecha")+"Abrir</button>":"")+(x.tel?'<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(waUrl(x))+'">💬 WhatsApp</a>':"")+'<button\
- type="button" data-listo="'+i+'">✔️ Listo</button></div></div>').join("")+"</div>"},estMod=()=>{w.querySelector("#cfxiaMs").textContent=EMB?"· ✅ activa":MODELO?"· ⏳ "+AVANCE+" %":"· apagada";
-const b=w.querySelector("[data-ia=mod]");b.textContent=EMB?"Apagar":MODELO?"Descargando…":AVANCE?"Seguir":"Activar",b.disabled=!!MODELO&&!EMB};estMod();const bajarMod=async()=>{const mb=w.querySelector(
-"#cfxiaMb");mb.innerHTML='<div class="cfxia-bar"><i style="width:'+AVANCE+'%"></i></div><p class="cfxia-sub">Puedes seguir usando la app mientras baja.</p>';const p=modelo.cargar(n=>{const i=mb.querySelector(
-"i");i&&(i.style.width=n+"%"),MODELO&&!EMB&&(w.querySelector("#cfxiaMs").textContent="· ⏳ "+n+" %")});estMod();try{await p,mb.innerHTML='<p class="cfxia-sub">✅ Lista. Ya entiende mejor.</p>'}catch(e){
-window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ia"),mb.innerHTML='<p class="cfxia-sub">⚠️ '+esc(e.message||e)+"</p>"}estMod()};let ult=null,datos=[],turno=0,resp=null;const pintar=(r,pre)=>{ult=r;const ops=r.
-alternativas||[];R.innerHTML='<div class="cfxia-res">'+(r.intencion?"<p>"+IC("✅ ","ok","verde")+"Entendí: <b>"+esc(r.intencion.t)+"</b>"+(r.intencion.g?' <small class="cfxia-sub">· '+esc(r.intencion.
-g)+"</small>":"")+"</p>":"<p>"+IC("🤔 ","ayuda")+(ops.length?"¿Es alguna de estas?":'No encontré una opción para eso. Prueba con otras palabras (ej. "caja", "clientes", "promo").')+"</p>")+chips(
-r.datos)+ops.map((x,i)=>'<button type="button" class="cfxia-op'+(i===0&&r.intencion?" on":"")+'" data-k="'+esc(x.k)+'"><span>'+esc(x.t)+(x.d?"<br><small>"+esc(x.d)+"</small>":"")+'</span><span style="\
-width:56px"><span class="cfxia-bar"><i style="width:'+Math.round(x.score*100)+'%"></i></span></span></button>').join("")+(Object.keys(r.datos||{}).length?'<div class="cfxia-btns"><button type="button"\
- data-ia="copiar">📋 Copiar datos</button></div>':"")+(r.avanzada?'<p class="cfxia-sub">'+IC("🧠 ","chispa")+"Con IA avanzada</p>":"")+'<div id="cfxiaD"></div></div>',datos=[];const yo=++turno,conResp=x=>{
-const Z=R.querySelector(".cfxia-res");yo!==turno||!Z||!x||(resp=x,Z.insertAdjacentHTML("afterbegin",'<div class="cfxia-res" style="margin:0 0 10px"><p><b>'+esc(x.titulo)+"</b></p><p>"+esc(x.texto)+"</\
-p>"+(x.filas.length?'<table class="cfxia-tab">'+x.filas.map(f=>"<tr><td>"+esc(f.t)+"</td><td>"+esc(f.d||"")+"</td></tr>").join("")+"</table>":"")+(x.accion?'<div class="cfxia-btns"><button type="butto\
-n" class="si" data-ia="resp">'+IC("➡️ ","flecha")+"Abrir</button></div>":"")+"</div>"))},conDatos=L=>{const Z=R.querySelector("#cfxiaD");yo!==turno||!Z||!L||!L.length||(datos=L,Z.innerHTML='<p cla\
-ss="cfxia-sub" style="margin-top:10px">'+IC("🔎 ","buscar")+"En tus datos</p>"+L.map((x,i)=>'<button type="button" class="cfxia-op" data-dato="'+i+'">'+(x.img?'<img src="'+esc(x.img)+'" alt="" style\
-="width:32px;height:32px;border-radius:8px;object-fit:cover">':"")+'<span style="flex:1">'+esc(x.t)+(x.d?"<br><small>"+esc(x.d)+"</small>":"")+'</span><small class="cfxia-sub">'+esc(x.fuente)+"</small\
-></button>").join(""))};if(resp=null,pre){conResp(pre.respuesta),conDatos(pre.datos);return}r.texto&&responder(r.texto).then(conResp,()=>{}),r.texto&&buscar(r.texto).then(conDatos,()=>{})};let fotoAct=null,
+falla(e,"ia")}).then(()=>abrirYa(o))}function cerrarHoja(H){return H?new Promise(ok=>{let t=0;const listo=()=>{clearTimeout(t),removeEventListener("popstate",listo),setTimeout(ok,0)};addEventListener(
+"popstate",listo),t=setTimeout(listo,600),H.cerrar()}):Promise.resolve()}function abrirYa(o){o=o||{};const H=window.CFX_MENU&&window.CFX_MENU.hoja?window.CFX_MENU.hoja(IC("🧠 ","chispa")+"Asistente"):
+null,z=H?H.zona:document.body.appendChild(document.createElement("div")),w=document.createElement("div");w.className="cfxia",z.prepend(w);const voz=!!(window.CodeFixVoz&&window.CodeFixVoz.escuchar);w.
+innerHTML='<p class="cfxia-sub">Dime qué anotar, qué recordarte o qué quieres saber. Nada se guarda sin tu Sí. Aprendo de lo que me preguntas: guardo la frase sin números ni los nombres que reconozco.\
+</p><div class="cfxia-chat" id="cfxiaH" aria-live="polite"></div><div id="cfxiaC"></div><div id="cfxiaR"></div><div class="cfxia-caja"><textarea id="cfxiaQ" data-sin-voz rows="2" placeholder="'+esc("E\
+j.: "+ejemplosDe()[0].t)+'"></textarea></div><div class="cfxia-btns"><button type="button" class="si" data-ia="ir">'+IC("✨ ","chispa")+"Enviar</button>"+(voz?'<button type="button" data-ia="voz">'+IC(
+"🎤 ","microfono")+"Dictar</button>":"")+'<button type="button" data-ia="foto">'+IC("📸 ","camara")+'Foto</button><button type="button" data-ia="notas">📝 Mis notas</button><input type="file" acce\
+pt="image/*" capture="environment" hidden id="cfxiaF"></div><div class="cfxia-btns" id="cfxiaHb" hidden><button type="button" data-ia="olvidar">🗑️ Nueva conversación</button></div><details class="cfx\
+ia-av"><summary>'+IC("🧠 ","chispa")+'IA avanzada <span class="cfxia-sub" id="cfxiaMs"></span></summary><p class="cfxia-sub">Entiende mejor frases distintas. Corre en tu teléfono: se descarga una so\
+la vez (unos 26 MB, con wifi o datos móviles). Si se corta, sigue donde quedó.</p><div class="cfxia-btns"><button type="button" data-ia="mod">Activar</button></div><div id="cfxiaMb"></div></details>';
+const q=w.querySelector("#cfxiaQ"),R=w.querySelector("#cfxiaR"),C=w.querySelector("#cfxiaC"),HL=w.querySelector("#cfxiaH"),burbujas=()=>{HL.innerHTML=historial().map(m=>'<p class="'+(m.de==="yo"?"yo":
+"ia")+'">'+esc(m.t)+"</p>").join(""),w.querySelector("#cfxiaHb").hidden=!HL.innerHTML,HL.scrollTop=HL.scrollHeight};burbujas();let ultT="",dia=[];const pintarDia=()=>{if(!dia.length){C.innerHTML="";return}
+C.innerHTML='<div class="cfxia-res" style="margin-bottom:10px"><p><b>☀️ Tu día</b></p>'+dia.map((x,i)=>'<div style="display:grid;gap:4px;padding:6px 0;border-bottom:1px solid var(--cfx-borde,rgba\
+(100,116,139,.2))"><p style="margin:0">'+esc(x.ico||"•")+" <b>"+esc(x.t)+"</b>"+(x.d?'<br><small class="cfxia-sub">'+esc(x.d)+"</small>":"")+'</p><div class="cfxia-btns">'+(x.accion||x.pregunta?'<bu\
+tton type="button" class="si" data-coach="'+i+'">'+IC("➡️ ","flecha")+"Abrir</button>":"")+(x.tel?'<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(waUrl(x))+
+'">💬 WhatsApp</a>':"")+'<button type="button" data-listo="'+i+'">✔️ Listo</button></div></div>').join("")+"</div>"},estMod=()=>{w.querySelector("#cfxiaMs").textContent=EMB?"· ✅ activa":MODELO?
+"· ⏳ "+AVANCE+" %":"· apagada";const b=w.querySelector("[data-ia=mod]");b.textContent=EMB?"Apagar":MODELO?"Descargando…":AVANCE?"Seguir":"Activar",b.disabled=!!MODELO&&!EMB};estMod();const bajarMod=async()=>{
+const mb=w.querySelector("#cfxiaMb");mb.innerHTML='<div class="cfxia-bar"><i style="width:'+AVANCE+'%"></i></div><p class="cfxia-sub">Puedes seguir usando la app mientras baja.</p>';const p=modelo.cargar(
+n=>{const i=mb.querySelector("i");i&&(i.style.width=n+"%"),MODELO&&!EMB&&(w.querySelector("#cfxiaMs").textContent="· ⏳ "+n+" %")});estMod();try{await p,mb.innerHTML='<p class="cfxia-sub">✅ Lista. Y\
+a entiende mejor.</p>'}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ia"),mb.innerHTML='<p class="cfxia-sub">⚠️ '+esc(e.message||e)+"</p>"}estMod()};let ult=null,datos=[],turno=0,resp=null;const pintar=(r,pre)=>{
+ult=r;const ops=r.alternativas||[];R.innerHTML='<div class="cfxia-res">'+(r.intencion?"<p>"+IC("✅ ","ok","verde")+"Entendí: <b>"+esc(r.intencion.t)+"</b>"+(r.intencion.g?' <small class="cfxia-sub">\
+· '+esc(r.intencion.g)+"</small>":"")+"</p>":"<p>"+IC("🤔 ","ayuda")+(ops.length?"¿Es alguna de estas?":'No encontré una opción para eso. Prueba con otras palabras (ej. "caja", "clientes", "promo"\
+).')+"</p>")+chips(r.datos)+ops.map((x,i)=>'<button type="button" class="cfxia-op'+(i===0&&r.intencion?" on":"")+'" data-k="'+esc(x.k)+'"><span>'+esc(x.t)+(x.d?"<br><small>"+esc(x.d)+"</small>":"")+'<\
+/span><span style="width:56px"><span class="cfxia-bar"><i style="width:'+Math.round(x.score*100)+'%"></i></span></span></button>').join("")+(Object.keys(r.datos||{}).length?'<div class="cfxia-btns"><b\
+utton type="button" data-ia="copiar">📋 Copiar datos</button></div>':"")+(r.avanzada?'<p class="cfxia-sub">'+IC("🧠 ","chispa")+"Con IA avanzada</p>":"")+'<div id="cfxiaD"></div></div>',datos=[];const yo=++turno,
+conResp=x=>{const Z=R.querySelector(".cfxia-res");yo!==turno||!Z||!x||(resp=x,Z.insertAdjacentHTML("afterbegin",'<div class="cfxia-res" style="margin:0 0 10px"><p><b>'+esc(x.titulo)+"</b></p><p>"+esc(
+x.texto)+"</p>"+(x.filas.length?'<table class="cfxia-tab">'+x.filas.map(f=>"<tr><td>"+esc(f.t)+"</td><td>"+esc(f.d||"")+"</td></tr>").join("")+"</table>":"")+(x.accion?'<div class="cfxia-btns"><button\
+ type="button" class="si" data-ia="resp">'+IC("➡️ ","flecha")+"Abrir</button></div>":"")+"</div>"))},conDatos=L=>{const Z=R.querySelector("#cfxiaD");yo!==turno||!Z||!L||!L.length||(datos=L,Z.innerHTML=
+'<p class="cfxia-sub" style="margin-top:10px">'+IC("🔎 ","buscar")+"En tus datos</p>"+L.map((x,i)=>'<button type="button" class="cfxia-op" data-dato="'+i+'">'+(x.img?'<img src="'+esc(x.img)+'" alt="\
+" style="width:32px;height:32px;border-radius:8px;object-fit:cover">':"")+'<span style="flex:1">'+esc(x.t)+(x.d?"<br><small>"+esc(x.d)+"</small>":"")+'</span><small class="cfxia-sub">'+esc(x.fuente)+"\
+</small></button>").join(""))};if(resp=null,pre){conResp(pre.respuesta),conDatos(pre.datos);return}r.texto&&responder(r.texto).then(conResp,()=>{}),r.texto&&buscar(r.texto).then(conDatos,()=>{})};let fotoAct=null,
 fotoI=null;const frasesFoto=f=>{const G=EJ&&EJ.guardar||{};return f.hechos=f.hechos||{},f.tipo==="cuaderno"&&G.fiado&&G.abono?f.lineas.map((x,i)=>({i,t:x.abono?x.nombre+" abonó $"+(x.monto||0):"fiado\
  a "+x.nombre+" $"+(x.monto||0),b:(x.abono?"💰 Anotar pago de ":"📒 Anotar fiado de ")+x.nombre+" · "+pesos(x.monto)})).filter(x=>f.lineas[x.i].monto>0):f.tipo==="boleta"&&f.total>0&&G.gasto?[{i:"\
 total",t:"gasté $"+f.total+" en compra con boleta",b:"💸 Anotar gasto "+pesos(f.total)}]:[]},volverFoto=()=>{if(!fotoAct)return;const Z=R.querySelector(".cfxia-ord");Z&&!R.querySelector("[data-ia=v\
@@ -505,17 +506,17 @@ pintarCap(c):c.tipo==="ayuda"||c.tipo==="aprendida"&&!c.entender.intencion?R.inn
 R.querySelector(".cfxia-res").insertAdjacentHTML("beforeend",'<div class="cfxia-btns"><button type="button" data-ia="ninguna">Ninguna de estas</button></div>')),verR()}catch(e){window.CFX_ERRORES&&CFX_ERRORES.
 falla(e,"ia"),R.innerHTML='<p class="cfxia-sub">⚠️ '+esc(e.message||e)+"</p>"}};return w.addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b||b.disabled)return;if(b.dataset.
 listo){const x=dia[+b.dataset.listo];x&&(coach.listo(x.k),dia=dia.filter(y=>y!==x),pintarDia());return}if(b.dataset.coach){const x=dia[+b.dataset.coach];if(x&&x.pregunta)return q.value=x.pregunta,ir();
-if(!x||!x.accion)return;try{const e=await entender(x.accion);e.intencion?(H&&H.cerrar(),await hacer(e.intencion.k,{},x.accion)):(q.value=x.accion,C.innerHTML="",pintar(e))}catch(z2){window.CFX_ERRORES&&
+if(!x||!x.accion)return;try{const e=await entender(x.accion);e.intencion?(await cerrarHoja(H),await hacer(e.intencion.k,{},x.accion)):(q.value=x.accion,C.innerHTML="",pintar(e))}catch(z2){window.CFX_ERRORES&&
 CFX_ERRORES.falla(z2,"ia"),aviso("⚠️ "+(z2.message||z2))}return}if(b.dataset.ff!=null)return q.value=b.dataset.ft,ir(b.dataset.ff==="total"?"total":+b.dataset.ff);if(b.dataset.ej)return q.value=b.
-dataset.ej,ir();if(b.dataset.k){const t=ultT||q.value.trim(),x=ult&&ult.aprende&&(ult.alternativas||[]).find(y=>y.k===b.dataset.k);x&&anotarFrase(ult.aprende,x.k,x.t),H&&H.cerrar();try{await hacer(b.dataset.
-k,ult&&ult.datos,t)}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ia"),aviso("⚠️ "+(e.message||e))}return}if(b.dataset.dato){const x=datos[+b.dataset.dato];if(!x)return;H&&H.cerrar(),x.ir?/^#/.
-test(x.ir)?location.hash===x.ir?window.dispatchEvent(new HashChangeEvent("hashchange")):location.hash=x.ir:location.href=x.ir:x.accion&&x.accion();return}if(b.dataset.uso){const u=(OYENTES["foto:"+ult.
-foto.tipo]||[])[+b.dataset.uso];u&&(H&&H.cerrar(),(u.fn||u)(ult.foto));return}const a=b.dataset.ia;if(a==="ir")return ir();if(a==="ninguna"){R.innerHTML="",decir("ia",ENTRENA),burbujas(),verR();return}
-if(a==="volver"&&fotoAct)return ord&&ord.viva()&&(ord.orden.estado="cancelado"),ord=null,pintarFoto(fotoAct);if(a==="notas")return ord&&ord.viva()&&(ord.orden.estado="cancelado"),ord=null,C.innerHTML=
-"",pintarNotas(R);if(a==="olvidar")return ord&&ord.viva()&&(ord.orden.estado="cancelado"),ord=null,olvidar(),burbujas(),R.innerHTML="",q.focus();if(a==="resp"&&resp&&resp.accion){try{const e=await entender(
-resp.accion);e.intencion?(H&&H.cerrar(),await hacer(e.intencion.k,{},resp.accion)):pintar(e)}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"ia"),aviso("⚠️ "+(x.message||x))}return}if(a==="voz"){
-try{const t=await window.CodeFixVoz.escuchar();t&&(q.value=t,ir())}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ia"),aviso("🎤 "+(e.message||"No se pudo escuchar"))}return}if(a==="foto")return w.
-querySelector("#cfxiaF").click();if(a==="copiar"&&ult){const D=ult.foto?[ult.foto.lineas.map(x=>x.nombre+"	"+(x.abono?"-":"")+(x.monto||x.precio)).join(`
+dataset.ej,ir();if(b.dataset.k){const t=ultT||q.value.trim(),x=ult&&ult.aprende&&(ult.alternativas||[]).find(y=>y.k===b.dataset.k);x&&anotarFrase(ult.aprende,x.k,x.t),await cerrarHoja(H);try{await hacer(
+b.dataset.k,ult&&ult.datos,t)}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ia"),aviso("⚠️ "+(e.message||e))}return}if(b.dataset.dato){const x=datos[+b.dataset.dato];if(!x)return;await cerrarHoja(
+H),x.ir?/^#/.test(x.ir)?location.hash===x.ir?window.dispatchEvent(new HashChangeEvent("hashchange")):location.hash=x.ir:location.href=x.ir:x.accion&&x.accion();return}if(b.dataset.uso){const u=(OYENTES["\
+foto:"+ult.foto.tipo]||[])[+b.dataset.uso];u&&(await cerrarHoja(H),(u.fn||u)(ult.foto));return}const a=b.dataset.ia;if(a==="ir")return ir();if(a==="ninguna"){R.innerHTML="",decir("ia",ENTRENA),burbujas(),
+verR();return}if(a==="volver"&&fotoAct)return ord&&ord.viva()&&(ord.orden.estado="cancelado"),ord=null,pintarFoto(fotoAct);if(a==="notas")return ord&&ord.viva()&&(ord.orden.estado="cancelado"),ord=null,
+C.innerHTML="",pintarNotas(R);if(a==="olvidar")return ord&&ord.viva()&&(ord.orden.estado="cancelado"),ord=null,olvidar(),burbujas(),R.innerHTML="",q.focus();if(a==="resp"&&resp&&resp.accion){try{const e=await entender(
+resp.accion);e.intencion?(await cerrarHoja(H),await hacer(e.intencion.k,{},resp.accion)):pintar(e)}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"ia"),aviso("⚠️ "+(x.message||x))}return}if(a===
+"voz"){try{const t=await window.CodeFixVoz.escuchar();t&&(q.value=t,ir())}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ia"),aviso("🎤 "+(e.message||"No se pudo escuchar"))}return}if(a==="foto")
+return w.querySelector("#cfxiaF").click();if(a==="copiar"&&ult){const D=ult.foto?[ult.foto.lineas.map(x=>x.nombre+"	"+(x.abono?"-":"")+(x.monto||x.precio)).join(`
 `),ult.foto.total?"Total	"+ult.foto.total:""].filter(Boolean).join(`
 `)||ult.foto.texto:Object.entries(ult.datos||{}).map(([k,v])=>k+": "+v).join(`
 `);try{await navigator.clipboard.writeText(D),aviso("📋 Copiado")}catch{aviso("No se pudo copiar")}return}if(a==="buscar"&&ult&&ult.foto){q.value={cuaderno:"anotar fiado cobrar",boleta:"gasto boleta\
