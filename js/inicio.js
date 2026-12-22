@@ -68,7 +68,7 @@
   function mostrar(...nodos) {
     portada.classList.add('oculto'); cuenta.classList.remove('oculto'); vaciar(cuenta);
     cuenta.append(el('div', { class: 'fila mb' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', onclick: () => { location.hash = ''; } }, '←'),
-      el('div', { class: 'logo-mini app-logo', 'aria-hidden': 'true' }), el('strong', null, 'Libreta de Cobros')), ...nodos);
+      el('div', { class: 'logo-mini app-logo', 'aria-hidden': 'true' }), el('strong', null, 'Billetera')), ...nodos);
     window.scrollTo(0, 0);
   }
   function verPortada() { cuenta.classList.add('oculto'); portada.classList.remove('oculto'); }
@@ -114,14 +114,14 @@
     clave.oninput = () => { const p = clave.value; let s = 0; if (p.length >= 8) s++; if (p.length >= 12) s++; if (/\d/.test(p) && /[a-zA-Z]/.test(p)) s++; if (/[^a-zA-Z0-9]/.test(p)) s++; fuerza.firstChild.style.width = (s * 25) + '%'; fuerza.className = 'barra mt ' + (s < 2 ? 'lleno' : s < 3 ? 'alerta' : ''); };
     const acepta = el('input', { type: 'checkbox', id: 'acepta' });
     const form = el('form', { class: 'tarjeta', novalidate: true },
-      el('h1', null, invitacion ? 'Únete como ayudante' : 'Crea tu libreta'),
-      el('p', { class: 'sutil' }, invitacion ? 'Te invitaron a ayudar en una libreta. Crea tu cuenta con tu correo.' : 'Gratis para siempre, con días de Pro de regalo. Sin tarjeta.'),
+      el('h1', null, invitacion ? 'Únete como ayudante' : 'Crea tu billetera'),
+      el('p', { class: 'sutil' }, invitacion ? 'Te invitaron a ayudar en una billetera. Crea tu cuenta con tu correo.' : 'Gratis para siempre, con días de Pro de regalo. Sin tarjeta.'),
       !invitacion && codigoRef() ? el('div', { class: 'banda info' }, '🎁 Vienes invitado por otro negocio (código ' + codigoRef() + ').') : null,
       campo(invitacion ? 'Tu nombre' : 'Nombre de tu negocio', nombre), invitacion ? null : campo('Rubro', rubro),
       campo('Tu correo', email), campo('Contraseña', clave, 'Mínimo 8 caracteres, con letras y números.'), fuerza,
       el('label', { class: 'check mt', for: 'acepta' }, acepta, el('span', null, 'Acepto los ', el('a', { href: 'legal/#terminos', target: '_blank' }, 'Términos'), ' y la ', el('a', { href: 'legal/#privacidad', target: '_blank' }, 'Política de privacidad'), '.')),
       el('div', { class: 'error general' }),
-      el('button', { class: 'btn primario ancho', type: 'submit' }, invitacion ? 'Crear cuenta y unirme' : 'Crear mi libreta'),
+      el('button', { class: 'btn primario ancho', type: 'submit' }, invitacion ? 'Crear cuenta y unirme' : 'Crear mi billetera'),
       el('p', { class: 'centro mt' }, el('a', { href: invitacion ? '#ingresar' : '#ingresar' }, 'Ya tengo cuenta')));
     form.onsubmit = async (e) => {
       e.preventDefault();
@@ -198,8 +198,8 @@
     if (inv) return pantallaAceptar(inv, pend && pend.nombre);
     if (st.eliminado) return pantallaRecuperarCuenta(st);
     if (st.ayudante_pausado) {
-      return mostrar(el('div', { class: 'tarjeta' }, el('h1', null, 'Libreta en pausa'),
-        el('p', null, 'Eres ayudante de una libreta que ya no tiene Premium. Pídele al dueño que renueve para volver a entrar.'),
+      return mostrar(el('div', { class: 'tarjeta' }, el('h1', null, 'Billetera en pausa'),
+        el('p', null, 'Eres ayudante de una billetera que ya no tiene Premium. Pídele al dueño que renueve para volver a entrar.'),
         el('button', { class: 'btn ancho', type: 'button', onclick: salir }, 'Cerrar sesión')));
     }
     if (pend && pend.tipo === 'negocio' && pend.nombre) {
@@ -222,7 +222,7 @@
     const form = el('form', { class: 'tarjeta', novalidate: true }, el('h1', null, 'Tu negocio'),
       campo('Nombre del negocio', nombre), campo('Rubro', rubro),
       el('label', { class: 'check', for: 'acepta' }, acepta, el('span', null, 'Acepto los ', el('a', { href: 'legal/#terminos', target: '_blank' }, 'Términos'), ' y la ', el('a', { href: 'legal/#privacidad', target: '_blank' }, 'Privacidad'), '.')),
-      el('div', { class: 'error general' }), el('button', { class: 'btn primario ancho', type: 'submit' }, 'Crear mi libreta'),
+      el('div', { class: 'error general' }), el('button', { class: 'btn primario ancho', type: 'submit' }, 'Crear mi billetera'),
       st && st.es_admin ? el('a', { class: 'btn texto ancho mt', href: 'admin/' }, 'Ir al panel de administración') : null,
       el('button', { class: 'btn texto ancho', type: 'button', onclick: salir }, 'Cerrar sesión'));
     form.onsubmit = async (e) => {
@@ -243,7 +243,7 @@
   function pantallaAceptar(codigo, nombrePrevio) {
     const nombre = el('input', { id: 'nombre', maxlength: 40 }); nombre.value = nombrePrevio || '';
     const form = el('form', { class: 'tarjeta', novalidate: true }, el('h1', null, 'Unirte como ayudante'),
-      el('p', null, 'Vas a poder anotar fiados y abonos y cobrar en la libreta que te invitó.'), campo('Tu nombre', nombre),
+      el('p', null, 'Vas a poder anotar fiados y abonos y cobrar en la billetera que te invitó.'), campo('Tu nombre', nombre),
       el('div', { class: 'error general' }), el('button', { class: 'btn primario ancho', type: 'submit' }, 'Unirme'),
       el('button', { class: 'btn texto ancho', type: 'button', onclick: salir }, 'Usar otra cuenta'));
     form.onsubmit = async (e) => {
@@ -258,10 +258,10 @@
 
   function pantallaRecuperarCuenta(st) {
     mostrar(el('div', { class: 'tarjeta' }, el('h1', null, 'Tu cuenta está por borrarse'),
-      el('p', null, 'Pediste borrar tu libreta. Se borrará para siempre el ' + LC.fechaLarga(st.eliminar_desde) + '. ¿Quieres recuperarla?'),
+      el('p', null, 'Pediste borrar tu billetera. Se borrará para siempre el ' + LC.fechaLarga(st.eliminar_desde) + '. ¿Quieres recuperarla?'),
       el('button', { class: 'btn primario ancho', type: 'button', onclick: async () => {
         try { await conCarga(() => rpc('recuperar_mi_cuenta')); location.replace('app/'); } catch (e) { error(e); }
-      } }, 'Recuperar mi libreta'),
+      } }, 'Recuperar mi billetera'),
       el('button', { class: 'btn texto ancho', type: 'button', onclick: salir }, 'Cerrar sesión')));
   }
 

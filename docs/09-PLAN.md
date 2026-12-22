@@ -3,7 +3,7 @@
 ## Decisiones (aplicadas con la propuesta por defecto; se cambian en Administración → Ajustes)
 | # | Decisión | Valor usado |
 |---|---|---|
-| 1 | **Nombre** de la app | "Libreta de Cobros". Otras opciones: *MeDebes*, *Fiado Pro*, *CobraFácil*, *Al Día* |
+| 1 | **Nombre** de la app | "Billetera". Otras opciones: *MeDebes*, *Fiado Pro*, *CobraFácil*, *Al Día* |
 | 2 | **Precio** de Premium | $4.990 al mes · $49.900 al año. Se cambia después en Ajustes |
 | 3 | **Registro** | Abierto para negocios: cualquiera crea su cuenta y entra con 14 días de Premium |
 | 4 | **Límites** del plan Normal | Los de `02-PLANES.md` (20 clientes, 250 movimientos al mes, 2 cuotas, 15 comprobantes) |
@@ -16,7 +16,7 @@
 1. **Base de datos**: `instalar.sql` completo (tablas, RLS, funciones, triggers, cron y feriados) más el script de pruebas de abuso.
 2. **Base de la app**: `config`, `api`, `ui`, `validar`, estilos, manifest, `sw.js` y versión.
 3. **Cuentas**: portada, crear cuenta, ingresar, recuperar contraseña, bienvenida y "Pasar mi cuaderno".
-4. **Libreta**: clientes, ficha, **Anotar** (teclado y productos), anular, deshacer y la cola sin internet.
+4. **Billetera**: clientes, ficha, **Anotar** (teclado y productos), anular, deshacer y la cola sin internet.
 5. **Link del cliente**: PIN, ver cuenta, copiar datos bancarios, confirmar o reclamar y subir comprobante.
 6. **Cobrar**: WhatsApp con las reglas legales, comprobantes y reclamos.
 7. **Cuotas**.
@@ -61,7 +61,7 @@
 - [ ] El push llega con la app cerrada (Android y iPhone instalado).
 
 ## Ideas para versiones futuras (no van ahora)
-- Varias libretas por cuenta (por ejemplo, almacén y venta por catálogo).
+- Varias billeteras por cuenta (por ejemplo, almacén y venta por catálogo).
 - "Me deben / Yo debo": también anotar lo que el negocio le debe a sus proveedores.
 - Pago con link de Mercado Pago o Khipu por cliente (con comisión).
 - Envío automático por la API de WhatsApp Business (es de pago).

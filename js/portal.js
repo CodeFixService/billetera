@@ -167,8 +167,8 @@
         !LC.instalada() ? el('button', { class: 'item', type: 'button', onclick: () => LC.instalar() }, el('span', { class: 'crece' }, '📲 Guardar en mi celular'), el('span', { class: 'sutil' }, '›')) : null,
         el('button', { class: 'item', type: 'button', onclick: salir }, el('span', { class: 'crece' }, '🚪 Salir'))),
       el('p', { class: 'sutil centro' }, '🔐 Tus datos los guarda ', n.nombre, ' para llevar tu cuenta. ', el('a', { href: '../legal/#cliente' }, 'Privacidad y tus derechos')),
-      n.marca ? el('div', { class: 'tarjeta centro', style: 'margin-top:20px' }, el('div', { class: 'sutil' }, 'Hecho con'), el('strong', null, 'Libreta de Cobros'),
-        el('p', { class: 'sutil' }, '¿Tienes negocio? Anota tus fiados y cobra fácil.'), el('a', { class: 'btn chico primario', href: '../#crear' }, 'Crea tu libreta gratis')) : null);
+      n.marca ? el('div', { class: 'tarjeta centro', style: 'margin-top:20px' }, el('div', { class: 'sutil' }, 'Hecho con'), el('strong', null, 'Billetera'),
+        el('p', { class: 'sutil' }, '¿Tienes negocio? Anota tus fiados y cobra fácil.'), el('a', { class: 'btn chico primario', href: '../#crear' }, 'Crea tu billetera gratis')) : null);
   }
 
   async function pagar() {

@@ -1,4 +1,4 @@
-/* Service worker · Libreta de Cobros
+/* Service worker · Billetera
    La app NO se actualiza sola: sigue usando la versión guardada en el celular hasta que la persona toca
    "Actualizar" (el botón aparece cuando el administrador libera una versión). Cada versión vive en su propio
    caché "lc-app-<versión>" y "lc-meta" guarda cuál se está usando. También recibe las notificaciones push. */
@@ -93,7 +93,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (err) { d = { title: e.data && e.data.text() }; }
   cfxAck(e, d);
-  e.waitUntil(self.registration.showNotification(d.title || 'Libreta de Cobros', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Billetera', {
     body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/badge.png', tag: d.tag, renotify: !!d.tag, vibrate: [200, 100, 200],
     data: { url: new URL(d.url || 'app/', self.registration.scope).href },
   }));

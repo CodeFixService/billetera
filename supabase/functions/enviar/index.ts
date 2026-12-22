@@ -1,4 +1,4 @@
-// Edge Function "enviar" · Libreta de Cobros
+// Edge Function "enviar" · Billetera
 //  - Sin "accion": envía las notificaciones push pendientes (la llama la base de datos cada minuto si hay algo).
 //  - accion "foto": recibe la foto del comprobante que sube un cliente desde su link (con token de un solo uso).
 //  - accion "limpiar": borra archivos viejos (fotos de más de 90 días y cuentas eliminadas).

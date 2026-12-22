@@ -69,9 +69,9 @@ que no aprobaste. Las reparaciones tienen la garantía legal de 3 meses desde la
 ar bodegaje según lo publicado."],orbita:["Compras en tiendas: pago, despacho, retracto y garantía","Cada tienda publica sus productos y precios (con IVA incluido cuando corresponda). El pedido se p\
 aga completo antes del despacho; el costo de despacho depende de tu comuna y se muestra antes de pagar. En compras a distancia tienes derecho a retracto dentro de 10 días desde que recibes el producto\
 , salvo que la tienda lo haya excluido de forma visible antes de la compra (art. 3 bis de la Ley 19.496). Los productos tienen garantía legal de 6 meses por fallas (cambio, reparación o devolución del\
- dinero, a tu elección). La tienda entrega la boleta o factura."],billetera:["Fiado, cuotas y cobranza","La Libreta registra ventas al fiado, cuotas y abonos entre un negocio y sus clientes; no es un\
- banco ni presta dinero. Los intereses, si se pactan, no pueden superar el máximo convencional (Ley 18.010). Los recordatorios de cobro deben respetar la ley: sin amenazas, sin avisar a terceros (fami\
-lia, trabajo), en días hábiles y horario razonable, y sin cobrar gastos de cobranza no permitidos (art. 37 de la Ley 19.496). El cliente puede ver su saldo y pedir corrección de cualquier error."],
+ dinero, a tu elección). La tienda entrega la boleta o factura."],billetera:["Fiado, cuotas y cobranza","La Billetera registra ventas al fiado, cuotas y abonos entre un negocio y sus clientes; no es \
+un banco ni presta dinero. Los intereses, si se pactan, no pueden superar el máximo convencional (Ley 18.010). Los recordatorios de cobro deben respetar la ley: sin amenazas, sin avisar a terceros (fa\
+milia, trabajo), en días hábiles y horario razonable, y sin cobrar gastos de cobranza no permitidos (art. 37 de la Ley 19.496). El cliente puede ver su saldo y pedir corrección de cualquier error."],
 estaciona:["Arriendo de estacionamientos entre personas","Estaciona conecta a quienes publican un estacionamiento con quienes lo arriendan. El precio, las reglas del lugar y la forma de pago las defin\
 e quien publica, y se muestran antes de arrendar. Quien publica declara tener derecho a arrendar ese espacio (dueño o autorizado por la comunidad). Quien arrienda usa el espacio según lo acordado y re\
 sponde por los daños que cause. Estaciona no custodia vehículos ni responde por robos o daños dentro del estacionamiento. Pedimos verificar identidad para dar más seguridad."],mando:["Uso personal",

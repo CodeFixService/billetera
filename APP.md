@@ -1,6 +1,6 @@
-# APP.md · 📒 Billetera (Libreta de Cobros)
+# APP.md · 📒 Billetera
 
-Leer esto antes que el código (G42j). Repo `billetera` (carpeta Emprendedor) · id `billetera` · Supabase zbgfvxsqajtixjzxoxeu · marca «Libreta de Cobros».
+Leer esto antes que el código (G42j). Repo `billetera` (carpeta Emprendedor) · id `billetera` · Supabase zbgfvxsqajtixjzxoxeu · marca «Billetera» (G216: antes «Libreta de Cobros»; claves del teléfono `lc-*`, Supabase y web NO cambian).
 
 ## 🗺️ Mapa corto (G212)
 | URL | Qué es | Código |
@@ -14,7 +14,7 @@ Leer esto antes que el código (G42j). Repo `billetera` (carpeta Emprendedor) ·
 - Base: `supabase/instalar.sql` ('version_bd' l.20) · función Edge `enviar`.
 - Tablas propias: negocios, miembros, clientes, movimientos, cuotas/ventas_cuotas, acuerdos, productos, categorias, caja/cierres_caja, gastos_fijos, cuentas_pagar, cupones, solicitudes_pago, sesiones_cliente, conexiones…
 - Versiones: SIEMPRE `python3 SaaS/nucleo/versiones.py --subir emprendedor`.
-- 🧭 Josué decide (17): un solo nombre para repo billetera / app "Libreta de Cobros" / carpeta emprendedor.
+- Nombre (decidido en G216): la app se llama **Billetera** en todo lo que ve la gente. "Emprendedor" y "LC" quedan solo como nombres internos.
 
 ## Historial
 

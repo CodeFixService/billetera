@@ -21,7 +21,7 @@ Marca cada casilla al terminar. **La parte A se puede hacer ahora**, antes del c
 El correo de fábrica de Supabase **solo envía a los miembros de tu equipo** (máximo 2 por hora). Para los clientes hay que usar Gmail.
 - [ ] Crea una contraseña de aplicación en https://myaccount.google.com/apppasswords (requiere la verificación en 2 pasos activada).
 - [ ] Supabase → **Authentication → Emails → SMTP Settings** → **Enable custom SMTP**:
-  host `smtp.gmail.com`, puerto `465`, usuario tu Gmail, contraseña las 16 letras, remitente tu Gmail, nombre `Libreta de Cobros` → Save.
+  host `smtp.gmail.com`, puerto `465`, usuario tu Gmail, contraseña las 16 letras, remitente tu Gmail, nombre `Billetera` → Save.
 
 ### A4. Mandarme las 2 claves públicas
 - [ ] **Project Settings → Data API**: copia la **Project URL** (`https://xxxx.supabase.co`).
@@ -39,7 +39,7 @@ Todo en https://supabase.com/dashboard → organización **Emprendedor** → pro
 **B1. Base de datos**
 1. [ ] **SQL Editor → + New query** → pega `supabase/instalar-corto.sql` → **Run**.
    Si aparece un aviso de operación destructiva, toca **Run this query** (es normal).
-   ✅ Debe terminar con `Libreta instalada v1`.
+   ✅ Debe terminar con `Billetera instalada v1`.
 
 **B2. Tu usuario administrador**
 2. [ ] **Authentication → Users → Add user → Create new user**: correo `juanjosuecastilloloyola@gmail.com`,
@@ -65,10 +65,10 @@ Todo en https://supabase.com/dashboard → organización **Emprendedor** → pro
 12. [ ] **Resumen**: no debe aparecer el aviso rojo de "tareas automáticas". Si aparece: **Database → Extensions** → activa **pg_cron** y **pg_net** → repite el paso 1.
 
 **B6. Prueba completa con tu celular** (con otro correo, como si fueras un cliente tuyo)
-13. [ ] Crear una libreta de prueba (otro correo) → instalar la app (📲 Instalar).
+13. [ ] Crear una billetera de prueba (otro correo) → instalar la app (📲 Instalar).
 14. [ ] Anotar un fiado y un abono → ver que el saldo cambia.
 15. [ ] Enviar el link del cliente a tu WhatsApp → abrirlo → PIN → ver el saldo → enviar un comprobante con foto.
-16. [ ] En la libreta: **Más → Comprobantes** → aprobar.
+16. [ ] En la billetera: **Más → Comprobantes** → aprobar.
 17. [ ] **Más → Mi cuenta → Notificaciones** → activar → desde el link del cliente envía otro comprobante → debe llegar el aviso.
 18. [ ] Probar **Cobrar** (lunes a sábado de 08:00 a 20:00; fuera de ese horario la app te dice cuándo se puede).
 
@@ -83,7 +83,7 @@ Todo en https://supabase.com/dashboard → organización **Emprendedor** → pro
 ## D. Actualizar a una versión nueva (cada vez que se publique una)
 Todo se hace desde **Administración**: apenas hay una versión nueva en GitHub, el **Resumen** muestra "🚀 Hay una versión nueva lista".
 Tócalo (o ve a **Ajustes → Versiones**) y sigue los 4 pasos. Cada paso queda con ✓ verde cuando está listo:
-1. **Base de datos** → **📋 Copiar consulta** → **↗ Abrir SQL Editor** → pega → **Run**. Debe decir `Libreta instalada vX`. No borra datos. Toca **🔄 Ya la corrí**.
+1. **Base de datos** → **📋 Copiar consulta** → **↗ Abrir SQL Editor** → pega → **Run**. Debe decir `Billetera instalada vX`. No borra datos. Toca **🔄 Ya la corrí**.
 2. **Función del servidor** (solo si cambió) → **📋 Copiar código** → **↗ Abrir Edge Functions** → `enviar` → Code: borra todo, pega → **Deploy** → **🩺 Probar de nuevo**.
 3. **Prueba en tu celular** → **⬇️ Actualizar mi celular**. Solo tu celular cambia; revisa que todo funcione.
 4. **🚀 Liberar para todos**. Se bloquea si los pasos 1 o 2 no están listos, para que la app de tus clientes nunca quede sin su base de datos.

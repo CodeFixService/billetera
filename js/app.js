@@ -124,7 +124,7 @@
     if (!h) return;
     let pin = '';
     const puntos = el('div', { class: 'pin' }, [0, 1, 2, 3].map(() => el('span')));
-    const msg = el('p', { class: 'centro sutil' }, 'Ingresa tu PIN para abrir la libreta');
+    const msg = el('p', { class: 'centro sutil' }, 'Ingresa tu PIN para abrir la billetera');
     return new Promise((ok) => {
       const pintar = () => [...puntos.children].forEach((s, i) => s.classList.toggle('lleno', i < pin.length));
       const tecla = async (k) => {
@@ -135,7 +135,7 @@
         }
       };
       const velo = el('div', { class: 'velo', style: 'align-items:center' }, el('div', { class: 'dialogo', style: 'max-width:340px' },
-        el('h2', { class: 'centro' }, '🔒 Libreta bloqueada'), msg, puntos,
+        el('h2', { class: 'centro' }, '🔒 Billetera bloqueada'), msg, puntos,
         el('div', { class: 'teclado' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k) => k ? el('button', { type: 'button', onclick: () => tecla(k) }, k) : el('span'))),
         el('button', { class: 'btn texto ancho mt', type: 'button', onclick: async () => { local.del('lc-bloqueo-' + S.uid); await sb.auth.signOut(); location.replace('../#ingresar'); } }, 'Olvidé mi PIN (cerrar sesión)')));
       document.body.append(velo);
@@ -263,7 +263,7 @@
   }
   const enHoja = (fn) => (z) => { destino = z; Promise.resolve(fn()).catch(error); };
   const fueraHoja = () => { destino = vista; };
-  const soloDueno = () => { if (!esDueno()) { pintar(el('div', { class: 'vacio' }, el('span', { class: 'ico' }, '🔒'), 'Solo el dueño de la libreta puede ver esto.')); return true; } return false; };
+  const soloDueno = () => { if (!esDueno()) { pintar(el('div', { class: 'vacio' }, el('span', { class: 'ico' }, '🔒'), 'Solo el dueño de la billetera puede ver esto.')); return true; } return false; };
 
   // ================= Plan: aviso de límite =================
   // Precios del Pro: los mismos de las 6 apps (núcleo: cfx_pago_estado, se editan en el Centro de Mando → Pagos).
@@ -1423,9 +1423,9 @@
       const colsQ = [{ t: 'Cliente', v: (q) => q.cliente }, { t: 'Venta', v: (q) => q.venta }, { t: 'Cuota', v: (q) => q.numero }, { t: 'Monto', v: (q) => q.monto }, { t: 'Vence', v: (q) => q.vence }, { t: 'Pagado', v: (q) => q.pagado }, { t: 'Estado venta', v: (q) => q.estado_venta }];
       const colsK = [{ t: 'Fecha', v: (k) => fechaHora(k.fecha) }, { t: 'Tipo', v: (k) => k.tipo === 'ingreso' ? 'Ingreso' : 'Gasto' }, { t: 'Monto', v: (k) => k.tipo === 'ingreso' ? k.monto : -k.monto },
         { t: 'Categoría', v: (k) => k.categoria }, { t: 'Detalle', v: (k) => k.descripcion || '' }, { t: 'Medio', v: (k) => k.medio }, { t: 'Anulado', v: (k) => k.anulado ? 'Sí: ' + (k.motivo_anulacion || '') : '' }];
-      const base = 'libreta-' + norm(S.neg.nombre).replace(/[^a-z0-9]+/g, '-') + '-' + hoyISO();
+      const base = 'billetera-' + norm(S.neg.nombre).replace(/[^a-z0-9]+/g, '-') + '-' + hoyISO();
       const hoja = (filas, cols) => (filas || []).map((f) => Object.fromEntries(cols.map((k) => [k.t, k.v(f)])));
-      if (tipo === 'excel') CFX_RESPALDO.excel('libreta-' + S.neg.nombre, { Clientes: hoja(d.clientes, colsC), Movimientos: hoja(d.movimientos, colsM), Cuotas: hoja(d.cuotas, colsQ), Caja: hoja(d.caja, colsK) });
+      if (tipo === 'excel') CFX_RESPALDO.excel('billetera-' + S.neg.nombre, { Clientes: hoja(d.clientes, colsC), Movimientos: hoja(d.movimientos, colsM), Cuotas: hoja(d.cuotas, colsQ), Caja: hoja(d.caja, colsK) });
       else { LC.descargar(base + '-movimientos.csv', LC.csv(d.movimientos, colsM)); setTimeout(() => LC.descargar(base + '-clientes.csv', LC.csv(d.clientes, colsC)), 600); setTimeout(() => LC.descargar(base + '-caja.csv', LC.csv(d.caja || [], colsK)), 1200); }
       toast('Descarga lista ✓');
     } catch (e) { error(e); }
@@ -1454,7 +1454,7 @@
     d.body.append(E('h1', S.neg.nombre), E('div', 'Estado de cuenta al ' + fechaLarga(hoyISO()), 's'), E('h2', c.nombre),
       E('div', 'Saldo: ' + pesos(c.saldo), 'tot'), tabla,
       b.numero ? E('p', 'Para pagar: ' + [b.banco, b.tipo, 'N° ' + b.numero, b.rut ? 'RUT ' + V.rutBonito(b.rut) : '', b.titular, b.email].filter(Boolean).join(' · '), 's') : E('p', ''),
-      E('p', 'Generado con Libreta de Cobros', 's'));
+      E('p', 'Generado con Billetera', 's'));
     setTimeout(() => w.print(), 300);
   }
 
@@ -1507,7 +1507,7 @@
           const cod = await conCarga(() => rpc('invitar_ayudante'));
           const url = RAIZ + '#invitacion=' + cod;
           await dialogo('Invitación lista', el('div', null, el('p', null, 'Envíale este link a tu ayudante. Sirve una sola vez y vence en 48 horas.'), el('div', { class: 'tarjeta plana', style: 'word-break:break-all' }, url),
-            el('div', { class: 'col' }, el('button', { class: 'btn wsp', type: 'button', onclick: () => abrir('https://wa.me/?text=' + encodeURIComponent('Te invito a ayudarme en mi libreta de ' + S.neg.nombre + ': ' + url)) }, '💬 Enviar por WhatsApp'),
+            el('div', { class: 'col' }, el('button', { class: 'btn wsp', type: 'button', onclick: () => abrir('https://wa.me/?text=' + encodeURIComponent('Te invito a ayudarme en mi billetera de ' + S.neg.nombre + ': ' + url)) }, '💬 Enviar por WhatsApp'),
               el('button', { class: 'btn', type: 'button', onclick: () => copiar(url) }, '📋 Copiar link'))));
         } catch (e) { error(e); }
       } }, '＋ Invitar ayudante (' + lista.length + ' de ' + S.st.limites.ayudantes + ')'));
@@ -1566,7 +1566,7 @@
           await refrescarEstado(); toast('Guardado ✓');
         } catch (e) { if (e.pista === 'COLA') return error(e); err.textContent = LC.traducir(e).message; }
       } }, 'Guardar'),
-      el('div', { class: 'tarjeta mt' }, el('h2', null, 'Tus datos'), el('p', { class: 'sutil' }, 'Descarga todo lo que tienes en la libreta (es tu derecho, en cualquier plan).'),
+      el('div', { class: 'tarjeta mt' }, el('h2', null, 'Tus datos'), el('p', { class: 'sutil' }, 'Descarga todo lo que tienes en la billetera (es tu derecho, en cualquier plan).'),
         el('button', { class: 'btn ancho', type: 'button', onclick: () => exportar('csv') }, '📄 Exportar todo (CSV)')));
   }
 
@@ -1707,7 +1707,7 @@
   window.CFX_PERFIL_APP = {
     __proto__: LC.perfil,
     nombre: () => (S.neg ? S.neg.nombre : ''), correo: () => S.email, sub: () => (esDueno() ? 'Dueño' : 'Ayudante'),
-    tituloNombre: 'Nombre de tu libreta', nombreFijo: 'Se cambia en Ajustes del negocio.',
+    tituloNombre: 'Nombre de tu billetera', nombreFijo: 'Se cambia en Ajustes del negocio.',
     get iconos() { return S.neg && esDueno() ? [''].concat(LC.ICONOS) : []; }, icono: () => (S.neg && S.neg.icono) || '',
     guardar: async (d) => { if (esDueno() && (d.icono || '') !== (S.neg.icono || '')) { await conCarga(() => rpc('guardar_perfil', { p_icono: d.icono || null, p_color: S.neg.color || LC.TEMAS[0][0] })); await refrescarEstado(); } },
     colores: LC.TEMAS.map(([hex, nom]) => [nom, hex]), libre: true, color: () => (S.neg && S.neg.color) || LC.TEMAS[0][0], probarColor: (c) => LC.aplicarColor(c, false),
@@ -1715,13 +1715,13 @@
     pushActiva: async () => !!(await LC.pushActual().catch(() => null)),
     activarPush: async () => { const s = await LC.suscribirPush(S.st.config.vapid_public); await rpc('guardar_push', { p_endpoint: s.endpoint, p_p256dh: s.keys.p256dh, p_auth: s.keys.auth }); },
     desactivarPush: async () => { const s = await LC.pushActual(); if (s) { await rpc('borrar_push', { p_endpoint: s.endpoint }); await s.unsubscribe(); } },
-    eliminarTexto: () => (esDueno() ? 'Tu libreta se borrará para siempre en 30 días. Antes de eso puedes recuperarla ingresando de nuevo.' : 'Dejarás de ser ayudante y tu cuenta se borrará ahora.'),
+    eliminarTexto: () => (esDueno() ? 'Tu billetera se borrará para siempre en 30 días. Antes de eso puedes recuperarla ingresando de nuevo.' : 'Dejarás de ser ayudante y tu cuenta se borrará ahora.'),
     eliminar: () => borrarCuenta()
   };
   async function vCuenta() {
     const tieneBloqueo = !!local.get('lc-bloqueo-' + S.uid, null);
     pintar(el('h2', null, 'Mi cuenta'),
-      el('div', { class: 'tarjeta' }, dato('Correo', S.email), dato('Rol', esDueno() ? 'Dueño' : 'Ayudante'), dato('Libreta', S.neg.nombre)),
+      el('div', { class: 'tarjeta' }, dato('Correo', S.email), dato('Rol', esDueno() ? 'Dueño' : 'Ayudante'), dato('Billetera', S.neg.nombre)),
       el('div', { class: 'lista' },
         esDueno() ? el('button', { class: 'item', type: 'button', onclick: () => CFX_VERIFICAR.abrir({ rpc }) }, el('span', null, '🪪'), el('span', { class: 'crece' }, 'Verificar mi identidad')) : null,
         el('button', { class: 'item', type: 'button', onclick: async () => {
@@ -1747,7 +1747,7 @@
   }
   async function borrarCuenta() {
     if (esDueno()) {
-      const conf = await pedirTexto('Borrar mi cuenta', 'Escribe "' + S.neg.nombre + '" para confirmar', { boton: 'Borrar', clase: 'rojo', ayuda: 'Tu libreta se borrará para siempre en 30 días. Antes de eso puedes recuperarla ingresando de nuevo. Te recomendamos exportar tus datos primero.' });
+      const conf = await pedirTexto('Borrar mi cuenta', 'Escribe "' + S.neg.nombre + '" para confirmar', { boton: 'Borrar', clase: 'rojo', ayuda: 'Tu billetera se borrará para siempre en 30 días. Antes de eso puedes recuperarla ingresando de nuevo. Te recomendamos exportar tus datos primero.' });
       if (!conf) return;
       try { await conCarga(() => rpc('borrar_mi_cuenta', { p_confirmacion: conf })); await sb.auth.signOut(); location.replace('../'); } catch (e) { error(e); }
     } else {
@@ -2273,7 +2273,7 @@
       g.fillStyle = '#e2e8f0'; g.fillRect(60, y + 22, W - 120, 2); y += 76;
     }
     g.textAlign = 'center'; g.fillStyle = '#334155'; g.font = '600 30px ' + F; g.fillText(abono ? '¡Gracias por tu pago! 🙌' : '¡Gracias por tu compra! 🙌', W / 2, H - 110);
-    g.fillStyle = '#94a3b8'; g.font = '22px ' + F; g.fillText('Hecho con Libreta de Cobros', W / 2, H - 60);
+    g.fillStyle = '#94a3b8'; g.font = '22px ' + F; g.fillText('Hecho con Billetera', W / 2, H - 60);
     const blob = await new Promise((ok) => cv.toBlob(ok, 'image/png'));
     const nombre = 'recibo-' + norm(c.nombre).replace(/[^a-z0-9]+/g, '-') + '-' + hoyISO() + '.png';
     const texto = (abono ? 'Hola ' + primerNombre(c.nombre) + ', te dejo el comprobante de tu pago de ' + pesos(m.monto) + ' en ' + S.neg.nombre + '. '
@@ -2332,7 +2332,7 @@
       d.pro ? el('div', { class: 'dos-col mt' },
         el('div', { class: 'tarjeta' }, el('h2', null, 'Tu código'), codigo,
           d.codigo ? el('div', { class: 'grid2 mt' }, el('button', { class: 'btn', type: 'button', onclick: () => copiar(codigoBonito(d.codigo), 'Código copiado ✓') }, '📋 Copiar'),
-            el('button', { class: 'btn wsp', type: 'button', onclick: () => abrir('https://wa.me/?text=' + encodeURIComponent('Conectemos nuestras billeteras en Libreta de Cobros para llevar las cuentas entre nosotros. Mi código es ' + codigoBonito(d.codigo) + ' (Más → Billeteras conectadas).')) }, '💬 Enviar'))
+            el('button', { class: 'btn wsp', type: 'button', onclick: () => abrir('https://wa.me/?text=' + encodeURIComponent('Conectemos nuestras billeteras en Billetera para llevar las cuentas entre nosotros. Mi código es ' + codigoBonito(d.codigo) + ' (Más → Billeteras conectadas).')) }, '💬 Enviar'))
             : el('button', { class: 'btn primario ancho mt', type: 'button', onclick: () => generar(false) }, 'Generar mi código'),
           d.codigo ? el('button', { class: 'btn texto ancho', type: 'button', onclick: () => generar(true) }, '🔄 Cambiar código') : null,
           el('p', { class: 'sutil' }, 'Compártelo solo con personas de confianza.')),

@@ -89,7 +89,7 @@ Una sola página, liviana (carga en menos de 1 s con 3G), con el logo y el color
 3. **Por confirmar**: fiados nuevos con los botones *Lo reconozco* y *No lo reconozco*.
 4. **Movimientos** y **Cuotas** (solo lectura).
 5. **🔔 Avisarme**: activa push. En iPhone muestra cómo agregar a la pantalla de inicio.
-6. Pie: privacidad, "Salir" y, en Normal, *"Hecho con Libreta de Cobros: ¿tienes negocio? Crea tu libreta gratis"*.
+6. Pie: privacidad, "Salir" y, en Normal, *"Hecho con Billetera: ¿tienes negocio? Crea tu billetera gratis"*.
    **Este pie es el motor de crecimiento**: cada cliente que paga ve la marca.
 
 ## D. Superadmin — `admin/`

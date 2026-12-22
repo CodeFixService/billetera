@@ -7,7 +7,7 @@
 - Funciona en Chrome, Edge, Safari y Firefox de los últimos 2 años, Android 8+ e iOS 16.4+ (push).
 
 ## Independencia total de CodeFix Apps
-| Cosa | CodeFix Apps | Libreta de Cobros |
+| Cosa | CodeFix Apps | Billetera |
 |---|---|---|
 | Repositorio | `CodeFixService/Aplicaciones` | **`CodeFixService/Emprendedor`** |
 | URL | `aplicaciones.…workers.dev/` | `emprendedor.…workers.dev/` |

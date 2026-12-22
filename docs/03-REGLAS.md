@@ -47,7 +47,7 @@ Regla de oro: **todo se valida dos veces.** Primero en la pantalla, para avisar 
 | Cupo del plan | Al crear o reactivar, el servidor cuenta los clientes activos. Si ya hay 20 en Normal, rechaza con el mensaje del límite |
 
 ## 3.4 Movimientos (lo más importante)
-La libreta funciona **como un libro contable: nunca se edita ni se borra un movimiento.** Para corregir, se **anula**
+La billetera funciona **como un libro contable: nunca se edita ni se borra un movimiento.** Para corregir, se **anula**
 (queda tachado, con motivo, quién y cuándo) y se anota de nuevo. Así nadie puede "arreglar" una deuda sin dejar rastro.
 
 | Tipo | Efecto en el saldo |

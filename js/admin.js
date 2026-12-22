@@ -1,4 +1,4 @@
-/* Panel del superadministrador: billeteras y ajustes propios (los pagos de conexiones extra se revisan en CM → Pagos) de la Libreta. No ve clientes ni deudas de los negocios.
+/* Panel del superadministrador: billeteras y ajustes propios (los pagos de conexiones extra se revisan en CM → Pagos) de la Billetera. No ve clientes ni deudas de los negocios.
    Precios, planes, textos, keys, cupones, avisos a todos, soporte y versiones se manejan en el Centro de Mando (Pagos, Control, Mensajes y Apps). */
 (function () {
   'use strict';
@@ -72,14 +72,14 @@
           el('a', { class: 'crece', href: '#negocios/' + n.id, style: 'color:inherit;text-decoration:none' }, el('div', { class: 'nom' }, n.nombre),
             el('div', { class: 'sub' }, (n.tipo === 'pro' ? 'Mensualidad Pro' : 'Prueba Pro') + ' · vence ' + LC.relativo(LC.fechaISO(n.fecha)))),
           n.whatsapp ? el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'WhatsApp', onclick: () => abrir(wa(n.whatsapp, n.tipo === 'pro'
-            ? 'Hola ' + n.nombre + ', tu mensualidad de Pro en Libreta de Cobros vence ' + LC.relativo(LC.fechaISO(n.fecha)) + '. ¿Te paso los datos para pagar?'
-            : 'Hola ' + n.nombre + ', tu prueba Pro de Libreta de Cobros termina ' + LC.relativo(LC.fechaISO(n.fecha)) + '. Si activas Pro sigues con todo sin límites. ¿Te ayudo?')) }, '💬') : null)))) : null,
+            ? 'Hola ' + n.nombre + ', tu mensualidad de Pro en Billetera vence ' + LC.relativo(LC.fechaISO(n.fecha)) + '. ¿Te paso los datos para pagar?'
+            : 'Hola ' + n.nombre + ', tu prueba Pro de Billetera termina ' + LC.relativo(LC.fechaISO(n.fecha)) + '. Si activas Pro sigues con todo sin límites. ¿Te ayudo?')) }, '💬') : null)))) : null,
       el('div', { class: 'tarjeta' }, el('h2', null, 'Registros: ' + r.nuevos_7d + ' esta semana · ' + r.nuevos_30d + ' en 30 días'),
         el('div', { class: 'grafico', role: 'img', 'aria-label': 'Registros por día en los últimos 30 días' }, dias.map((d) => el('div', { title: LC.fechaCorta(d) + ': ' + (porDia[d] || 0) },
           el('i', { class: 'c', style: 'height:' + Math.round((porDia[d] || 0) * 100 / maxD) + 'px' }))))),
       el('h3', null, 'Oportunidades'),
       op1('⭐ Quieren Pro', op.quieren_pro, (n) => 'Lo pidió ' + LC.relativo(n.fecha.slice(0, 10)) + ' · ' + n.email, (n) => 'Hola ' + n.nombre + ', vi que quieres activar Pro en tu billetera 🙌 Te cuento cómo pagar:'),
-      op1('⏳ Su prueba Pro termina pronto', op.prueba_termina, (n) => 'Termina ' + LC.relativo(n.fecha.slice(0, 10)) + ' · usó la app ' + (n.ultimo_uso ? LC.relativo(n.ultimo_uso.slice(0, 10)) : 'nunca'), (n) => 'Hola ' + n.nombre + ', tu prueba Pro de Libreta de Cobros termina pronto. Después sigues gratis, pero sin las funciones Pro. ¿Te ayudo a activarlo?'),
+      op1('⏳ Su prueba Pro termina pronto', op.prueba_termina, (n) => 'Termina ' + LC.relativo(n.fecha.slice(0, 10)) + ' · usó la app ' + (n.ultimo_uso ? LC.relativo(n.ultimo_uso.slice(0, 10)) : 'nunca'), (n) => 'Hola ' + n.nombre + ', tu prueba Pro de Billetera termina pronto. Después sigues gratis, pero sin las funciones Pro. ¿Te ayudo a activarlo?'),
       op1('💳 Pro por vencer', op.pro_vence, (n) => 'Vence ' + LC.relativo(n.fecha.slice(0, 10)), (n) => 'Hola ' + n.nombre + ', te recuerdo que tu mensualidad de Pro vence pronto. ¿Te paso los datos para pagar?'),
       op1('🙂 En Free y usando la app', op.free, (n) => (n.activado ? 'Venció su Pro' : 'Terminó su prueba') + ' · entró ' + (n.ultimo_uso ? LC.relativo(n.ultimo_uso.slice(0, 10)) : '—'), (n) => 'Hola ' + n.nombre + ', vi que sigues usando tu billetera 🙌 Si activas Pro tienes cobro a todos de una, recibos, reportes y todo sin límites. ¿Te cuento?'),
       !L(op.quieren_pro).length && !L(op.prueba_termina).length && !L(op.pro_vence).length && !L(op.free).length ? el('div', { class: 'lista' }, el('div', { class: 'vacio' }, 'Sin oportunidades por ahora.')) : null,
@@ -138,9 +138,9 @@
   }
   async function fichaNegocio(n) {
     const det = await rpc('admin_negocio_detalle', { p_negocio: n.id }).catch(() => null);
-    const plantillas = [['Recordar pago', 'Hola ' + n.nombre + ', te recuerdo que tu mensualidad de Libreta de Cobros vence pronto. ¿Te paso los datos para pagar?'],
+    const plantillas = [['Recordar pago', 'Hola ' + n.nombre + ', te recuerdo que tu mensualidad de Billetera vence pronto. ¿Te paso los datos para pagar?'],
       ['Ofrecer Pro', 'Hola ' + n.nombre + ', ¿cómo te ha ido con tu billetera? Si activas Pro tienes todo sin límites, cobro a todos de una, recibos con imagen y reportes avanzados. ¿Te ayudo?'],
-      ['Ayuda para empezar', 'Hola ' + n.nombre + ', te escribe el equipo de Libreta de Cobros. ¿Te ayudo a configurar tu billetera? Toma 5 minutos.']];
+      ['Ayuda para empezar', 'Hola ' + n.nombre + ', te escribe el equipo de Billetera. ¿Te ayudo a configurar tu billetera? Toma 5 minutos.']];
     const r = await dialogo(n.nombre, el('div', null,
       det ? el('div', { class: 'grid3 mb' },
         el('div', { class: 'kpi' }, el('div', { class: 't' }, 'Clientes'), el('div', { class: 'v' }, det.clientes)),
@@ -167,7 +167,7 @@
         el('button', { class: 'btn', type: 'button', onclick: () => cerrarCon('conexiones') }, '🤝 Paquetes de conexiones'),
         el('button', { class: 'btn', type: 'button', onclick: () => cerrarCon('nota') }, '📝 Nota interna'),
         el('button', { class: 'btn', type: 'button', onclick: () => cerrarCon('aviso') }, '📣 Enviar aviso'),
-        n.whatsapp ? el('button', { class: 'btn wsp', type: 'button', onclick: () => abrir(wa(n.whatsapp, 'Hola ' + n.nombre + ', te escribo de Libreta de Cobros.')) }, '💬 WhatsApp') : null,
+        n.whatsapp ? el('button', { class: 'btn wsp', type: 'button', onclick: () => abrir(wa(n.whatsapp, 'Hola ' + n.nombre + ', te escribo de Billetera.')) }, '💬 WhatsApp') : null,
         n.estado === 'activo' ? el('button', { class: 'btn peligro', type: 'button', onclick: () => cerrarCon('suspender') }, '⛔ Desactivar cuenta')
           : n.estado === 'suspendido' ? el('button', { class: 'btn verde', type: 'button', onclick: () => cerrarCon('reactivar') }, '✅ Reactivar cuenta') : null)));
     function cerrarCon(v) { document.querySelector('.velo').remove(); accion(v); }
@@ -207,10 +207,10 @@
     const ok = await dialogo('Nuevo aviso', el('div', null, el('div', { class: 'campo' }, el('label', null, 'Título'), tit), el('div', { class: 'campo' }, el('label', null, 'Mensaje'), cue)),
       [{ texto: 'Cancelar', valor: null }, { texto: 'Enviar', clase: 'primario', valor: true }]);
     if (!ok) return;
-    try { const n = await conCarga(() => rpc('admin_aviso', { p_destino: destino, p_negocio: negocio || null, p_titulo: tit.value, p_cuerpo: cue.value })); toast('Enviado a ' + n + ' libreta(s) ✓'); } catch (e) { error(e); }
+    try { const n = await conCarga(() => rpc('admin_aviso', { p_destino: destino, p_negocio: negocio || null, p_titulo: tit.value, p_cuerpo: cue.value })); toast('Enviado a ' + n + ' billetera(s) ✓'); } catch (e) { error(e); }
   }
 
-  // ---------- Ajustes (cuadrícula del núcleo: solo lo propio de la Libreta) ----------
+  // ---------- Ajustes (cuadrícula del núcleo: solo lo propio de la Billetera) ----------
   async function vAjustes(sec) {
     const { data: a, error: e } = await sb.from('ajustes').select('*').single();
     if (e) throw LC.traducir(e);
@@ -320,7 +320,7 @@
       return true;
     } }]);
     if (!creado) return;
-    const msg = 'Hola, tu billetera de ' + creado.nombre + ' en Libreta de Cobros está lista 🎉\n\nEntra aquí: ' + LC.RAIZ + '#ingresar\nCorreo: ' + creado.email + '\nContraseña: ' + creado.clave +
+    const msg = 'Hola, tu billetera de ' + creado.nombre + ' en Billetera está lista 🎉\n\nEntra aquí: ' + LC.RAIZ + '#ingresar\nCorreo: ' + creado.email + '\nContraseña: ' + creado.clave +
       '\n\nTe recomiendo instalarla en tu celular (botón Instalar) y cambiar la contraseña en Más → Mi cuenta.';
     await dialogo('Cuenta creada ✓', el('div', null, el('p', null, 'Envíale estos datos a tu cliente:'), el('div', { class: 'tarjeta plana', style: 'white-space:pre-wrap' }, msg),
       el('div', { class: 'col' }, creado.tel ? el('button', { class: 'btn wsp', type: 'button', onclick: () => abrir(wa(V.telefono(creado.tel), msg)) }, '💬 Enviar por WhatsApp') : null,

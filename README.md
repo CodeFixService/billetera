@@ -1,4 +1,4 @@
-# Libreta de Cobros (nombre provisorio)
+# Billetera
 
 > Fiado, ventas en cuotas y abonos, en el celular. El negocio anota en 3 segundos, el cliente ve
 > su cuenta con un link (sin descargar nada) y paga por transferencia. **"Recupera la plata que te deben."**

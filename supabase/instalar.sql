@@ -1,5 +1,5 @@
 -- =====================================================================
---  LIBRETA DE COBROS · instalación completa de la base de datos
+--  BILLETERA · instalación completa de la base de datos
 --  Proyecto Supabase propio (independiente de CodeFix Apps).
 --  Se puede ejecutar de nuevo para actualizar: no borra datos.
 --  © CodeFix · Josué Castillo
@@ -464,7 +464,7 @@ do $$ begin
     insert into privado.config values ('migracion_v9', '1');
   end if;
 end $$;
--- G152 🎨 El color del negocio acepta toda la paleta (la de la Libreta y la del núcleo): antes solo 8 colores y el Ámbar fallaba.
+-- G152 🎨 El color del negocio acepta toda la paleta (la de la Billetera y la del núcleo): antes solo 8 colores y el Ámbar fallaba.
 do $$ begin
   if exists (select 1 from pg_constraint where conname = 'negocios_color_check' and conrelid = 'public.negocios'::regclass
              and pg_get_constraintdef(oid) not like '%~%') then
@@ -511,7 +511,7 @@ create or replace function privado.hoy() returns date language sql stable as
   $$ select (now() at time zone 'America/Santiago')::date $$;
 
 create or replace function privado.colores() returns text[] language sql immutable as $$
-  -- Paleta de la Libreta (LC.TEMAS) + la del núcleo (ayuda.js) que no estaba.
+  -- Paleta de la Billetera (LC.TEMAS) + la del núcleo (ayuda.js) que no estaba.
   select array['#059669','#2563eb','#4f46e5','#7c3aed','#db2777','#e11d48','#ea580c','#d97706','#0d9488','#0284c7','#92400e','#334155',
                '#dc2626','#16a34a','#0891b2','#111827']
 $$;
@@ -626,14 +626,14 @@ $$;
 create or replace function privado.mi_premium() returns boolean language sql stable security definer set search_path = public, pg_temp as
   $$ select privado.es_premium(privado.mi_negocio()) $$;
 
--- Exige sesión y libreta activa. Devuelve el id del negocio.
+-- Exige sesión y billetera activa. Devuelve el id del negocio.
 drop function if exists privado.exigir(boolean);
 create or replace function privado.exigir(p_dueno boolean default false, p_lectura boolean default false) returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
 declare v uuid; n record;
 begin
   if auth.uid() is null then perform privado.fallo('Tu sesión terminó. Ingresa de nuevo.', 'SESION'); end if;
   v := privado.mi_negocio();
-  if v is null then perform privado.fallo('No tienes una libreta activa.', 'SIN_NEGOCIO'); end if;
+  if v is null then perform privado.fallo('No tienes una billetera activa.', 'SIN_NEGOCIO'); end if;
   select * into n from public.negocios where id = v;
   if n.estado = 'suspendido' then
     perform privado.fallo('Tu cuenta está suspendida' || coalesce(': ' || n.motivo_suspension, '') || '. Puedes exportar tus datos desde Más → Ajustes.', 'SUSPENDIDO');
@@ -1769,20 +1769,20 @@ declare i record; v_nom text := privado.limpio(p_nombre, 40);
 begin
   if auth.uid() is null then perform privado.fallo('Ingresa de nuevo.'); end if;
   if exists (select 1 from public.miembros where usuario = auth.uid()) or exists (select 1 from public.negocios where dueno = auth.uid()) then
-    perform privado.fallo('Esta cuenta ya pertenece a una libreta. Usa otro correo para ser ayudante.');
+    perform privado.fallo('Esta cuenta ya pertenece a una billetera. Usa otro correo para ser ayudante.');
   end if;
   if v_nom is null or char_length(v_nom) < 2 then perform privado.fallo('Escribe tu nombre'); end if;
   perform privado.limitar('inv:' || auth.uid(), 10, 3600);
   select * into i from public.invitaciones where codigo = p_codigo for update;
   if not found or i.usada_por is not null or i.vence < now() then perform privado.fallo('La invitación no es válida o ya venció. Pide una nueva.'); end if;
-  if not privado.es_premium(i.negocio) then perform privado.fallo('La libreta que te invitó ya no es Premium'); end if;
+  if not privado.es_premium(i.negocio) then perform privado.fallo('La billetera que te invitó ya no es Premium'); end if;
   if (select count(*) from public.miembros where negocio = i.negocio and rol = 'ayudante') >= privado.limite(i.negocio, 'ayudantes') then
-    perform privado.fallo('La libreta ya tiene el máximo de ayudantes');
+    perform privado.fallo('La billetera ya tiene el máximo de ayudantes');
   end if;
   insert into public.miembros (negocio, usuario, rol, nombre) values (i.negocio, auth.uid(), 'ayudante', v_nom);
   update public.invitaciones set usada_por = auth.uid() where codigo = p_codigo;
   perform public.aceptar_terminos();
-  perform privado.avisar_negocio(i.negocio, 'Nuevo ayudante', v_nom || ' se unió a tu libreta.', 'app/#ayudantes', true);
+  perform privado.avisar_negocio(i.negocio, 'Nuevo ayudante', v_nom || ' se unió a tu billetera.', 'app/#ayudantes', true);
 end $$;
 
 create or replace function public.quitar_ayudante(p_usuario uuid) returns void language plpgsql security definer set search_path = public, pg_temp as $$
@@ -15460,7 +15460,7 @@ exception when others then
   raise notice 'Actualización automática no activada (%). Activa pg_cron en Supabase y vuelve a correr este archivo.', sqlerrm;
 end $$;
 
-select 'Libreta instalada v' || (select valor from privado.config where clave = 'version_bd') as resultado;
+select 'Billetera instalada v' || (select valor from privado.config where clave = 'version_bd') as resultado;
 
 -- ---------- 84 · G162 🔁 Cobros recurrentes (núcleo sql/recurrente.sql; módulo 'suscripciones') ----------
 -- Gancho: el nombre del negocio en los avisos (el negocio es la billetera; el dueño lo da cfx_negocio_dueno_app).

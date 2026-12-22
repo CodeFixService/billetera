@@ -1,7 +1,7 @@
 {
   "id": "./app/",
-  "name": "Libreta de Cobros",
-  "short_name": "Libreta",
+  "name": "Billetera",
+  "short_name": "Billetera",
   "description": "Fiado, cuotas y abonos: anota en 3 segundos y cobra por WhatsApp dentro de la ley.",
   "lang": "es-CL",
   "start_url": "./app/",
