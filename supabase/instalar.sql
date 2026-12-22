@@ -17,7 +17,7 @@ grant usage on schema privado to authenticated;
 -- ---------- Configuración interna ----------
 create table if not exists privado.config (clave text primary key, valor text not null);
 insert into privado.config values
-  ('version_bd', '113'),
+  ('version_bd', '114'),
   ('admin_email', 'juanjosuecastilloloyola@gmail.com'),
   ('url_proyecto', 'https://zbgfvxsqajtixjzxoxeu.supabase.co'),
   ('zona', 'America/Santiago'),
@@ -6053,6 +6053,26 @@ alter table public.cfx_errores add column if not exists categoria text not null 
   add column if not exists avisado timestamptz,  -- parte 5: cuándo se avisó al celular (null = todavía no)
   add column if not exists huella_p bit(256) not null default repeat('0', 256)::bit(256), add column if not exists huella_n bit(256) not null default repeat('0', 256)::bit(256);
 
+-- G222 · Cuántos de verdad en 24 h: 'veces' es el total de siempre, así que un error viejo que volvía 1 vez contaba entero. Aquí van por hora (solo las últimas 24).
+alter table public.cfx_errores add column if not exists horas jsonb not null default '{}';
+create or replace function public.cfx_error_24h(p jsonb) returns int
+language sql stable set search_path = '' as $$
+  select coalesce(sum(value::int), 0)::int from jsonb_each_text(coalesce(p, '{}')) where key > to_char((now() - interval '24 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24')
+$$;
+create or replace function public.cfx_error_horas() returns trigger
+language plpgsql set search_path = '' as $$
+declare k text := to_char(new.ultimo at time zone 'UTC', 'YYYY-MM-DD"T"HH24'); n int := new.veces - case when tg_op = 'UPDATE' then old.veces else 0 end;
+begin
+  if n > 0 then
+    new.horas := (select coalesce(jsonb_object_agg(key, value), '{}') from jsonb_each(new.horas) where key > to_char((now() - interval '24 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24'))
+      || jsonb_build_object(k, coalesce((new.horas ->> k)::int, 0) + n);
+  end if;
+  return new;
+end $$;
+revoke all on function public.cfx_error_24h(jsonb), public.cfx_error_horas() from public, anon, authenticated;
+drop trigger if exists cfx_error_horas_t on public.cfx_errores;
+create trigger cfx_error_horas_t before insert or update of veces on public.cfx_errores for each row execute function public.cfx_error_horas();
+
 -- Lo privado se tapa también aquí (mismas reglas que CFX_ERRORES.limpio) y además el dato que Postgres repite en "invalid input syntax … : "lo escrito"".
 create or replace function public.cfx_error_limpio(p text) returns text
 language plpgsql immutable set search_path = '' as $$
@@ -6445,14 +6465,27 @@ begin
     'carga', coalesce((select jsonb_agg(c order by c.veces desc) from (select pagina, sum(veces)::int veces, (sum(ms) / nullif(sum(veces), 0))::int ms,
         (sum(lcp) / nullif(sum(con_lcp), 0))::int lcp, sum(lentas)::int lentas, sum(cache)::int cache
       from public.cfx_cargas where dia > current_date - 7 group by pagina order by sum(veces) desc limit 20) c), '[]'),
-    'errores_24h', (select coalesce(sum(veces), 0) from public.cfx_errores where ultimo > now() - interval '24 hours'),
+    'errores_24h', (select coalesce(sum(public.cfx_error_24h(horas)), 0) from public.cfx_errores where ultimo > now() - interval '24 hours'),
+    'distintos_24h', (select count(*) from public.cfx_errores where public.cfx_error_24h(horas) > 0),
     'capturador', jsonb_build_object('activo', on_),  -- G214 parte 5: si no viene, a esa base le falta ⬆️ Actualizar base
-    'errores', coalesce((select jsonb_agg(to_jsonb(e) - 'firma' - 'huella_p' - 'huella_n' || case when on_ then public.cfx_error_explica(e.tipo, e.categoria, e.mensaje, e.donde, e.navegador, e.recuperados >= e.veces)
+    'errores', coalesce((select jsonb_agg(to_jsonb(e) - 'firma' - 'huella_p' - 'huella_n' - 'horas' || case when on_ then public.cfx_error_explica(e.tipo, e.categoria, e.mensaje, e.donde, e.navegador, e.recuperados >= e.veces)
         || jsonb_build_object('importante', public.cfx_error_importante(e.gravedad, e.dinero, e.personas, e.negocios, e.veces, e.recuperados)) else '{}' end order by e.ultimo desc)
       from (select * from public.cfx_errores order by (gravedad = 'grave' and estado <> 'resuelto') desc, ultimo desc limit 100) e), '[]'));
 end $$;
 revoke all on function public.cfx_salud() from public, anon;
 grant execute on function public.cfx_salud() to authenticated;
+
+-- G222 🔧 Claude (con la llave del túnel, ayuda.sql): los errores anotados, SOLO leer. Ya vienen sin datos personales (cfx_error_limpio); no se entregan firma ni huellas.
+create or replace function public.cfx_tunel_errores() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.cfx_tunel_ok() then raise exception 'Sin permiso'; end if;
+  return jsonb_build_object('activo', (public.cfx_error_conf() ->> 'activo')::boolean, 'errores', coalesce((select jsonb_agg(to_jsonb(e) - 'firma' - 'huella_p' - 'huella_n'
+      || jsonb_build_object('mensaje', public.cfx_error_limpio(e.mensaje), 'donde', public.cfx_error_limpio(e.donde), 'pagina', public.cfx_error_limpio(e.pagina), 'en_24h', public.cfx_error_24h(e.horas),
+        'importante', public.cfx_error_importante(e.gravedad, e.dinero, e.personas, e.negocios, e.veces, e.recuperados)) order by e.veces desc) from public.cfx_errores e), '[]'));
+end $$;
+revoke all on function public.cfx_tunel_errores() from public;
+grant execute on function public.cfx_tunel_errores() to anon, authenticated;
 
 create or replace function public.cfx_errores_borrar(p_id bigint default null) returns int
 language plpgsql security definer set search_path = '' as $$
@@ -13270,7 +13303,7 @@ exception when others then raise notice 'Sin pg_cron: los recordatorios se ven a
 end $$;
 
 -- =====================================================================
--- G222 🎓 El Asistente aprende: frases que la gente escribe → opción que eligió (aprendida) o pregunta que todavía no sabe responder (pendiente).
+-- G223 🎓 El Asistente aprende: frases que la gente escribe → opción que eligió (aprendida) o pregunta que todavía no sabe responder (pendiente).
 --   La frase llega ya limpia del teléfono (sin números, correos ni nombres reconocidos) y aquí se limpia otra vez. negocio null = la enseñó el admin (vale para todos).
 --   Un negocio ve lo suyo + lo del admin + lo que 3 o más negocios enseñaron igual. Nunca ve de quién vino.
 -- =====================================================================
