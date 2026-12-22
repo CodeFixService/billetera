@@ -6053,7 +6053,7 @@ alter table public.cfx_errores add column if not exists categoria text not null 
   add column if not exists avisado timestamptz,  -- parte 5: cuándo se avisó al celular (null = todavía no)
   add column if not exists huella_p bit(256) not null default repeat('0', 256)::bit(256), add column if not exists huella_n bit(256) not null default repeat('0', 256)::bit(256);
 
--- G221 · Cuántos de verdad en 24 h: 'veces' es el total de siempre, así que un error viejo que volvía 1 vez contaba entero. Aquí van por hora (solo las últimas 24).
+-- G222 · Cuántos de verdad en 24 h: 'veces' es el total de siempre, así que un error viejo que volvía 1 vez contaba entero. Aquí van por hora (solo las últimas 24).
 alter table public.cfx_errores add column if not exists horas jsonb not null default '{}';
 create or replace function public.cfx_error_24h(p jsonb) returns int
 language sql stable set search_path = '' as $$
@@ -6475,7 +6475,7 @@ end $$;
 revoke all on function public.cfx_salud() from public, anon;
 grant execute on function public.cfx_salud() to authenticated;
 
--- G221 🔧 Claude (con la llave del túnel, ayuda.sql): los errores anotados, SOLO leer. Ya vienen sin datos personales (cfx_error_limpio); no se entregan firma ni huellas.
+-- G222 🔧 Claude (con la llave del túnel, ayuda.sql): los errores anotados, SOLO leer. Ya vienen sin datos personales (cfx_error_limpio); no se entregan firma ni huellas.
 create or replace function public.cfx_tunel_errores() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 begin
