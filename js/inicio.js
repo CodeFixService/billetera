@@ -96,7 +96,7 @@
           if (er) throw er.code === 'cfx_bloqueado' ? er : LC.traducir(er);
         });
         await despuesDeEntrar();
-      } catch (er) {
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'inicio');
         fallos++; if (fallos >= 5) setTimeout(() => { fallos = 0; }, 30000);
         errorEn(form, LC.traducir(er).message);
       }
@@ -144,7 +144,7 @@
           return;
         }
         await despuesDeEntrar();
-      } catch (er) { errorEn(form, LC.traducir(er).message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'inicio'); errorEn(form, LC.traducir(er).message); }
     };
     mostrar(form);
   }
@@ -163,7 +163,7 @@
         if (er) throw er;
         mostrar(el('div', { class: 'tarjeta centro' }, el('div', { style: 'font-size:2.5em' }, '📩'), el('h1', null, 'Revisa tu correo'),
           el('p', null, 'Si ' + email.value.trim() + ' tiene cuenta, te llegará un link en unos minutos (mira también en Spam).')));
-      } catch (er) { errorEn(form, LC.traducir(er).message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'inicio'); errorEn(form, LC.traducir(er).message); }
     };
     mostrar(form);
   }
@@ -183,7 +183,7 @@
         if (er) throw er;
         toast('Contraseña actualizada ✓');
         await despuesDeEntrar();
-      } catch (er) { errorEn(form, LC.traducir(er).message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'inicio'); errorEn(form, LC.traducir(er).message); }
     };
     mostrar(form);
   }
@@ -238,7 +238,7 @@
         local.del('lc-pendiente'); local.del('lc-ref'); local.set('lc-bienvenida', true);
         local.set('lc-msg', r.prueba ? '¡Listo! Tienes ' + r.dias + ' días de Pro gratis 🎉' : 'Tu billetera está lista (plan Free) 🎉');
         location.replace('app/');
-      } catch (er) { errorEn(form, LC.traducir(er).message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'inicio'); errorEn(form, LC.traducir(er).message); }
     };
     mostrar(form);
   }
@@ -254,7 +254,7 @@
       try {
         await conCarga(() => rpc('aceptar_invitacion', { p_codigo: codigo, p_nombre: nombre.value }));
         local.del('lc-pendiente'); location.replace('app/');
-      } catch (er) { errorEn(form, LC.traducir(er).message); }
+      } catch (er) { window.CFX_ERRORES && CFX_ERRORES.falla(er, 'inicio'); errorEn(form, LC.traducir(er).message); }
     };
     mostrar(form);
   }

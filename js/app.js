@@ -35,7 +35,7 @@
     S.clientes = local.get('lc-clientes-' + S.uid, []);
     S.st = local.get('lc-estado-' + S.uid, null);
     if (S.st) aplicarEstado();
-    try { await refrescarEstado(); } catch (e) { if (!S.st) { error(e); return; } }
+    try { await refrescarEstado(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (!S.st) { error(e); return; } }
     if (!S.st.negocio) { location.replace('../#app'); return; }
     // Términos: los pide el núcleo (CFX_LEGAL, ayuda.js) con versión; ya no hay ventana propia.
     // Núcleo (pagos.js): billetera nueva que debe su primer pago → pantalla de activación.
@@ -284,7 +284,7 @@
   async function vInicio() {
     if (!S.cargado) pintar(el('div', { class: 'vacio' }, el('div', { class: 'spinner', style: 'margin:30px auto' })));
     let t;
-    try { t = await rpc('tablero'); local.set('lc-tablero-' + S.uid, t); } catch (e) { t = local.get('lc-tablero-' + S.uid, null); if (!t) throw e; }
+    try { t = await rpc('tablero'); local.set('lc-tablero-' + S.uid, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); t = local.get('lc-tablero-' + S.uid, null); if (!t) throw e; }
     const dif = t.recuperado_mes - t.recuperado_mes_pasado;
     const nodos = [];
     const bus = buscador(); if (bus) nodos.push(bus);  // G189 🔎 buscador universal arriba del inicio
@@ -457,7 +457,7 @@
               const r = await escribir('crear_cliente', { p_nombre: f.nombre, p_apodo: f.apodo || null, p_telefono: f.telefono || null, p_rut: null, p_nota: f.nota || null, p_limite: null, p_pin: null,
                 p_saldo_inicial: f.saldo || 0, p_forzar: false, p_autorizado: true });
               if (r && r.duplicado) errores.push({ fila: f._fila, msg: 'ya existe (mismo teléfono)' }); else creados++;
-            } catch (e) { if (e.pista === 'COLA') { creados++; continue; } errores.push({ fila: f._fila, msg: LC.traducir(e).message }); if (e.pista === 'PLAN') break; }
+            } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') { creados++; continue; } errores.push({ fila: f._fila, msg: LC.traducir(e).message }); if (e.pista === 'PLAN') break; }
           }
           local.set('lc-autoriza', true);
           await cargarClientes().catch(() => {});
@@ -514,7 +514,7 @@
       err);
     // Los errores se muestran pegados al campo que hay que corregir (y la pantalla sube hasta él).
     const enCampo = (input, msg) => { const e = new Error(msg); e.campo = input; return e; };
-    const revisar = (input, fn) => { try { return fn(); } catch (e) { throw enCampo(input, e.message); } };
+    const revisar = (input, fn) => { try { return fn(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); throw enCampo(input, e.message); } };
     const mostrarError = (e) => {
       cont.querySelectorAll('.malo').forEach((x) => x.classList.remove('malo'));
       cont.querySelectorAll('.error.de-campo').forEach((x) => x.remove());
@@ -559,7 +559,7 @@
           await cargarClientes(); toast('Guardado ✓'); router(true);
         }
         return true;
-      } catch (e) { if (e.pista === 'PLAN' || e.pista === 'COLA') { error(e); return true; } mostrarError(e); return false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'PLAN' || e.pista === 'COLA') { error(e); return true; } mostrarError(e); return false; }
     } }]);
     return ok;
   }
@@ -584,7 +584,7 @@
           try {
             const r = await escribir('crear_cliente', { p_nombre: n, p_apodo: null, p_telefono: V.telefono(t), p_rut: null, p_nota: null, p_limite: null, p_pin: null, p_saldo_inicial: s ? Math.round(Number(s)) : 0, p_forzar: false, p_autorizado: true });
             if (r.duplicado) malos.push(n + ': ya existe'); else ok++;
-          } catch (e) { if (e.pista === 'COLA') { ok++; continue; } malos.push(n + ': ' + LC.traducir(e).message); if (e.pista === 'PLAN') break; }
+          } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') { ok++; continue; } malos.push(n + ': ' + LC.traducir(e).message); if (e.pista === 'PLAN') break; }
         }
       });
       local.set('lc-autoriza', true);
@@ -791,7 +791,7 @@
         const ruta = foto.files[0] ? await conCarga(() => subirFotoPago(foto.files[0])) : null;
         res = await conCarga(() => escribir('pagar_fiado', { p_id: uuid(), p_mov: m.id, p_monto: v, p_medio: medio, p_foto: ruta, p_confirmar: true }));
         return true;
-      } catch (e) { if (e.pista === 'COLA') { error(e); return true; } err.textContent = LC.traducir(e).message; return false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') { error(e); return true; } err.textContent = LC.traducir(e).message; return false; }
     } }]);
     if (!res) return;
     await cargarClientes();
@@ -811,7 +811,7 @@
       [{ texto: 'Cancelar', valor: null }, { texto: 'Guardar', clase: 'primario', valor: true, antes: async () => {
         if (!foto.files[0]) { err.textContent = 'Elige la foto'; return false; }
         try { const ruta = await conCarga(() => subirFotoPago(foto.files[0])); await rpc('adjuntar_foto', { p_mov: m.id, p_foto: ruta }); return true; }
-        catch (e) { err.textContent = LC.traducir(e).message; return false; }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); err.textContent = LC.traducir(e).message; return false; }
       } }]).then((ok) => { if (ok) { toast('Comprobante guardado ✓'); router(true); } });
   }
 
@@ -888,7 +888,7 @@
           res = await conCarga(() => escribir('crear_venta_cuotas', { ...params, p_forzar_limite: true }));
         }
         return true;
-      } catch (e) { if (e.pista === 'COLA') { enCola = true; return true; } if (e.pista === 'PLAN') { error(e); return true; } err.textContent = e.message; return false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') { enCola = true; return true; } if (e.pista === 'PLAN') { error(e); return true; } err.textContent = e.message; return false; }
     } }]);
     if (!r) return;
     if (enCola) { error(new LC.ErrorApp('Guardado sin internet ⏳ Se subirá solo.', 'COLA')); return; }
@@ -1172,7 +1172,7 @@
         try { await escribir('anular_movimiento', { p_id: mov.id, p_motivo: 'Deshecho al instante' }); await cargarClientes(); toast('Deshecho'); router(true); } catch (e) { error(e); }
       } } });
       refrescarEstado().catch(() => {});
-    } catch (e) {
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app');
       if (e.pista === 'COLA') return encolar(mov, c, true);
       error(e);
     }
@@ -1564,7 +1564,7 @@
           if (prem() && datos.plantilla_propia && V.prohibida(datos.plantilla_propia)) throw new Error('El mensaje no puede contener "' + V.prohibida(datos.plantilla_propia) + '"');
           await conCarga(() => escribir('guardar_negocio', { p: datos }));
           await refrescarEstado(); toast('Guardado ✓');
-        } catch (e) { if (e.pista === 'COLA') return error(e); err.textContent = LC.traducir(e).message; }
+        } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') return error(e); err.textContent = LC.traducir(e).message; }
       } }, 'Guardar'),
       el('div', { class: 'tarjeta mt' }, el('h2', null, 'Tus datos'), el('p', { class: 'sutil' }, 'Descarga todo lo que tienes en la billetera (es tu derecho, en cualquier plan).'),
         el('button', { class: 'btn ancho', type: 'button', onclick: () => exportar('csv') }, '📄 Exportar todo (CSV)')));
@@ -2068,7 +2068,7 @@
               r = await conCarga(() => escribir('registrar_caja', { ...p, p_confirmar_dup: true }));
             }
             hechos.push(m.id);
-          } catch (e) {
+          } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app');
             if (e.pista === 'COLA') { await encolarMovs(movs.slice(hechos.length + 1)); return { movs, cola: true }; }
             if (hechos.length) throw new Error((e.message || e) + ' · Se guardaron ' + hechos.length + ' de ' + movs.length + ': revisa la Caja.');
             throw e;
@@ -2154,7 +2154,7 @@
         toast((tipo === 'ingreso' ? 'Ingreso ' : 'Gasto ') + pesos(m) + ' ✓', { accion: { texto: 'Deshacer', fn: async () => {
           try { await escribir('anular_caja', { p_id: mov.id, p_motivo: 'Deshecho al instante' }); toast('Deshecho'); router(true); } catch (e) { error(e); }
         } } });
-      } catch (e) {
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app');
         if (e.pista === 'RED' || e.pista === 'COLA') { if (e.pista === 'RED') await encolarMovs([mov]).catch(() => {}); toast('Guardado sin internet ⏳ Se subirá solo.'); location.hash = vuelta; }
         else error(e);
       } finally { guardar.disabled = false; }
@@ -2374,7 +2374,7 @@
         const v = Math.round(Number(monto.value));
         if (!v || v < 1) { err.textContent = 'Escribe el monto'; return false; }
         try { await conCarga(() => rpc('conexion_anotar', { p_conexion: d.id, p_id: uuid(), p_tipo: tipo, p_monto: v, p_descripcion: desc.value })); return true; }
-        catch (e) { if (e.pista === 'PLAN') { error(e); return true; } err.textContent = LC.traducir(e).message; return false; }
+        catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'PLAN') { error(e); return true; } err.textContent = LC.traducir(e).message; return false; }
       } }]).then((ok) => { if (ok) { toast('Anotado ✓ Falta que ' + d.nombre + ' lo confirme.'); vConexion(id); } });
     };
     const resolver = async (mv, ok) => {

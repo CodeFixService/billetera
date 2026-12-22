@@ -91,7 +91,7 @@
   }
   async function probar() {
     try { const r = await conCarga(() => LC.funcion({ accion: 'ping' })); toast(r.ok ? '✅ Función "enviar" v' + r.version + (r.servicio ? '' : ' · falta clave de servicio') : '❌ ' + (r.error || 'Sin respuesta')); }
-    catch (e) { toast('❌ ' + e.message, { error: true, ms: 9000 }); }
+    catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); toast('❌ ' + e.message, { error: true, ms: 9000 }); }
   }
 
   // ---------- Negocios ----------
@@ -265,7 +265,7 @@
       const t = await (await fetch('../../supabase/functions/enviar/corto.ts?t=' + Date.now(), { cache: 'no-store' })).text();
       if (!/^import /m.test(t)) throw new Error('No se pudo leer corto.ts');
       copiar(t.split('\n').filter((x) => !x.startsWith('--') && !x.startsWith('//')).join('\n').trim(), 'Código copiado ✓ Pégalo en Edge Functions → enviar → Deploy');
-    } catch (e) { toast('No se pudo copiar: ' + e.message, { error: true }); }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); toast('No se pudo copiar: ' + e.message, { error: true }); }
   };
   const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   async function generarVapid() {
@@ -312,9 +312,9 @@
       if (nombre.value.trim().length < 2) { err.textContent = 'Escribe el nombre del negocio'; return false; }
       if (!V.email(email.value)) { err.textContent = 'Correo inválido'; return false; }
       const m = V.clave(clave.value, email.value); if (m) { err.textContent = m; return false; }
-      try { if (tel.value.trim()) V.telefono(tel.value); } catch (e) { err.textContent = e.message; return false; }
+      try { if (tel.value.trim()) V.telefono(tel.value); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); err.textContent = e.message; return false; }
       const { data } = await sb.auth.getSession();
-      const r = await conCarga(() => LC.funcion({ accion: 'crear_usuario', email: email.value.trim(), clave: clave.value, nombre: nombre.value, rubro: rubro.value, dias_pro: Number(plan.value) }, data.session && data.session.access_token)).catch((e) => ({ ok: false, error: e.message }));
+      const r = await conCarga(() => LC.funcion({ accion: 'crear_usuario', email: email.value.trim(), clave: clave.value, nombre: nombre.value, rubro: rubro.value, dias_pro: Number(plan.value) }, data.session && data.session.access_token)).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'admin'); return ({ ok: false, error: e.message }); });
       if (!r.ok) { err.textContent = r.error || 'No se pudo crear la cuenta'; return false; }
       creado = { email: email.value.trim().toLowerCase(), clave: clave.value, nombre: nombre.value.trim(), tel: tel.value.trim() };
       return true;

@@ -40,7 +40,7 @@
     // G209 f 💬 Link de una oferta (c/?oferta=…): ver la respuesta y aceptar la contraoferta aunque no traiga el código de la cuenta.
     if (!codigo && /[?&]oferta=[0-9a-f]{32}/.test(location.search) && window.CFX_OFERTAS) { const g = el('div', { class: 'tarjeta' }); pintar(g); return CFX_OFERTAS.publico(g, { rpc: (f, x) => rpc(f, x) }); }
     if (!codigo) return pintar(el('div', { class: 'tarjeta centro' }, el('h1', null, 'Link incompleto'), el('p', null, 'Abre el link completo que te envió el negocio por WhatsApp.')));
-    if (sesion) { try { return await cargar(); } catch (e) { if (e.pista !== 'SESION') return pintarError(e); sesion = null; } }
+    if (sesion) { try { return await cargar(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'portal'); if (e.pista !== 'SESION') return pintarError(e); sesion = null; } }
     pedirPin();
   }
   function pintarError(e) {
@@ -50,7 +50,7 @@
 
   async function pedirPin() {
     let info;
-    try { info = await rpc('portal_info', { p_codigo: codigo }); } catch (e) { return pintarError(e); }
+    try { info = await rpc('portal_info', { p_codigo: codigo }); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'portal'); return pintarError(e); }
     if (!info.ok) return pintar(el('div', { class: 'tarjeta centro' }, el('div', { style: 'font-size:2.5em' }, '🔗'), el('h1', null, 'Este link no es válido'),
       el('p', null, 'Puede que el negocio haya generado uno nuevo. Pídele que te lo envíe otra vez.')));
     marcaColor(info.color);
@@ -82,7 +82,7 @@
       if (location.hash.slice(1) !== codigo) history.replaceState(null, '', '#' + codigo);
       await cargar();
       return null;
-    } catch (e) { return LC.traducir(e).message; }
+    } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'portal'); return LC.traducir(e).message; }
   }
 
   async function cargar() {
@@ -102,7 +102,7 @@
     const nom = el('input', { id: 'acFirma', maxlength: 80, placeholder: 'Tu nombre completo', autocomplete: 'name' });
     const firmar = async (si) => {
       try { await conCarga(() => rpc('portal_acuerdo_firmar', { p_sesion: sesion, p_id: a.id, p_nombre: nom.value.trim(), p_acepta: si })); toast(si ? '✅ Acuerdo firmado' : 'Le avisamos al negocio'); await cargar(); }
-      catch (e) { toast(LC.traducir(e).message, { error: true }); }
+      catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'portal'); toast(LC.traducir(e).message, { error: true }); }
     };
     return el('div', { class: 'tarjeta', id: 'acuerdo', style: 'border-color:var(--marca)' }, el('h2', null, '📝 Acuerdo de pago'),
       el('p', null, pesos(a.monto) + ' en ' + a.cuotas + (a.cuotas === 1 ? ' pago' : ' cuotas')), el('ol', { class: 'sutil' }, filas), a.nota ? el('p', { class: 'sutil' }, a.nota) : null,
@@ -208,12 +208,12 @@
         const r = await conCarga(() => rpc('portal_comprobante', { p_sesion: sesion, p_monto: m, p_fecha: fecha.value, p_comentario: com.value, p_con_foto: !!blob }));
         if (blob && r.foto_token) {
           const data = await LC.blobADataURL(blob);
-          const f = await conCarga(() => LC.funcion({ accion: 'foto', id: r.id, token: r.foto_token, data })).catch((e) => ({ ok: false, error: e.message }));
+          const f = await conCarga(() => LC.funcion({ accion: 'foto', id: r.id, token: r.foto_token, data })).catch((e) => { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'portal'); return ({ ok: false, error: e.message }); });
           if (!f.ok) toast('El comprobante se envió, pero la foto no: ' + (f.error || 'error') + '. Mándasela por WhatsApp.', { error: true, ms: 7000 });
         }
         toast('¡Enviado! ' + D.negocio.nombre + ' lo revisará pronto.');
         return true;
-      } catch (e) { err.textContent = LC.traducir(e).message; return false; }
+      } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'portal'); err.textContent = LC.traducir(e).message; return false; }
     } }]);
     cargar().catch(error);
   }

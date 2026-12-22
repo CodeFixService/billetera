@@ -262,6 +262,7 @@
 
   // Errores: si es del plan, ofrece Premium.
   function error(e) {
+    window.CFX_ERRORES && CFX_ERRORES.falla(e, 'aviso');  // G217 · todo catch que llama a error(e) avisa desde aquí
     const x = e instanceof ErrorApp ? e : traducir(e);
     console.warn(x);
     if (x.pista === 'PLAN' && global.LC.alPlan) { global.LC.alPlan(x.message); return; }
