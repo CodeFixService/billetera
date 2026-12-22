@@ -1,6 +1,6 @@
 {
-  "version": "1.21.196",
-  "bd": 109,
+  "version": "1.21.197",
+  "bd": 110,
   "funcion": "1.4.4",
-  "notas": "⚙️ Funcionamiento: la app abre más rápido · ✏️ Mejoras: módulos apagados en su propia pestaña."
+  "notas": "✏️ Mejoras: la app se llama Billetera en todas partes · solo ves los módulos que calzan con tu negocio."
 }
