@@ -487,3 +487,5 @@ label:not(.check) > input[type=checkbox] { vertical-align: -4px; }
 /* Con "Letra más grande" en un celular angosto: el saldo y las filas de Reportes, sin partir. */
 .saldo-gigante { font-size: min(2.3em, 12vw); white-space: nowrap; }
 @media (max-width: 360px) { html.grande .item { font-size: .82em; } }
+/* G228 parte 6: el margen lateral iba dos veces (.app y main): las tarjetas quedaban más angostas que en las otras 5. */
+@media (max-width: 360px) { html .app > main#vista { padding-inline: 0 !important; } }  /* !important: el núcleo (tema.css) lo pone así */

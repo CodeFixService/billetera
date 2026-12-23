@@ -195,4 +195,10 @@ flex-direction:column;justify-content:space-between}:is(.cfx-ga-k,.cfx-en-k,.cfx
 grid-column:1 / -1}}html .fo-err{color:var(--cfx-mal-tx)}html .cfxi{grid-template-columns:minmax(0,1fr)}html :is(.cfxi-b,.cfxd-btns button:not(.si,.cerrar),.cfxd-chips button.on,.cfxd-ej a){color:var(--cfx-marca-tx)}
 html .cfxi-firma>span{color:#64748b}html .cfxd-chips{gap:6px}html .cfxd-chips button{min-height:40px;padding-inline:12px}@media(max-width:360px){html .cfxi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 html .cfxi-row>.cfxi-b{padding-inline:9px}}html .cfx-av-todos{color:var(--cfx-mal-tx)}.cfx-re .cfx-re-fila button.alt.cfx-redondo{border:1px solid var(--cfx-borde);background:var(--cfx-campo);color:var(--cfx-texto)}
-html .cfx-eqt-chips small{opacity:1}.cfx-eqt h3>.ic-e{margin-right:0}
+html .cfx-eqt-chips small{opacity:1}.cfx-eqt h3>.ic-e{margin-right:0}:where(.cfx-est,.cfx-iaf-bt,.cfx-btns-auto) :where(button.ok,button.si,button.e-big:not(.alt)){padding:0 16px;border:0;border-radius:var(--cfx-radio-chico,
+12px);background:var(--brand, var(--marca, #2563eb));color:var(--brand-ink, #fff);font:700 15px/1.2 var(--cfx-letra);cursor:pointer}:where(.cfx-est,.cfx-iaf-bt,.cfx-btns-auto) :where(button.alt,button[data-iaf]:not(.si)){
+min-height:40px;padding:6px 12px;border:1px solid var(--cfx-borde);border-radius:10px;background:var(--cfx-campo);color:var(--cfx-texto);font:600 14px/1.2 var(--cfx-letra);cursor:pointer}:where(.cfx-iaf-bt)
+:where(button:disabled){opacity:.5}html .cfx-hm-cab h2 .cfx-hm-tx{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2}@media(max-width:359px){html .cfx-hm-cab
+h2 .cfx-hm-tx{font-size:16.5px}}html .cfxp-btn>button>.ic-e:not(#x){color:inherit!important}html .cfx-hm-cab h2>.ic-e:first-child{flex:none;display:grid;place-items:center;width:30px;height:30px;margin:0;
+border-radius:10px;background:color-mix(in srgb,var(--brand, var(--marca, #2563eb)) 14%,transparent);color:var(--cfx-marca-tx, var(--brand, var(--marca, #2563eb)))}html .cfx-hm-cab h2>.ic-e:first-child
+svg{width:18px;height:18px}
