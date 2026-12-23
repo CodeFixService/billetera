@@ -1,6 +1,6 @@
 /* Billetera · estilos (celular primero, modo claro/oscuro) */
 :root {
-  --marca: #059669; --marca-2: #047857; --marca-suave: #d1fae5;
+  --marca: #059669; --brand: var(--marca); --marca-2: #047857; --marca-suave: #d1fae5;
   --deuda: #dc2626; --deuda-suave: #fee2e2; --ok: #16a34a; --ok-suave: #dcfce7;
   --aviso: #ea580c; --aviso-suave: #ffedd5; --info: #2563eb;
   --fondo: #f3f5f4; --tarjeta: #ffffff; --texto: #10201a; --texto-2: #52645c; --borde: #dde5e1; --sombra: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
