@@ -173,4 +173,11 @@ solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg
 b{color:var(--brand, var(--marca, #2563eb))}.ca .ca-ok{flex:none;font-weight:800;color:var(--brand, var(--marca, #2563eb))}.ca .ca-ed{display:flex;gap:6px;padding-right:10px;flex:none}.ca .ca-ed button{
 min-height:34px;padding:0 10px;font-size:13px}.ca .ca-cambiar{display:block;margin:6px 12px 8px auto}@media(min-width:900px){.ca{max-width:520px}}.cfx-num{box-sizing:border-box;display:inline-flex!important;
 align-items:center;justify-content:center;padding:0!important;min-width:0!important;min-height:1.75em;aspect-ratio:1;border-radius:99px!important;line-height:1}.cfx-redondo{aspect-ratio:1;min-height:0!important;
-min-width:0;flex:none;padding:0!important;display:inline-grid!important;place-items:center;border-radius:50%!important}input[type=checkbox],input[type=radio]{min-height:0;padding:0}
+min-width:0;flex:none;padding:0!important;display:inline-grid!important;place-items:center;border-radius:50%!important}input[type=checkbox],input[type=radio]{min-height:0;padding:0}:root{--cfx-marca-tx:
+color-mix(in srgb, var(--brand, var(--marca, #2563eb)) var(--cfx-marca-osc, 100%), #000);--cfx-mal-tx: #dc2626;--cfx-ok-tx: #15803d}@media(prefers-color-scheme:dark){:root:not([data-theme=light]):not(.claro):not(.light){
+--cfx-marca-tx: color-mix(in srgb, var(--brand, var(--marca, #2563eb)) 62%, #fff);--cfx-mal-tx: #f87171;--cfx-ok-tx: #4ade80}}:root[data-theme=dark],html.dark,html.oscuro{--cfx-marca-tx: color-mix(in srgb,
+var(--brand, var(--marca, #2563eb)) 62%, #fff);--cfx-mal-tx: #f87171;--cfx-ok-tx: #4ade80}nav.cfx-barra>:is(.on,.activo,[aria-current=page],.cfx-mas-on):not(.cfx-mas){color:var(--cfx-marca-tx)!important}
+.ca .ca-fila.on .ca-txt b,.ca .ca-ok,html dialog.cfx-pago>a:not([class]){color:var(--cfx-marca-tx)}html .cfx-arch .cfx-arch-b{color:var(--cfx-marca-tx)!important}html .cfx-fila-rojo .cfx-fila-t b,html
+.cfx-reg-b .cfx-reg-todo{color:var(--cfx-mal-tx)}html .cfxm-ok{color:var(--cfx-ok-tx)}html .cfx-mm-pag>.cfx-aj-g small{opacity:1}.cfx-chips .cfx-chip.on{color:var(--brand-ink, #fff)}:is(button,a.btn,.btn).small:not(.cfx-redondo){
+min-height:40px}.cfx-chips .cfx-chip,html .cfx-mm-tab,html .e-chip,html .ca-it .ca-si{min-height:40px}.cfx-fx-fila>label.cfx-fx-caja{margin:0}:is(.card,.tarjeta)>:is(label,h2,h3,h4,p):first-child{margin-top:0}
+.cfx-cab>[data-cfx-campana]:before{content:"";position:absolute;inset:-5px;border-radius:50%}
