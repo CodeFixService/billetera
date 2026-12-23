@@ -9,59 +9,59 @@ m-ui,sans-serif);text-align:center}@media(min-width:600px){.cfx-hola>div{border-
 eg,#f7d774,#d9a21b);color:#3b2a00}.cfxp{display:grid;gap:12px;min-width:0}.cfxp.cfxp *{box-sizing:border-box;overflow-wrap:break-word;word-break:normal;hyphens:manual;min-width:0}.cfxp p{margin:4px 0}\
 .cfxp .cfxp-sub{color:var(--cfx-texto-2,#5b6472);font-size:13px;line-height:1.4}.cfxp-caja{border:1px solid var(--cfx-borde,rgba(100,116,139,.3));border-radius:16px;padding:14px;background:var(--cfx-t\
 arjeta,#fff);color:var(--cfx-texto,inherit)}.cfxp-caja.cfxp-oro{border:2px solid #d9a21b;background:color-mix(in srgb,#d9a21b 7%,var(--cfx-tarjeta,#fff))}.cfxp h3{margin:0;font-size:17px;line-height:1\
-.25;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.cfxp h4{margin:12px 0 4px;font-size:15px}.cfxp-sec{margin:8px 0 0;font-size:18px}.cfxp-tag{display:inline-block;font-size:12px;font-we\
-ight:800;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--cfx-fondo-2,rgba(100,116,139,.14))}.cfxp-tag.cfxp-t-oro{background:linear-gradient(135deg,#f7d774,#d9a21b);color:#3b2a0\
-0}.cfxp-tag.cfxp-t-rev{background:rgba(217,162,27,.2)}.cfxp-uso{margin-top:8px}.cfxp-uso .cfxp-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;font-size:13px}.cfxp-uso .cfxp-f\
- b{white-space:nowrap}.cfxp-barra{height:8px;border-radius:99px;background:var(--cfx-fondo-2,rgba(100,116,139,.18));overflow:hidden;margin-top:4px}.cfxp-barra i{display:block;height:100%;border-radius\
-:99px;background:var(--brand,var(--cfx-primario,#2563eb))}.cfxp-barra.cfxp-b-alto i{background:#d9a21b}.cfxp-barra.cfxp-b-lleno i{background:#dc2626}.cfxp-planes{display:grid;gap:12px;grid-template-co\
-lumns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:stretch}.cfxp-plan{display:flex;flex-direction:column;gap:2px}.cfxp-plan.cfxp-on{box-shadow:0 0 0 2px var(--brand,var(--cfx-primario,#256\
-3eb)) inset}.cfxp-plan.cfxp-oro.cfxp-on{box-shadow:0 6px 18px rgba(217,162,27,.25)}.cfxp-precio{font-size:20px;font-weight:800;margin:4px 0 0}.cfxp-precio small{font-size:13px;font-weight:600;color:va\
-r(--cfx-texto-2,#5b6472);white-space:nowrap}.cfxp-plan ul{margin:8px 0 0;padding-left:20px;display:grid;gap:4px;font-size:14px;line-height:1.35}.cfxp-plan .cfxp-btn{margin-top:auto;padding-top:10px}.c\
-fxp-btn button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:0;white-space:normal;line-height:1.2;padding:6px 12px;background:linear-gradient(135deg,\
-#f7d774,#d9a21b);color:#3b2a00}.cfxp-btn button:disabled{opacity:.6}.cfxp-comp{width:100%;border-collapse:collapse;font-size:13px}.cfxp-comp th,.cfxp-comp td{padding:6px 4px;border-bottom:1px solid va\
-r(--cfx-borde,rgba(100,116,139,.2));text-align:center;vertical-align:top}.cfxp-comp th:first-child,.cfxp-comp td:first-child{text-align:left;width:55%}.cfxp-comp summary{cursor:pointer;font-weight:700\
-}.cfxp-como{margin:4px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4}.cfxp-aviso{border-radius:12px;padding:10px 12px;background:rgba(217,162,27,.14);font-size:14px}.cfxp-a\
-viso.cfxp-mal{background:rgba(220,38,38,.12)}',document.head.appendChild(css);const esc=s=>window.CFX_ESC(s);function hola(o){if(window.CFX_SIN_HOLA||document.querySelector("dialog.cfx-pago"))return;if(document.
-querySelector("dialog[open]")){setTimeout(()=>hola(o),1500);return}const k="cfx-premium-hola-"+o.id+"-"+String(o.hasta||"").slice(0,10);try{if(localStorage.getItem(k))return;localStorage.setItem(k,"1")}catch{
-return}const d=document.createElement("dialog");d.className="cfx-hola",d.innerHTML='<div><div style="font-size:52px">'+IC("⭐","estrella","oro solo")+"</div><h2>¡Ya eres Premium!</h2><p>Gracias por a\
-poyar. Esto es lo que tienes ahora:</p>"+((o.beneficios||[]).length?"<ul>"+o.beneficios.map(b=>"<li>"+esc(b)+"</li>").join("")+"</ul>":"")+(o.hasta&&!/infinity/i.test(String(o.hasta))?"<p>Activo hasta\
- el <b>"+new Date(o.hasta).toLocaleDateString("es-CL")+"</b>.</p>":"")+'<button type="button">¡Vamos!</button></div>',document.body.appendChild(d);try{d.showModal()}catch{d.setAttribute("open","")}d.
-querySelector("button").onclick=()=>{d.close(),d.remove()}}function marcar(o){o=o||{},document.documentElement.classList.toggle("cfx-premium",!!o.premium);try{o.premium?localStorage.setItem("cfx-premi\
-um","1"):localStorage.removeItem("cfx-premium")}catch{}o.premium&&o.id&&setTimeout(()=>hola(o),2500)}window.CFX_PREMIUM={marcar};const pesos=n=>"$"+Math.round(Number(n)||0).toLocaleString("es-CL"),fechaL=d=>new Date(
-/^\d{4}-\d{2}-\d{2}$/.test(String(d))?d+"T12:00":d).toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"});function pintarPlan(el,o){if(o=o||{},!el)return null;const nom=o.nombre||"Pr\
-emium",plan=o.plan==="premium"||o.plan==="prueba"?o.plan:"free",fr=o.free||{},pr=o.premium||{},dueno=o.dueno!==!1,caja=document.createElement("div");caja.className="cfxp";const lista=l=>(l||[]).filter(
-Boolean).length?"<ul>"+l.filter(Boolean).map(b=>"<li>"+esc(b)+"</li>").join("")+"</ul>":"",barra=u=>{const sin=u.de==null||u.de===""||!isFinite(Number(u.de)),pct=sin?0:Math.min(100,Math.round(100*(Number(
-u.n)||0)/Math.max(Number(u.de)||0,1)));return'<div class="cfxp-uso"><div class="cfxp-f"><span>'+esc(u.t)+"</span><b>"+esc(sin?(u.n==null?"":u.n+" · ")+"sin límite":(Number(u.n)||0)+" de "+u.de)+"</b\
-></div>"+(sin?"":'<div class="cfxp-barra'+(pct>=100?" cfxp-b-lleno":pct>=80?" cfxp-b-alto":"")+'"><i style="width:'+pct+'%"></i></div>')+"</div>"};let T=null,cxU=null;const conMods=!!(o.modulos&&dueno&&
-window.CFX_MODULOS_TIENDA&&o.rpc);function resMods(){if(!T||!(T.modulos||[]).length)return"";const L=T.modulos;if(!T.activo)return'<p class="cfxp-sub" data-cfxp-modres>'+IC("🧩 ","apps")+"<b>Módulos\
-:</b> "+L.length+" en tu app, gratis por ahora.</p>";const uso=L.filter(m=>m.activo),pag=uso.filter(m=>m.origen==="pago"&&!m.plan),inc=uso.filter(m=>m.plan||!m.vende),otro=uso.length-pag.length-inc.length;
-return'<p class="cfxp-sub" data-cfxp-modres>'+IC("🧩 ","apps")+"<b>Módulos:</b> "+uso.length+" en uso"+(uso.length?" ("+[pag.length?pag.length+" pagado"+(pag.length===1?"":"s"):"",inc.length?inc.length+
-" incluido"+(inc.length===1?"":"s"):"",otro>0?otro+" de regalo o prueba":""].filter(Boolean).join(" · ")+")":"")+".</p>"}function como(){if(!conMods)return"";const d=T?T.premium?T.descuento:T.descuento_pro:
-0,pk=T&&(T.packs||[]).some(p=>p.premium),l=[IC("🌱 ","planta")+"Todos parten en <b>"+esc(fr.nombre||"Gratis")+"</b>: la app funciona completa, sin plazo.",IC("⭐ ","estrella","oro")+"<b>"+esc(pr.nombre||
-nom)+"</b>: suma lo avanzado"+(d?" y pagas "+d+"% menos en módulos":"")+".",IC("🧩 ","apps")+"<b>Módulos</b>: "+(T&&T.activo?"pagas solo los que usas, al mes o al año (cada uno o en pack).":"por \
-ahora son gratis. Más adelante se pagarán al mes; te avisamos antes.")];return pk&&l.push(IC("💎 ","diamante")+"El <b>pack con todos los módulos</b> trae "+esc(pr.nombre||nom)+" gratis."),'<secti\
-on class="cfxp-caja" data-cfxp-como><h4 style="margin-top:0">'+IC("ℹ️ ","info")+'Cómo funciona</h4><ul class="cfxp-como">'+l.map(x=>"<li>"+x+"</li>").join("")+"</ul></section>"}function html(cx){
-const n=cx&&cx.config&&cx.config.negocio||{},u=cx&&cx.ultimo,mensual=pr.mensual!=null?pr.mensual:n.mensual,anual=pr.anual!=null?pr.anual:n.anual,pend=!!(o.pendiente||u&&u.estado==="pendiente"&&!u.producto),
-titulo=plan==="premium"?IC("⭐ ","estrella","oro")+esc(nom)+" activo":plan==="prueba"?IC("🎁 ","regalo")+"Prueba "+esc(nom):"Plan "+esc(fr.nombre||"Gratis"),hasta=o.nota?o.nota:o.hasta&&!/infinity/i.
-test(String(o.hasta))?(plan==="prueba"?"Gratis hasta el ":"Hasta el ")+fechaL(o.hasta)+".":plan==="free"?"Funciona gratis para siempre. No se borra nada.":"",uso=(o.uso||[]).filter(x=>x&&x.t),pagar=o.
-pagar||(window.CFX_PAGOS&&o.rpc?()=>window.CFX_PAGOS.abrir({rpc:o.rpc,alPagar:o.alPagar}):null),btn=dueno?pagar?'<div class="cfxp-btn"><button type="button" data-cfxp-pagar'+(pend?" disabled":"")+">"+
-(pend?IC("⏳ ","arena")+"Pago en revisión":plan==="premium"?IC("🔁 ","repetir")+"Renovar "+esc(nom):IC("⭐ ","estrella","oro")+"Pasar a "+esc(nom))+"</button></div>":"":'<p class="cfxp-sub">'+esc(
-o.noDueno||"Pídele al dueño del negocio que active "+nom+".")+"</p>",comp=(o.comparar||[]).length?'<details class="cfxp-caja cfxp-comp"><summary>'+esc(fr.nombre||"Gratis")+" y "+esc(pr.nombre||nom)+
-': todo lado a lado</summary><table class="cfxp-comp"><tr><th></th><th>'+esc(fr.nombre||"Gratis")+"</th><th>"+esc(pr.nombre||nom)+"</th></tr>"+o.comparar.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(String(
-r[1]==null?"":r[1]))+"</td><td>"+esc(String(r[2]==null?"":r[2]))+"</td></tr>").join("")+"</table></details>":"";return'<section class="cfxp-caja'+(plan==="free"?"":" cfxp-oro")+'" data-cfxp-yo><p clas\
-s="cfxp-sub" style="margin:0">Tu plan</p><h3>'+titulo+(pend?' <span class="cfxp-tag cfxp-t-rev">'+IC("⏳ ","arena")+"Pago en revisión</span>":"")+"</h3>"+(hasta?'<p class="cfxp-sub">'+esc(hasta)+"</\
-p>":"")+(u&&u.estado==="rechazado"&&!u.producto?'<p class="cfxp-aviso cfxp-mal">Tu último comprobante fue rechazado'+(u.motivo?": "+esc(u.motivo):"")+".</p>":"")+(uso.length?"<h4>"+IC("📊 ","grafic\
-o")+"Tu uso</h4>"+uso.map(barra).join(""):"")+(o.usoNota?'<p class="cfxp-sub">'+esc(o.usoNota)+"</p>":"")+resMods()+"</section>"+como()+'<h3 class="cfxp-sec">Planes</h3><div class="cfxp-planes"><div c\
-lass="cfxp-caja cfxp-plan'+(plan==="free"?" cfxp-on":"")+'">'+(plan==="free"?'<span class="cfxp-tag" style="align-self:flex-start">'+IC("✓ ","check")+"Tu plan</span>":"")+"<h3>"+esc(fr.nombre||"Grat\
-is")+'</h3><p class="cfxp-precio">Gratis <small>para siempre</small></p>'+(fr.descripcion?'<p class="cfxp-sub">'+esc(fr.descripcion)+"</p>":"")+lista(fr.beneficios)+'</div><div class="cfxp-caja cfxp-p\
-lan cfxp-oro'+(plan!=="free"?" cfxp-on":"")+'">'+(plan!=="free"?'<span class="cfxp-tag cfxp-t-oro" style="align-self:flex-start">'+IC("✓ ","check")+(plan==="prueba"?"En prueba":"Tu plan")+"</span>":
-"")+"<h3>"+IC("⭐ ","estrella","oro")+esc(pr.nombre||nom)+"</h3>"+(mensual?'<p class="cfxp-precio">'+pesos(mensual)+"<small>/mes</small>"+(anual?" <small>· "+pesos(anual)+"/año"+(anual<mensual*12?"\
- (ahorras "+Math.round(100-anual*100/(mensual*12))+"%)":"")+"</small>":"")+"</p>":"")+(pr.descripcion?'<p class="cfxp-sub">'+esc(pr.descripcion)+"</p>":"")+lista(pr.beneficios)+btn+"</div></div>"+comp+
-"<div data-cfxp-extra></div>"+(o.pie?'<p class="cfxp-sub">'+esc(o.pie)+"</p>":"")}const arriba=document.createElement("div");arriba.style.cssText="display:grid;gap:12px;min-width:0",caja.appendChild(arriba);
-function montar(cx){cx?cxU=cx:cx=cxU,arriba.innerHTML=html(cx);const b=arriba.querySelector("[data-cfxp-pagar]"),pagar=o.pagar||(window.CFX_PAGOS&&o.rpc?()=>window.CFX_PAGOS.abrir({rpc:o.rpc,alPagar:o.
-alPagar}):null);b&&pagar&&(b.onclick=()=>pagar());const ex=arriba.querySelector("[data-cfxp-extra]");o.extra?typeof o.extra=="string"?ex.innerHTML=o.extra:ex.appendChild(o.extra):ex.remove()}if(el.innerHTML=
-"",el.appendChild(caja),montar(null),conMods){const m=document.createElement("section");m.setAttribute("data-cfxp-mods",""),m.innerHTML='<h3 class="cfxp-sec">'+IC("🧩 ","apps")+'Módulos</h3><p class\
-="cfxp-sub">Packs y módulos sueltos: sumas solo lo que tu negocio usa.</p><div></div>',caja.appendChild(m);const t=window.CFX_MODULOS_TIENDA.montar(m.lastChild,{rpc:o.rpc,alCambiar:o.modulos&&o.modulos.
-alCambiar||(()=>setTimeout(()=>location.reload(),1500))});t&&t.cargar&&Promise.resolve(t.cargar()).then(D=>{D&&caja.isConnected&&(T=D,montar(null))}).catch(e=>{window.CFX_ERRORES&&CFX_ERRORES.falla(e,
-"premium · tienda")})}return o.rpc&&Promise.resolve().then(()=>o.rpc("cfx_pago_estado")).then(cx=>{cx&&caja.isConnected&&montar(cx)}).catch(e=>{window.CFX_ERRORES&&CFX_ERRORES.falla(e,"premium · prec\
-ios")}),caja}window.CFX_PLAN={pintar:pintarPlan}})();
+.25;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}.cfxp h3>.ic-e{margin-right:0;align-self:center}.cfxp h4{margin:12px 0 4px;font-size:15px}.cfxp-sec{margin:8px 0 0;font-size:18px}.cfxp\
+-tag{display:inline-block;font-size:12px;font-weight:800;padding:2px 10px;border-radius:99px;white-space:nowrap;background:var(--cfx-fondo-2,rgba(100,116,139,.14))}.cfxp-tag.cfxp-t-oro{background:line\
+ar-gradient(135deg,#f7d774,#d9a21b);color:#3b2a00}.cfxp-tag.cfxp-t-rev{background:rgba(217,162,27,.2)}.cfxp-uso{margin-top:8px}.cfxp-uso .cfxp-f{display:flex;flex-wrap:wrap;justify-content:space-betwe\
+en;gap:2px 10px;font-size:13px}.cfxp-uso .cfxp-f b{white-space:nowrap}.cfxp-barra{height:8px;border-radius:99px;background:var(--cfx-fondo-2,rgba(100,116,139,.18));overflow:hidden;margin-top:4px}.cfxp\
+-barra i{display:block;height:100%;border-radius:99px;background:var(--brand,var(--cfx-primario,#2563eb))}.cfxp-barra.cfxp-b-alto i{background:#d9a21b}.cfxp-barra.cfxp-b-lleno i{background:#dc2626}.cf\
+xp-planes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));align-items:stretch}.cfxp-plan{display:flex;flex-direction:column;gap:2px}.cfxp-plan.cfxp-on{box-shad\
+ow:0 0 0 2px var(--brand,var(--cfx-primario,#2563eb)) inset}.cfxp-plan.cfxp-oro.cfxp-on{box-shadow:0 6px 18px rgba(217,162,27,.25)}.cfxp-precio{font-size:20px;font-weight:800;margin:4px 0 0}.cfxp-prec\
+io small{font-size:13px;font-weight:600;color:var(--cfx-texto-2,#5b6472);white-space:nowrap}.cfxp-plan ul{margin:8px 0 0;padding-left:20px;display:grid;gap:4px;font-size:14px;line-height:1.35}.cfxp-pl\
+an .cfxp-btn{margin-top:auto;padding-top:10px}.cfxp-btn button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;cursor:pointer;border:0;white-space:normal;line-height:1.2;pad\
+ding:6px 12px;background:linear-gradient(135deg,#f7d774,#d9a21b);color:#3b2a00}.cfxp-btn button:disabled{opacity:.6}.cfxp-comp{width:100%;border-collapse:collapse;font-size:13px}.cfxp-comp th,.cfxp-co\
+mp td{padding:6px 4px;border-bottom:1px solid var(--cfx-borde,rgba(100,116,139,.2));text-align:center;vertical-align:top}.cfxp-comp th:first-child,.cfxp-comp td:first-child{text-align:left;width:55%}.\
+cfxp-comp summary{cursor:pointer;font-weight:700}.cfxp-como{margin:4px 0 0;padding-left:20px;display:grid;gap:6px;font-size:14px;line-height:1.4}.cfxp-aviso{border-radius:12px;padding:10px 12px;backgr\
+ound:rgba(217,162,27,.14);font-size:14px}.cfxp-aviso.cfxp-mal{background:rgba(220,38,38,.12)}',document.head.appendChild(css);const esc=s=>window.CFX_ESC(s);function hola(o){if(window.CFX_SIN_HOLA||document.
+querySelector("dialog.cfx-pago"))return;if(document.querySelector("dialog[open]")){setTimeout(()=>hola(o),1500);return}const k="cfx-premium-hola-"+o.id+"-"+String(o.hasta||"").slice(0,10);try{if(localStorage.
+getItem(k))return;localStorage.setItem(k,"1")}catch{return}const d=document.createElement("dialog");d.className="cfx-hola",d.innerHTML='<div><div style="font-size:52px">'+IC("⭐","estrella","oro solo")+
+"</div><h2>¡Ya eres Premium!</h2><p>Gracias por apoyar. Esto es lo que tienes ahora:</p>"+((o.beneficios||[]).length?"<ul>"+o.beneficios.map(b=>"<li>"+esc(b)+"</li>").join("")+"</ul>":"")+(o.hasta&&!/infinity/i.
+test(String(o.hasta))?"<p>Activo hasta el <b>"+new Date(o.hasta).toLocaleDateString("es-CL")+"</b>.</p>":"")+'<button type="button">¡Vamos!</button></div>',document.body.appendChild(d);try{d.showModal()}catch{
+d.setAttribute("open","")}d.querySelector("button").onclick=()=>{d.close(),d.remove()}}function marcar(o){o=o||{},document.documentElement.classList.toggle("cfx-premium",!!o.premium);try{o.premium?localStorage.
+setItem("cfx-premium","1"):localStorage.removeItem("cfx-premium")}catch{}o.premium&&o.id&&setTimeout(()=>hola(o),2500)}window.CFX_PREMIUM={marcar};const pesos=n=>"$"+Math.round(Number(n)||0).toLocaleString(
+"es-CL"),fechaL=d=>new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(d))?d+"T12:00":d).toLocaleDateString("es-CL",{day:"numeric",month:"long",year:"numeric"});function pintarPlan(el,o){if(o=o||{},!el)return null;
+const nom=o.nombre||"Premium",plan=o.plan==="premium"||o.plan==="prueba"?o.plan:"free",fr=o.free||{},pr=o.premium||{},dueno=o.dueno!==!1,caja=document.createElement("div");caja.className="cfxp";const lista=l=>(l||
+[]).filter(Boolean).length?"<ul>"+l.filter(Boolean).map(b=>"<li>"+esc(b)+"</li>").join("")+"</ul>":"",barra=u=>{const sin=u.de==null||u.de===""||!isFinite(Number(u.de)),pct=sin?0:Math.min(100,Math.round(
+100*(Number(u.n)||0)/Math.max(Number(u.de)||0,1)));return'<div class="cfxp-uso"><div class="cfxp-f"><span>'+esc(u.t)+"</span><b>"+esc(sin?(u.n==null?"":u.n+" · ")+"sin límite":(Number(u.n)||0)+" de "+
+u.de)+"</b></div>"+(sin?"":'<div class="cfxp-barra'+(pct>=100?" cfxp-b-lleno":pct>=80?" cfxp-b-alto":"")+'"><i style="width:'+pct+'%"></i></div>')+"</div>"};let T=null,cxU=null;const conMods=!!(o.modulos&&
+dueno&&window.CFX_MODULOS_TIENDA&&o.rpc);function resMods(){if(!T||!(T.modulos||[]).length)return"";const L=T.modulos;if(!T.activo)return'<p class="cfxp-sub" data-cfxp-modres>'+IC("🧩 ","apps")+"<b>\
+Módulos:</b> "+L.length+" en tu app, gratis por ahora.</p>";const uso=L.filter(m=>m.activo),pag=uso.filter(m=>m.origen==="pago"&&!m.plan),inc=uso.filter(m=>m.plan||!m.vende),otro=uso.length-pag.length-
+inc.length;return'<p class="cfxp-sub" data-cfxp-modres>'+IC("🧩 ","apps")+"<b>Módulos:</b> "+uso.length+" en uso"+(uso.length?" ("+[pag.length?pag.length+" pagado"+(pag.length===1?"":"s"):"",inc.length?
+inc.length+" incluido"+(inc.length===1?"":"s"):"",otro>0?otro+" de regalo o prueba":""].filter(Boolean).join(" · ")+")":"")+".</p>"}function como(){if(!conMods)return"";const d=T?T.premium?T.descuento:
+T.descuento_pro:0,pk=T&&(T.packs||[]).some(p=>p.premium),l=[IC("🌱 ","planta")+"Todos parten en <b>"+esc(fr.nombre||"Gratis")+"</b>: la app funciona completa, sin plazo.",IC("⭐ ","estrella","oro")+
+"<b>"+esc(pr.nombre||nom)+"</b>: suma lo avanzado"+(d?" y pagas "+d+"% menos en módulos":"")+".",IC("🧩 ","apps")+"<b>Módulos</b>: "+(T&&T.activo?"pagas solo los que usas, al mes o al año (cada un\
+o o en pack).":"por ahora son gratis. Más adelante se pagarán al mes; te avisamos antes.")];return pk&&l.push(IC("💎 ","diamante")+"El <b>pack con todos los módulos</b> trae "+esc(pr.nombre||nom)+
+" gratis."),'<section class="cfxp-caja" data-cfxp-como><h4 style="margin-top:0">'+IC("ℹ️ ","info")+'Cómo funciona</h4><ul class="cfxp-como">'+l.map(x=>"<li>"+x+"</li>").join("")+"</ul></section>"}
+function html(cx){const n=cx&&cx.config&&cx.config.negocio||{},u=cx&&cx.ultimo,mensual=pr.mensual!=null?pr.mensual:n.mensual,anual=pr.anual!=null?pr.anual:n.anual,pend=!!(o.pendiente||u&&u.estado==="p\
+endiente"&&!u.producto),titulo=plan==="premium"?IC("⭐ ","estrella","oro")+esc(nom)+" activo":plan==="prueba"?IC("🎁 ","regalo")+"Prueba "+esc(nom):"Plan "+esc(fr.nombre||"Gratis"),hasta=o.nota?o.nota:
+o.hasta&&!/infinity/i.test(String(o.hasta))?(plan==="prueba"?"Gratis hasta el ":"Hasta el ")+fechaL(o.hasta)+".":plan==="free"?"Funciona gratis para siempre. No se borra nada.":"",uso=(o.uso||[]).filter(
+x=>x&&x.t),pagar=o.pagar||(window.CFX_PAGOS&&o.rpc?()=>window.CFX_PAGOS.abrir({rpc:o.rpc,alPagar:o.alPagar}):null),btn=dueno?pagar?'<div class="cfxp-btn"><button type="button" data-cfxp-pagar'+(pend?"\
+ disabled":"")+">"+(pend?IC("⏳ ","arena")+"Pago en revisión":plan==="premium"?IC("🔁 ","repetir")+"Renovar "+esc(nom):IC("⭐ ","estrella","oro")+"Pasar a "+esc(nom))+"</button></div>":"":'<p cla\
+ss="cfxp-sub">'+esc(o.noDueno||"Pídele al dueño del negocio que active "+nom+".")+"</p>",comp=(o.comparar||[]).length?'<details class="cfxp-caja cfxp-comp"><summary>'+esc(fr.nombre||"Gratis")+" y "+
+esc(pr.nombre||nom)+': todo lado a lado</summary><table class="cfxp-comp"><tr><th></th><th>'+esc(fr.nombre||"Gratis")+"</th><th>"+esc(pr.nombre||nom)+"</th></tr>"+o.comparar.map(r=>"<tr><td>"+esc(r[0])+
+"</td><td>"+esc(String(r[1]==null?"":r[1]))+"</td><td>"+esc(String(r[2]==null?"":r[2]))+"</td></tr>").join("")+"</table></details>":"";return'<section class="cfxp-caja'+(plan==="free"?"":" cfxp-oro")+
+'" data-cfxp-yo><p class="cfxp-sub" style="margin:0">Tu plan</p><h3>'+titulo+(pend?' <span class="cfxp-tag cfxp-t-rev">'+IC("⏳ ","arena")+"Pago en revisión</span>":"")+"</h3>"+(hasta?'<p class="cfx\
+p-sub">'+esc(hasta)+"</p>":"")+(u&&u.estado==="rechazado"&&!u.producto?'<p class="cfxp-aviso cfxp-mal">Tu último comprobante fue rechazado'+(u.motivo?": "+esc(u.motivo):"")+".</p>":"")+(uso.length?"<\
+h4>"+IC("📊 ","grafico")+"Tu uso</h4>"+uso.map(barra).join(""):"")+(o.usoNota?'<p class="cfxp-sub">'+esc(o.usoNota)+"</p>":"")+resMods()+"</section>"+como()+'<h3 class="cfxp-sec">Planes</h3><div cla\
+ss="cfxp-planes"><div class="cfxp-caja cfxp-plan'+(plan==="free"?" cfxp-on":"")+'">'+(plan==="free"?'<span class="cfxp-tag" style="align-self:flex-start">'+IC("✓ ","check")+"Tu plan</span>":"")+"<h3\
+>"+esc(fr.nombre||"Gratis")+'</h3><p class="cfxp-precio">Gratis <small>para siempre</small></p>'+(fr.descripcion?'<p class="cfxp-sub">'+esc(fr.descripcion)+"</p>":"")+lista(fr.beneficios)+'</div><div \
+class="cfxp-caja cfxp-plan cfxp-oro'+(plan!=="free"?" cfxp-on":"")+'">'+(plan!=="free"?'<span class="cfxp-tag cfxp-t-oro" style="align-self:flex-start">'+IC("✓ ","check")+(plan==="prueba"?"En prueba":
+"Tu plan")+"</span>":"")+"<h3>"+IC("⭐ ","estrella","oro")+esc(pr.nombre||nom)+"</h3>"+(mensual?'<p class="cfxp-precio">'+pesos(mensual)+"<small>/mes</small>"+(anual?" <small>· "+pesos(anual)+"/año"+
+(anual<mensual*12?" (ahorras "+Math.round(100-anual*100/(mensual*12))+"%)":"")+"</small>":"")+"</p>":"")+(pr.descripcion?'<p class="cfxp-sub">'+esc(pr.descripcion)+"</p>":"")+lista(pr.beneficios)+btn+
+"</div></div>"+comp+"<div data-cfxp-extra></div>"+(o.pie?'<p class="cfxp-sub">'+esc(o.pie)+"</p>":"")}const arriba=document.createElement("div");arriba.style.cssText="display:grid;gap:12px;min-width:0",
+caja.appendChild(arriba);function montar(cx){cx?cxU=cx:cx=cxU,arriba.innerHTML=html(cx);const b=arriba.querySelector("[data-cfxp-pagar]"),pagar=o.pagar||(window.CFX_PAGOS&&o.rpc?()=>window.CFX_PAGOS.abrir(
+{rpc:o.rpc,alPagar:o.alPagar}):null);b&&pagar&&(b.onclick=()=>pagar());const ex=arriba.querySelector("[data-cfxp-extra]");o.extra?typeof o.extra=="string"?ex.innerHTML=o.extra:ex.appendChild(o.extra):
+ex.remove()}if(el.innerHTML="",el.appendChild(caja),montar(null),conMods){const m=document.createElement("section");m.setAttribute("data-cfxp-mods",""),m.innerHTML='<h3 class="cfxp-sec">'+IC("🧩 ","\
+apps")+'Módulos</h3><p class="cfxp-sub">Packs y módulos sueltos: sumas solo lo que tu negocio usa.</p><div></div>',caja.appendChild(m);const t=window.CFX_MODULOS_TIENDA.montar(m.lastChild,{rpc:o.rpc,
+alCambiar:o.modulos&&o.modulos.alCambiar||(()=>setTimeout(()=>location.reload(),1500))});t&&t.cargar&&Promise.resolve(t.cargar()).then(D=>{D&&caja.isConnected&&(T=D,montar(null))}).catch(e=>{window.CFX_ERRORES&&
+CFX_ERRORES.falla(e,"premium · tienda")})}return o.rpc&&Promise.resolve().then(()=>o.rpc("cfx_pago_estado")).then(cx=>{cx&&caja.isConnected&&montar(cx)}).catch(e=>{window.CFX_ERRORES&&CFX_ERRORES.falla(
+e,"premium · precios")}),caja}window.CFX_PLAN={pintar:pintarPlan}})();

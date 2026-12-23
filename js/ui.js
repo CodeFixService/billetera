@@ -332,8 +332,8 @@ d:"+M+";border-color:transparent;color:var(--cfx-mas-ink,#fff)}.cj-ch svg{width:
 g{flex:none;width:36px;height:36px;border-radius:9px;object-fit:cover;background:color-mix(in srgb,var(--cfx-texto,#111827) 8%,transparent)}.cj-t{flex:1;min-width:0;display:flex;flex-direction:column;\
 line-height:1.25}.cj-t b{font-size:15px;font-weight:600;overflow-wrap:anywhere}.cj-t small{font-size:12.5px;color:var(--cfx-texto-2,#6b7280)}.cj-p{flex:none;font-weight:800;font-variant-numeric:tabula\
 r-nums;font-size:14.5px}.cj-pie{display:flex;align-items:center;gap:10px;padding:8px 12px 12px;border-top:1px solid var(--cfx-borde,#dce3ea)}.cj-pie small{flex:1;min-width:0;color:var(--cfx-texto-2,#6\
-b7280)}.cj-pie button{min-height:44px;margin:0!important;padding:0 22px!important;border-radius:12px!important;border:0!important;background:"+M+"!important;color:var(--cfx-mas-ink,#fff)!important;fon\
-t-weight:800!important;cursor:pointer}.cj-libre{padding:10px 12px}.cj-vacio{padding:16px;text-align:center;color:var(--cfx-texto-2,#6b7280);font-size:14px}",(d.head||d.documentElement).appendChild(css);
+b7280)}.cj-pie button{min-height:44px;margin:0!important;padding:0 22px!important;border-radius:12px!important;border:0!important;background:"+M+"!important;color:var(--brand-ink,#fff)!important;font-\
+weight:800!important;cursor:pointer}.cj-libre{padding:10px 12px}.cj-vacio{padding:16px;text-align:center;color:var(--cfx-texto-2,#6b7280);font-size:14px}",(d.head||d.documentElement).appendChild(css);
 const CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';function montar(cont,o){
 o=Object.assign({multi:!0,titulo:"Elegir",vacio:"No hay elementos"},o||{});const sel=new Set((o.elegidos||[]).map(String)),abiertas=new Set;let abierto=!!o.abierto,q="";const items=()=>((typeof o.items==
 "function"?o.items():o.items)||[]).map(x=>Object.assign({},x,{id:String(x.id)})),cuenta=id=>o.sumar?o.cuenta&&+o.cuenta(id)||0:sel.has(id)?1:0;cont.innerHTML='<div class="cj'+(o.multi&&!o.sumar?"":" c\

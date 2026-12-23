@@ -30,9 +30,9 @@ if(css)return;css=!0;const st=document.createElement("style");st.textContent=`
     .pf-acc .btn,.pf-acc button{flex:1 1 140px;min-height:42px;border-radius:12px}
     .pf-red:empty{display:none}
     .pf-pol{border-top:1px solid var(--line);padding-top:10px;font-size:14px}
-    .pf-pol summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:8px}
+    .pf-pol summary{cursor:pointer;font-weight:700;list-style:none;display:flex;align-items:center;gap:8px}
     .pf-pol summary::-webkit-details-marker{display:none}
-    .pf-pol summary::after{content:'›';transition:transform .2s}
+    .pf-pol summary::after{content:'›';margin-left:auto;transition:transform .2s} .pf-pol summary>.ic-e{margin:0}
     .pf-pol[open] summary::after{transform:rotate(90deg)}
     .pf-pol h4{margin:12px 0 4px;font-size:14px}
     .pf-pol p{margin:0;white-space:pre-line;overflow-wrap:anywhere;color:var(--muted)}`,document.head.appendChild(st)}const red=(v,base)=>/^https?:\/\//i.test(v)?v:base+String(v).replace(/^@/,"").replace(
@@ -202,7 +202,7 @@ return;cssR=!0;const st=document.createElement("style");st.textContent=`
     .cfx-re-fila{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line,#ddd)}
     .cfx-re-fila:first-child{border-top:0}.cfx-re-fila b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px}
     .cfx-re-fila i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--cfx-red-c);color:#fff;flex:none}
-    .cfx-re-fila button{min-height:36px;min-width:36px;padding:4px 8px}
+    .cfx-re .cfx-re-fila button.small.alt{width:40px;height:40px;min-height:0;min-width:0;padding:0;border-radius:50%;flex:none}
     .cfx-re-ch{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.cfx-re-ch button{min-height:36px;font-size:13px;border-radius:99px}`,document.head.appendChild(st)}function limpiar(lista){const vistos=new Set;
 return(Array.isArray(lista)?lista:[]).filter(x=>x&&RED[x.red]&&/^https:\/\//i.test(x.url||"")&&!vistos.has(x.url)&&vistos.add(x.url)).slice(0,12)}function deViejas(p){p=p||{};const L=[];return p.instagram&&
 L.push({red:"instagram",url:red(p.instagram,"https://instagram.com/")}),p.tiktok&&L.push({red:"tiktok",url:red(p.tiktok,"https://www.tiktok.com/@")}),p.facebook&&L.push({red:"facebook",url:red(p.facebook,

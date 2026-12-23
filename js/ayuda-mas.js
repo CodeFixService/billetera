@@ -173,11 +173,11 @@ download=nombre,document.body.appendChild(a),a.click(),a.remove(),setTimeout(()=
 >Comparte tu link: quien se registre con él queda asociado a tu cuenta y te ganas días de Premium.</p><div class="ca-cuerpo" id="caRef"><p>Cargando…</p></div><div class="ca-pie"><button type="button" \
 data-cerrar>Cerrar</button></div>');try{const r=await N.R("cfx_ref_mio");if(!r||!r.codigo)throw new Error("Tu cuenta no tiene código.");const link=RAIZ+(/^[a-z0-9/_-]*$/i.test(window.CFX_REF_RUTA||"")&&
 window.CFX_REF_RUTA||"")+"?ref="+r.codigo,z=caja.querySelector("#caRef");z.innerHTML='<p style="text-align:center;margin:6px 0"><b style="font-size:24px;letter-spacing:.06em">'+esc(r.codigo)+'</b></p>\
-<div class="ca-qr" style="text-align:center"></div><p style="word-break:break-all;font-size:13px;opacity:.8;text-align:center">'+esc(link)+"</p><p>Invitaste a <b>"+r.invitados+"</b> persona"+(r.invitados===
-1?"":"s")+(r.pagaron?" · "+r.pagaron+" ya pagaron":"")+(r.invitados>=3?" 🏆":"")+'</p><button type="button" class="ca-op" data-a="share"><span>📤</span><b>Compartir mi link</b></button><button type\
-="button" class="ca-op" data-a="copiar"><span>📋</span><b>Copiar link</b></button><button type="button" class="ca-op" data-a="qr" hidden><span>🔳</span><b>Guardar QR (para imprimir o mostrar)</b></but\
-ton>';let lienzo=null;qrLienzo(link).then(c=>{lienzo=c,z.querySelector(".ca-qr").appendChild(c),z.querySelector('[data-a="qr"]').hidden=!1}).catch(()=>{}),z.onclick=async ev=>{const b=ev.target.closest(
-"[data-a]");if(!b)return;const txt="Te recomiendo esta app 👉 "+link;if(b.dataset.a==="qr"){lienzo&&qrGuardar(lienzo,"invita-"+r.codigo+".png");return}if(b.dataset.a==="share"&&navigator.share)try{await navigator.
+<div class="ca-qr" style="text-align:center"></div><p style="word-break:break-all;font-size:13px;text-align:center">'+esc(link)+"</p><p>Invitaste a <b>"+r.invitados+"</b> persona"+(r.invitados===1?"":
+"s")+(r.pagaron?" · "+r.pagaron+" ya pagaron":"")+(r.invitados>=3?" 🏆":"")+'</p><button type="button" class="ca-op" data-a="share"><span>📤</span><b>Compartir mi link</b></button><button type="but\
+ton" class="ca-op" data-a="copiar"><span>📋</span><b>Copiar link</b></button><button type="button" class="ca-op" data-a="qr" hidden><span>🔳</span><b>Guardar QR (para imprimir o mostrar)</b></button>';
+let lienzo=null;qrLienzo(link).then(c=>{lienzo=c,z.querySelector(".ca-qr").appendChild(c),z.querySelector('[data-a="qr"]').hidden=!1}).catch(()=>{}),z.onclick=async ev=>{const b=ev.target.closest("[da\
+ta-a]");if(!b)return;const txt="Te recomiendo esta app 👉 "+link;if(b.dataset.a==="qr"){lienzo&&qrGuardar(lienzo,"invita-"+r.codigo+".png");return}if(b.dataset.a==="share"&&navigator.share)try{await navigator.
 share({text:txt,url:link})}catch{}else try{await navigator.clipboard.writeText(link),b.querySelector("b").textContent="¡Copiado!"}catch{}}}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"ayuda"),caja.
 querySelector("#caRef").innerHTML="<p>"+esc(e.message)+"</p>"}}function lanzar(m){if(document.querySelector(".cfx-lz, dialog[open]"))return;try{sessionStorage.setItem("cfx-lz",m.clave)}catch{}const marcar=que=>Promise.
 resolve().then(()=>N.R("cfx_lanzamiento_marcar",{p_clave:m.clave,p_que:que})).catch(()=>{});if(marcar("vista"),!document.getElementById("cfx-lz-css")){const st=document.createElement("style");st.id="c\

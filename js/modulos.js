@@ -131,21 +131,21 @@ n-top:10px}.cfxd-btns button{width:100%;min-height:46px;border-radius:12px;font:
 0}.cfxd-btns button:disabled{opacity:.6}.cfxd-err{color:#b91c1c;font-size:13px;min-height:1em;margin:6px 0 0}.cfxk{border:1px dashed var(--brand,#2563eb);border-radius:16px;padding:16px;margin:14px au\
 to;max-width:480px;text-align:center;background:var(--cfx-tarjeta,#fff);color:var(--cfx-texto,inherit)}.cfxk .ico{font-size:42px;line-height:1}.cfxk h2{margin:6px 0 2px;font-size:19px}.cfxk p{margin:4\
 px 0;color:var(--cfx-texto-2,#5b6472)}.cfxk button{width:100%;min-height:46px;border-radius:12px;font:inherit;font-weight:800;margin-top:10px;cursor:pointer;border:0;background:var(--brand,#2563eb);co\
-lor:#fff}.cfxk button+button{background:transparent;color:var(--brand,#2563eb);border:1px solid var(--brand,#2563eb)}",document.head.appendChild(css2);const DEMO=()=>({chat:{tit:"Chat con tu cliente",
-pasos:[["izq",IC("👩 ","usuario")+"Lucía: Hola, ¿tienen la polera en talla M?"],["der","Tú: ¡Sí! Me queda 1 "+IC("😉","cara","en")],["izq",IC("👩 ","usuario")+"Lucía: Perfecto, la pido ahor\
-a"],["aviso",IC("🛒 ","carro")+"Nuevo pedido de Lucía · $12.990"]]},cupones:{tit:"Cupón en el carrito",pasos:[["fila",IC("🏷️ ","etiqueta")+"Creas el cupón VERANO10 (−10%)"],["izq",IC("👩 ",
-"usuario")+"Lucía escribe VERANO10 en su carrito"],["fila","Total: <s>$12.990</s> → <b>$11.691</b>"],["aviso",IC("✅ ","ok","verde")+"Pedido con cupón"]]},sellos:{tit:"Tarjeta de sellos",pasos:[[
-"fila",IC("🎟️ ","etiqueta")+"Pedro compra y suma un sello"],["gran",'<span class="cfxd-sello">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.3s">'+IC("☕","ta\
-za","solo")+'</span><span class="cfxd-sello" style="animation-delay:.6s">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.9s">'+IC("☕","taza","solo")+'</span><span \
-class="cfxd-sello" style="animation-delay:1.2s">'+IC("🎁","regalo","solo")+"</span>"],["aviso",IC("🎁 ","regalo")+"¡Completó 5! Su premio lo espera"]]},calificaciones:{tit:"Calificaciones",pasos:[
-["fila",IC("📦 ","caja")+"Lucía recibió su pedido"],["gran",'<span class="cfxd-sello">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.25s">'+IC("⭐","es\
-trella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.5s">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.75s">'+IC("⭐","estrella","\
-oro solo")+'</span><span class="cfxd-sello" style="animation-delay:1s">'+IC("⭐","estrella","oro solo")+"</span>"],["izq","“Llegó rápido y bien envuelto. ¡Recomendado!”"],["aviso",IC("⭐ ","e\
-strella","oro")+"4,9 en tu tienda: más gente se anima a comprar"]]},carrito:{tit:"Recordar carrito",pasos:[["fila",IC("🛒 ","carro")+"Diego dejó 2 productos en el carrito"],["fila",IC("🌙 ","lun\
-a")+"Pasa la noche…"],["izq",IC("🔔 ","campana")+"“Diego, ¿te olvidaste algo? Tu carrito te espera”"],["aviso",IC("✅ ","ok","verde")+"Diego volvió y compró $25.980"]]},estadisticas:{tit:"\
-Tus ventas de la semana",pasos:[["barras",[["L",35],["M",55],["M",40],["J",70],["V",95],["S",80],["D",50]]],["fila",IC("🏆 ","trofeo","oro")+"Más vendido: Polera estampada · 18"],["fila",IC("💰 ",
-"billete")+"Esta semana: $412.000 (+18%)"]]},analisis:{tit:"Para vender más",pasos:[["fila",IC("⚠️ ","alerta","ambar")+"Pedro compraba cada semana y no viene hace 45 días"],["der",IC("💬 ","ch\
-at")+"“Pedro, te guardamos 10% de descuento”"],["fila",IC("📦 ","caja")+"Taza blanca: 30 días sin ventas → ponla en oferta"],["aviso",IC("✅ ","ok","verde")+"Pedro volvió a comprar"]]},equipo:{
+lor:#fff}.cfxk button+button{background:transparent;color:var(--cfx-marca-tx,var(--brand,#2563eb));border:1px solid var(--brand,#2563eb)}",document.head.appendChild(css2);const DEMO=()=>({chat:{tit:"C\
+hat con tu cliente",pasos:[["izq",IC("👩 ","usuario")+"Lucía: Hola, ¿tienen la polera en talla M?"],["der","Tú: ¡Sí! Me queda 1 "+IC("😉","cara","en")],["izq",IC("👩 ","usuario")+"Lucía: Pe\
+rfecto, la pido ahora"],["aviso",IC("🛒 ","carro")+"Nuevo pedido de Lucía · $12.990"]]},cupones:{tit:"Cupón en el carrito",pasos:[["fila",IC("🏷️ ","etiqueta")+"Creas el cupón VERANO10 (−10%)"],
+["izq",IC("👩 ","usuario")+"Lucía escribe VERANO10 en su carrito"],["fila","Total: <s>$12.990</s> → <b>$11.691</b>"],["aviso",IC("✅ ","ok","verde")+"Pedido con cupón"]]},sellos:{tit:"Tarjeta d\
+e sellos",pasos:[["fila",IC("🎟️ ","etiqueta")+"Pedro compra y suma un sello"],["gran",'<span class="cfxd-sello">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.\
+3s">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.6s">'+IC("☕","taza","solo")+'</span><span class="cfxd-sello" style="animation-delay:.9s">'+IC("☕","taza","sol\
+o")+'</span><span class="cfxd-sello" style="animation-delay:1.2s">'+IC("🎁","regalo","solo")+"</span>"],["aviso",IC("🎁 ","regalo")+"¡Completó 5! Su premio lo espera"]]},calificaciones:{tit:"Cal\
+ificaciones",pasos:[["fila",IC("📦 ","caja")+"Lucía recibió su pedido"],["gran",'<span class="cfxd-sello">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:\
+.25s">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.5s">'+IC("⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:.75s">'+IC(
+"⭐","estrella","oro solo")+'</span><span class="cfxd-sello" style="animation-delay:1s">'+IC("⭐","estrella","oro solo")+"</span>"],["izq","“Llegó rápido y bien envuelto. ¡Recomendado!”"],["a\
+viso",IC("⭐ ","estrella","oro")+"4,9 en tu tienda: más gente se anima a comprar"]]},carrito:{tit:"Recordar carrito",pasos:[["fila",IC("🛒 ","carro")+"Diego dejó 2 productos en el carrito"],["fil\
+a",IC("🌙 ","luna")+"Pasa la noche…"],["izq",IC("🔔 ","campana")+"“Diego, ¿te olvidaste algo? Tu carrito te espera”"],["aviso",IC("✅ ","ok","verde")+"Diego volvió y compró $25.980"]]},estadisticas:{
+tit:"Tus ventas de la semana",pasos:[["barras",[["L",35],["M",55],["M",40],["J",70],["V",95],["S",80],["D",50]]],["fila",IC("🏆 ","trofeo","oro")+"Más vendido: Polera estampada · 18"],["fila",IC("\
+💰 ","billete")+"Esta semana: $412.000 (+18%)"]]},analisis:{tit:"Para vender más",pasos:[["fila",IC("⚠️ ","alerta","ambar")+"Pedro compraba cada semana y no viene hace 45 días"],["der",IC("💬 ",
+"chat")+"“Pedro, te guardamos 10% de descuento”"],["fila",IC("📦 ","caja")+"Taza blanca: 30 días sin ventas → ponla en oferta"],["aviso",IC("✅ ","ok","verde")+"Pedro volvió a comprar"]]},equipo:{
 tit:"Mi equipo",pasos:[["fila",IC("➕ ","mas")+"Camila · vendedora (ve Caja y Pedidos)"],["fila",IC("➕ ","mas")+"Diego · bodega (ve productos y stock)"],["izq",IC("🔒 ","candado")+"Cada uno ent\
 ra con su cuenta y sus permisos"],["aviso",IC("✅ ","ok","verde")+"Tú ves todo lo que hacen"]]},campanas:{tit:"Campaña automática",pasos:[["fila",IC("📣 ","megafono")+"Oferta 2x1 programada · vi\
 ernes 19:00"],["aviso",IC("🔔 ","campana")+"120 clientes recibieron el aviso"],["izq",IC("👩 ","usuario")+"“¡Justo lo que buscaba!”"],["aviso",IC("🛒 ","carro")+"8 pedidos esa noche"]]},redes:{

@@ -19,7 +19,7 @@ respaldo&&CFX_RESPALDO.excel("respaldo-"+nombre.toLowerCase().replace(/\W+/g,"-"
 await aviso("✅","Listo",'Reporte "'+nombre+'" limpio. Empiezas de cero.'),!0}catch(e){return window.CFX_ERRORES&&CFX_ERRORES.falla(e,"limpiar"),await aviso("⚠️","No se pudo limpiar",e&&e.message||
 String(e)),!1}finally{btn&&(btn.disabled=!1,btn.textContent=o.texto||"🧹 Limpiar reporte")}}function boton(nodo,o){if(!nodo||nodo.querySelector(".cfx-limpiar"))return null;const b=document.createElement(
 "button");return b.type="button",b.className="cfx-limpiar btn",b.textContent=o.texto||"🧹 Limpiar reporte",b.title="Borra solo el registro de este reporte para empezar de cero",b.style.cssText="back\
-ground:transparent;border:1px solid #d9534f;color:#d9534f;border-radius:8px;padding:6px 12px;font-size:.9em;cursor:pointer",b.onclick=()=>ejecutar(o,b),nodo.appendChild(b),b}const fn=n=>n&&typeof window[n]==
-"function"?window[n]:null;function montar(raiz){(raiz||document).querySelectorAll("[data-cfx-limpiar]").forEach(n=>{const borrar=fn(n.dataset.cfxLimpiar);borrar&&boton(n,{nombre:n.dataset.nombre,texto:n.
-dataset.texto,borrar,listo:fn(n.dataset.listo),respaldo:fn(n.dataset.respaldo)})})}window.CFX_LIMPIAR={boton,ejecutar,montar};const ir=()=>{montar(),new MutationObserver(()=>montar()).observe(document.
-body,{childList:!0,subtree:!0})};window.CFX_LISTO?CFX_LISTO(ir):document.readyState==="loading"?document.addEventListener("DOMContentLoaded",ir):ir()})();
+ground:transparent;border:1px solid currentColor;color:var(--cfx-mal-tx,#d9534f);border-radius:8px;padding:6px 12px;font-size:.9em;cursor:pointer",b.onclick=()=>ejecutar(o,b),nodo.appendChild(b),b}const fn=n=>n&&
+typeof window[n]=="function"?window[n]:null;function montar(raiz){(raiz||document).querySelectorAll("[data-cfx-limpiar]").forEach(n=>{const borrar=fn(n.dataset.cfxLimpiar);borrar&&boton(n,{nombre:n.dataset.
+nombre,texto:n.dataset.texto,borrar,listo:fn(n.dataset.listo),respaldo:fn(n.dataset.respaldo)})})}window.CFX_LIMPIAR={boton,ejecutar,montar};const ir=()=>{montar(),new MutationObserver(()=>montar()).observe(
+document.body,{childList:!0,subtree:!0})};window.CFX_LISTO?CFX_LISTO(ir):document.readyState==="loading"?document.addEventListener("DOMContentLoaded",ir):ir()})();

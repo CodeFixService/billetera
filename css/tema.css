@@ -181,12 +181,12 @@ color:var(--cfx-marca-tx)!important}.ca .ca-fila.on .ca-txt b,.ca .ca-ok,html di
 .cfx-fila-rojo .cfx-fila-t b,html .cfx-reg-b .cfx-reg-todo{color:var(--cfx-mal-tx)}html .cfxm-ok{color:var(--cfx-ok-tx)}html .cfx-srv-err{color:var(--cfx-aviso-tx)}:root.cfx-premium nav.cfx-barra>:is(.on,
 .activo,[aria-current=page]):not(.cfx-mas){color:color-mix(in srgb,#c58b00 70%,var(--cfx-texto))!important}:root:root.cfx-col-barra nav.cfx-barra>:is(.on,.activo,[aria-current=page],.cfx-mas-on):not(.cfx-mas){
 color:color-mix(in srgb,var(--cfx-barra-on) 82%,var(--cfx-barra-ink))!important}html .cfx-mm-pag>.cfx-aj-g small{opacity:1}.cfx-chips .cfx-chip.on{color:var(--brand-ink, #fff)}:is(button,a.btn,.btn).small:not(.cfx-redondo){
-min-height:40px}.cfx-chips .cfx-chip,html .cfx-mm-tab{min-height:40px}.cfx-fx-fila>label.cfx-fx-caja{margin:0}:is(.card,.tarjeta)>:is(label,h2,h3,h4,p):first-child{margin-top:0}.cfx-cab>[data-cfx-campana]:before{
-content:"";position:absolute;inset:-5px;border-radius:50%}:is(.cfx-re,.cfx-promo,.fo) button.ok,.fo-tabs>button:not(.alt),.cfxm-key .cfxm-fila>button.si{display:inline-flex;align-items:center;justify-content:center;
-gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:var(--cfx-radio-chico);background:var(--brand, var(--marca, #2563eb));color:var(--brand-ink, #fff);font:700 15px/1.2 var(--cfx-letra);cursor:pointer}
-:is(.cfx-re,.cfx-promo,.fo) button.alt:not(.cfx-redondo){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--cfx-borde);border-radius:10px;
-background:var(--cfx-campo);color:var(--cfx-texto);font:600 14px/1.2 var(--cfx-letra);cursor:pointer}:is(.cfx-re,.cfx-promo,.fo) button:disabled{opacity:.5}html .cfxm-btns button:not(.si):not([data-gratis]){
-color:var(--cfx-marca-tx)}.cfx-re-in,.cfxm-key .cfxm-fila{align-items:stretch!important}.cfx-est .e-chips .e-chip,.cfx-ayuda .ca-it button.ca-si{min-height:40px}.cfxp>.row>:is(input,button){min-height:46px}
-.cfx-av-tarj .cfx-av-x{width:40px;height:40px}.cfx-cab>.cfx-campana-n:before{content:"";position:absolute;inset:-5px;border-radius:50%}.fo .fo-t>input[type=time]{min-height:40px}.fo .fo-tabs>button{padding:0
-8px!important;font-size:13px!important;white-space:nowrap;min-height:40px}.fo .fo-t>button.fo-x{position:relative;width:32px!important;height:32px!important}.fo .fo-t>button.fo-x:before{content:"";position:absolute;
-inset:-5px}@media(max-width:360px){.fo .fo-t>input[type=time]{font-size:13px}}
+min-height:40px}.cfx-chips .cfx-chip,html .cfx-mm-tab{min-height:40px}.cfx-fx-fila>label.cfx-fx-caja{margin:0}:is(.card,.tarjeta)>:is(label,h2,h3,h4,p):first-child,:is(.card,.tarjeta)>.cfx-tit-rep:first-child+
+:is(p,label){margin-top:0}.cfx-cab>[data-cfx-campana]:before{content:"";position:absolute;inset:-5px;border-radius:50%}:is(.cfx-re,.cfx-promo,.fo) button.ok,.fo-tabs>button:not(.alt),.cfxm-key .cfxm-fila>
+button.si{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:var(--cfx-radio-chico);background:var(--brand, var(--marca, #2563eb));
+color:var(--brand-ink, #fff);font:700 15px/1.2 var(--cfx-letra);cursor:pointer}:is(.cfx-re,.cfx-promo,.fo) button.alt:not(.cfx-redondo){display:inline-flex;align-items:center;justify-content:center;gap:6px;
+min-height:40px;padding:0 12px;border:1px solid var(--cfx-borde);border-radius:10px;background:var(--cfx-campo);color:var(--cfx-texto);font:600 14px/1.2 var(--cfx-letra);cursor:pointer}:is(.cfx-re,.cfx-promo,
+.fo) button:disabled{opacity:.5}html .cfxm-btns button:not(.si):not([data-gratis]){color:var(--cfx-marca-tx)}.cfx-re-in,.cfxm-key .cfxm-fila{align-items:stretch!important}.cfx-est .e-chips .e-chip,.cfx-ayuda
+.ca-it button.ca-si{min-height:40px}.cfxp>.row>:is(input,button){min-height:46px}.cfx-av-tarj .cfx-av-x{width:40px;height:40px}.cfx-cab>.cfx-campana-n:before{content:"";position:absolute;inset:-5px;border-radius:50%}
+.fo .fo-t>input[type=time]{min-height:40px}.fo .fo-tabs>button{padding:0 8px!important;font-size:13px!important;white-space:nowrap;min-height:40px}.fo .fo-t>button.fo-x{position:relative;width:32px!important;
+height:32px!important}.fo .fo-t>button.fo-x:before{content:"";position:absolute;inset:-5px}@media(max-width:360px){.fo .fo-t>input[type=time]{font-size:13px}}
