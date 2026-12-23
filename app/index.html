@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<link rel="preconnect" href="https://zbgfvxsqajtixjzxoxeu.supabase.co" crossorigin>
   <title>Mi billetera · Billetera</title>
   <meta name="theme-color" content="#059669">
   <meta name="robots" content="noindex">
@@ -13,6 +14,14 @@
 <link rel="stylesheet" href="../css/app.css">
 <link rel="stylesheet" href="../css/tema.css">
 <script>window.CFX_ANTES=[];["error","unhandledrejection"].forEach(function(t){addEventListener(t,CFX_ANTES[t]=function(e){CFX_ANTES.push([t,e])},true)})</script>
+<script>
+// G227 🚀 Lo que esta pantalla pide siempre al abrir sale al tiro, mientras carga el resto (núcleo adelanto.js; solo lecturas).
+window.CFX_PIDE = { sesion: 'lc-auth', escribe: { gastos_fijos_aplicar: (n) => n > 0 }, lista: (id) => {
+  const L = ['mi_estado', 'cfx_pago_estado', 'mis_modulos', 'cfx_modulos', 'productos?select=id,nombre,precio,orden,costo,stock&order=orden.asc',
+    'clientes?select=id,nombre,apodo,telefono,rut,nota,limite,estado,bloqueado,fuera_de_plan,saldo,prox_venc,atrasado,puntaje,ultimo_mov,link_codigo,link_bloqueado,creado,link_pago&estado=neq.borrado&order=nombre.asc,id.asc&offset=0&limit=1000'];
+  return /^#?(inicio)?$/.test(location.hash) ? L.concat('tablero', [['resumen_caja', { p_mes: null }]]) : L;
+} };
+</script>
 <script defer fetchpriority="high" src="../js/errores.js"></script>
 <script defer fetchpriority="high" src="../js/cola.js"></script>
 <script defer fetchpriority="high" src="../js/equipos.js"></script>
@@ -20,7 +29,7 @@
 <script defer fetchpriority="high" src="../js/carga.js"></script>
 <script defer fetchpriority="high" src="../js/humano.js"></script>
 </head>
-<body>
+<body class="cfx-con-barra">
   <div class="app con-nav">
     <header class="barra-sup">
       <div class="logo-mini app-logo" id="logoNeg" aria-hidden="true"></div>
@@ -41,6 +50,7 @@
   </nav>
   <script defer fetchpriority="high" src="../vendor/supabase.js"></script>
   <script defer fetchpriority="high" src="../js/config.js"></script>
+<script defer fetchpriority="high" src="../js/adelanto.js"></script>
   <script defer fetchpriority="high" src="../js/core.js"></script>
   <script defer fetchpriority="high" src="../js/app.js"></script>
 <script defer fetchpriority="high" src="../js/iconos.js"></script>

@@ -134,4 +134,4 @@ w.addEventListener("pagehide",()=>{tGuardar&&guardar(),saliendo=!0}),w.addEventL
 "visibilitychange",()=>{d.visibilityState==="hidden"?(tGuardar&&guardar(),enviar()):activo===!0&&!tBlanco&&vigilar()}),w.addEventListener("load",()=>setTimeout(preguntar,2e3)),json(KP)&&w.addEventListener(
 "load",()=>{const ver=ultima=>{fallaron||!json(KP)||d.visibilityState!=="visible"||(vacia()?ultima?cerrarPendientes(!1):setTimeout(ver,4e3,!0):cerrarPendientes(!0))};setTimeout(ver,3e3,!1)});const antes=w.
 CFX_ANTES;antes&&(w.removeEventListener("error",antes.error,!0),w.removeEventListener("unhandledrejection",antes.unhandledrejection,!0),antes.splice(0).forEach(([t,e])=>{try{(t==="error"?alError:alPromesa)(
-e)}catch{}})),w.CFX_ERRORES={anotar:(t,m,x)=>anotar(t,m,x),falla,enviar,limpio,activo:()=>activo===!0,pendientes:()=>cola.map(x=>Object.assign({},x))}})();
+e)}catch{}})),w.CFX_ERRORES={anotar:(t,m,x)=>anotar(t,m,x),lee:f=>LEEN.has(f),falla,enviar,limpio,activo:()=>activo===!0,pendientes:()=>cola.map(x=>Object.assign({},x))}})();
