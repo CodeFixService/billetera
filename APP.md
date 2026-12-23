@@ -95,4 +95,5 @@ Fichas en cfx_modulos_registro (bloque G195 al final de instalar.sql: cfx_modulo
 - G220 🧠 (1.21.201 · núcleo 4.25) solo núcleo: un medio de pago que la app no tiene se pregunta.
 - G217 🧹 (1.21.198 · bd 110 · núcleo 4.22 · función sin cambio) `/admin/` solo desvía al CM; los 🤝 socios usan `/admin/socio/` · ingreso más claro · CFX_ERRORES.falla en los catch. Pruebas: SaaS/pruebas/g217p2.js, g217p4.js y g217p5.js.
 - G216 🙈 (1.21.197 · bd 110 · núcleo 4.21 · función sin cambio) Módulos ocultos de fábrica: ficha, tallas, ofertas, arriendos y garantias (no calzan aquí; no se borran). supabase/instalar.sql → cfx_modulos_ocultos_fabrica. Quien los tiene o usó los sigue viendo; se muestran en CM → 🧩 Módulos → 👁️. Pruebas: SaaS/pruebas/g216p3.js y g216p4.js (nombre).
-- G225 2/6 🧹 (sin subir versión): al eliminar la cuenta o el negocio, el núcleo limpia sus cfx_* (`cfx_cuenta_borrar`). Se conservan pagos y boletas. Prueba: SaaS/pruebas/g225p2.js.
+- G225 2/6 🧹 (sale con G225): al eliminar la cuenta o el negocio, el núcleo limpia sus cfx_* (`cfx_cuenta_borrar`). Se conservan pagos y boletas. Prueba: SaaS/pruebas/g225p2.js.
+- G225 🎯 Ajuste fino (1.21.205 · bd 115 · núcleo 4.30 · función sin cambio): "Venta o ingreso" tiene "➕ Crear o borrar categorías" y no borra el monto (#21) · "Otro" a 320 px · tareas con tope de 20 s.
