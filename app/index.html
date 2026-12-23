@@ -17,7 +17,7 @@
 // G227 🚀 Lo que esta pantalla pide siempre al abrir sale al tiro, mientras carga el resto (núcleo adelanto.js; solo lecturas).
 window.CFX_PIDE = { sesion: 'lc-auth', escribe: { gastos_fijos_aplicar: (n) => n > 0 }, lista: (id) => {
   const L = ['mi_estado', 'cfx_pago_estado', 'mis_modulos', 'cfx_modulos', 'productos?select=id,nombre,precio,orden,costo,stock&order=orden.asc',
-    'clientes?select=id,nombre,apodo,telefono,rut,nota,limite,estado,bloqueado,fuera_de_plan,saldo,prox_venc,atrasado,puntaje,ultimo_mov,link_codigo,link_bloqueado,creado,link_pago&estado=neq.borrado&order=nombre.asc&limit=5000'];
+    'clientes?select=id,nombre,apodo,telefono,rut,nota,limite,estado,bloqueado,fuera_de_plan,saldo,prox_venc,atrasado,puntaje,ultimo_mov,link_codigo,link_bloqueado,creado,link_pago&estado=neq.borrado&order=nombre.asc,id.asc&offset=0&limit=1000'];
   return /^#?(inicio)?$/.test(location.hash) ? L.concat('tablero', [['resumen_caja', { p_mes: null }]]) : L;
 } };
 </script>

@@ -14,7 +14,9 @@
   let D = null;
   LC.alSesion = () => { sesion = null; local.del('lc-portal'); pedirPin(); };
 
-  const pintar = (...n) => { vaciar(raiz).append(...n.flat().filter((x) => x != null && x !== false)); window.scrollTo(0, 0); };
+  let escrito = false;  // G226: algo escrito en la página (firma del acuerdo, encargo, oferta) que un repintado borraría
+  raiz.addEventListener('input', () => { escrito = true; });
+  const pintar = (...n) => { escrito = false; vaciar(raiz).append(...n.flat().filter((x) => x != null && x !== false)); window.scrollTo(0, 0); };
   function marcaColor(c) { if (c) LC.aplicarColor(c, false); }
   let redesL = null;  // G141 a 📱 redes del negocio con ícono (núcleo vitrina.js), se piden 1 vez
   function cabecera(nombre, icono) {
@@ -56,7 +58,7 @@
     marcaColor(info.color);
     if (info.pausa) return pintar(cabecera(info.negocio, info.icono), el('div', { class: 'tarjeta centro' }, el('div', { style: 'font-size:2.5em' }, '⏸️'), el('h1', null, 'Link en pausa'), el('p', null, 'Por ahora no puedes ver tu cuenta aquí. Escríbele a ' + info.negocio + '.')));
     if (info.bloqueado) return pintar(cabecera(info.negocio, info.icono), el('div', { class: 'tarjeta centro' }, el('h1', null, 'Link bloqueado'), el('p', null, 'Por seguridad este link se bloqueó. Pídele a ' + info.negocio + ' uno nuevo.')));
-    if (!info.pin) return entrar('');
+    if (!info.pin) { const r = await entrar(''); if (r) pintarError(new LC.ErrorApp(r)); return; }  // G226: si fallaba quedaba en blanco
     let pin = '';
     const puntos = el('div', { class: 'pin' }, [0, 1, 2, 3].map(() => el('span')));
     const msg = el('p', { class: 'centro sutil' }, 'Ingresa tu PIN de 4 números. Si no lo sabes, son los últimos 4 dígitos de tu teléfono.');
@@ -85,20 +87,24 @@
     } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'portal'); return LC.traducir(e).message; }
   }
 
-  async function cargar() {
+  async function cargar(deFondo) {
+    const antes = deFondo && JSON.stringify(D), y = window.scrollY;
     D = await rpc('portal_ver', { p_sesion: sesion });
     D.acuerdo = await rpc('portal_acuerdo', { p_sesion: sesion }).catch(() => null); // G94 📝 (base vieja: nada)
     marcaColor(D.negocio.color);
     document.title = 'Mi cuenta · ' + D.negocio.nombre;
+    // G226: al volver del banco o de WhatsApp no se borra lo escrito ni se sube la página si nada cambió.
+    if (deFondo && (escrito || JSON.stringify(D) === antes)) return;
     vista();
+    if (deFondo) window.scrollTo(0, y);
   }
 
   // G94 📝 Acuerdo de pago: el cliente lo lee y lo acepta escribiendo su nombre (o lo rechaza).
   function tarjetaAcuerdo() {
     const a = D.acuerdo; if (!a) return null;
-    const cuota = Math.ceil(a.monto / a.cuotas), d = new Date(a.primera + 'T12:00:00'), filas = [];
-    for (let k = 0; k < a.cuotas; k++) { const f = new Date(d); if (a.cada === 'mes') f.setMonth(d.getMonth() + k); else f.setDate(d.getDate() + k * (a.cada === 'semana' ? 7 : 15));
-      filas.push(el('li', null, fechaCorta(f.toISOString().slice(0, 10)) + ' · ' + pesos(k === a.cuotas - 1 ? a.monto - cuota * (a.cuotas - 1) : cuota))); }
+    const cuota = Math.ceil(a.monto / a.cuotas), filas = [];
+    for (let k = 0; k < a.cuotas; k++) {
+      filas.push(el('li', null, fechaCorta(LC.fechaPago(a.primera, k, a.cada)) + ' · ' + pesos(k === a.cuotas - 1 ? a.monto - cuota * (a.cuotas - 1) : cuota))); }
     const nom = el('input', { id: 'acFirma', maxlength: 80, placeholder: 'Tu nombre completo', autocomplete: 'name' });
     const firmar = async (si) => {
       try { await conCarga(() => rpc('portal_acuerdo_firmar', { p_sesion: sesion, p_id: a.id, p_nombre: nom.value.trim(), p_acepta: si })); toast(si ? '✅ Acuerdo firmado' : 'Le avisamos al negocio'); await cargar(); }
@@ -241,6 +247,6 @@
   }
 
   window.addEventListener('hashchange', () => location.reload());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && sesion && D) cargar().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && sesion && D) cargar(true).catch(() => {}); });
   iniciar();
 })();
