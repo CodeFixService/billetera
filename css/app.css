@@ -435,8 +435,8 @@ a:not([class]), .btn.texto, .tag.marca, .ic-caja, .banda.info, table.comparar :i
   .item:has(> .btn-icono ~ .btn-icono) > .crece { flex-basis: 100%; }
 }
 /* Encabezados y filas "texto · dato": nada partido a mitad de palabra. */
-.fila.entre:has(> h2):not(:has(> .btn-icono)), .mb > .fila.entre { flex-wrap: wrap; row-gap: 4px; }
-.fila.entre:has(> h2):not(:has(> .btn-icono)) > :last-child:not(h2), .mb > .fila.entre > strong { margin-left: auto; }
+.fila.entre:has(> :is(h2, h3)):not(:has(> .btn-icono)), .mb > .fila.entre { flex-wrap: wrap; row-gap: 4px; }
+.fila.entre:has(> :is(h2, h3)):not(:has(> .btn-icono)) > :last-child:not(h2, h3), .mb > .fila.entre > strong { margin-left: auto; }
 .mb > .fila.entre > span + strong { white-space: normal; flex: 0 1 auto; }
 @media (max-width: 480px) { .mb > .fila.entre > span + strong { font-size: .9em; } }
 .fila.entre > .btn-icono + h2 { flex: 1; text-align: center; }
@@ -484,3 +484,6 @@ label:not(.check) > input[type=checkbox] { vertical-align: -4px; }
 #portal > div:not([class]) > div:not([class]):not(:empty) ~ div:not([class]):not(:empty) { margin-top: 12px; }
 /* ☰ Más a 320 px: "Billeteras conectadas" sin partir. */
 @media (max-width: 340px) { html .cfx-fila .cfx-fila-t b { font-size: 14px; } }
+/* Con "Letra más grande" en un celular angosto: el saldo y las filas de Reportes, sin partir. */
+.saldo-gigante { font-size: min(2.3em, 12vw); white-space: nowrap; }
+@media (max-width: 360px) { html.grande .item { font-size: .82em; } }
