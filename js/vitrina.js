@@ -15,9 +15,9 @@ if(css)return;css=!0;const st=document.createElement("style");st.textContent=`
     .pf-cuerpo{padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px}
     .pf-pills{display:flex;flex-wrap:wrap;gap:6px}
     .pf-pill{font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--field);border:1px solid var(--line)}
-    .pf-pill.ok{background:color-mix(in srgb,#16a34a 14%,var(--card));color:#15803d;border-color:color-mix(in srgb,#16a34a 35%,var(--line))}
-    .pf-pill.no{background:color-mix(in srgb,#dc2626 12%,var(--card));color:#b91c1c;border-color:color-mix(in srgb,#dc2626 30%,var(--line))}
-    .pf-pill.pronto{background:color-mix(in srgb,#d97706 14%,var(--card));color:#b45309;border-color:color-mix(in srgb,#d97706 35%,var(--line))}
+    .pf-pill.ok{background:color-mix(in srgb,#16a34a 14%,var(--card));color:color-mix(in srgb,#16a34a 62%,var(--text));border-color:color-mix(in srgb,#16a34a 35%,var(--line))}
+    .pf-pill.no{background:color-mix(in srgb,#dc2626 12%,var(--card));color:color-mix(in srgb,#dc2626 62%,var(--text));border-color:color-mix(in srgb,#dc2626 30%,var(--line))}
+    .pf-pill.pronto{background:color-mix(in srgb,#d97706 14%,var(--card));color:color-mix(in srgb,#d97706 62%,var(--text));border-color:color-mix(in srgb,#d97706 35%,var(--line))}
     .pf-desc{margin:0;white-space:pre-line;overflow-wrap:anywhere}
     /* G184 (QA 0.11 de Despega): cada línea (📍 🕒 ✉️ 📅) con el mismo espacio ícono–texto y el mismo tamaño de letra. */
     .pf-info{display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.4}
@@ -99,6 +99,7 @@ abierto"?IC("🟢 ","punto","verde"):e.k==="cerrado"?IC("🔴 ","punto","rojo"):
     .fo-dia:first-of-type{border-top:0}.fo-dia b{flex:0 0 78px;font-size:14px}
     .fo-dia label{display:flex;align-items:center;gap:4px;margin:0;font-size:13px;font-weight:600}
     .fo-dia input[type=checkbox]{width:auto;margin:0}.fo-dia input[type=time]{width:0;min-width:0;flex:1 1 0;max-width:140px;padding:6px 4px}
+    @media (max-width:420px){.fo-dia input[type=time]{font-size:14px;padding:6px 2px;text-align:center}.fo-dia input[type=time]::-webkit-calendar-picker-indicator{display:none}}
     .fo-t{display:flex;align-items:center;gap:4px;flex:1 1 100%}.fo-t span{font-size:12px;opacity:.75}
     .fo-x{font-size:12px;padding:4px 8px;min-height:0;border-radius:8px}
     .fo-ver{font-size:13px;margin:8px 0 0;padding:8px;border-radius:10px;background:var(--field);overflow-wrap:anywhere}
