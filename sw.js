@@ -2,11 +2,13 @@
    La app NO se actualiza sola: sigue usando la versión guardada en el celular hasta que la persona toca
    "Actualizar" (el botón aparece cuando el administrador libera una versión). Cada versión vive en su propio
    caché "lc-app-<versión>" y "lc-meta" guarda cuál se está usando. También recibe las notificaciones push. */
+// G227: la lista no lleva los íconos de 512 (los pide el teléfono al instalar) ni las letras que casi nadie usa: la elegida se guarda al usarla.
+//   'x/' ya es la página 'x/index.html': no se baja dos veces. 'no-cache' = pregunta si cambió; lo que ya bajó la página no se baja de nuevo.
 const ARCHIVOS = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'vendor/supabase.js', 'vendor/qrcode.js', 'js/config.js', 'js/adelanto.js', 'js/tarde.js', 'js/publica.js', 'js/ayuda-mas.js', 'js/errores.js', 'js/cola.js', 'js/empresa.js', 'js/buscar.js', 'js/limpiar.js', 'js/equipos.js', 'js/filtro.js', 'css/vendor/letras/inter.woff2', 'css/vendor/letras/roboto.woff2', 'css/vendor/letras/open-sans.woff2', 'css/vendor/letras/montserrat.woff2', 'css/vendor/letras/nunito.woff2', 'js/ui.js', 'css/vendor/bootstrap-utilities.min.css', 'js/seguro.js', 'js/vitrina.js', 'js/datos.js', 'js/carga.js', 'js/ayuda.js', 'js/midominio.js', 'js/encargos.js', 'js/garantias.js', 'js/ficha.js', 'js/tallas.js', 'js/arriendos.js', 'js/ofertas.js', 'js/ia.js', 'js/est-motor.js', 'js/est-importador.js', 'js/est-links.js', 'js/estudio.js', 'js/recurrente.js', 'js/cierre.js', 'js/qr.js', 'js/comprobante.js', 'js/modulos.js', 'js/premium.js', 'js/humano.js', 'js/verificar.js', 'js/pagos.js', 'js/respaldo.js', 'js/voz.js', 'js/fotos.js', 'js/auto.js', 'js/barra.js', 'css/tema.css', 'js/core.js', 'js/inicio.js', 'js/app.js', 'js/portal.js', 'js/admin.js', 'js/iconos.js', 'js/instalar.js',
-  'app/', 'app/index.html', 'c/', 'c/index.html', 'c/manifest.webmanifest', 'contador/', 'contador/index.html', 'js/contador.js', 'admin/', 'admin/index.html', 'admin/socio/', 'admin/socio/index.html', 'legal/', 'legal/index.html',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/favicon.svg',
+  './', 'manifest.webmanifest', 'css/app.css',
+  'vendor/supabase.js', 'vendor/qrcode.js', 'js/config.js', 'js/adelanto.js', 'js/tarde.js', 'js/publica.js', 'js/ayuda-mas.js', 'js/errores.js', 'js/cola.js', 'js/empresa.js', 'js/buscar.js', 'js/limpiar.js', 'js/equipos.js', 'js/filtro.js', 'css/vendor/letras/inter.woff2', 'js/ui.js', 'css/vendor/bootstrap-utilities.min.css', 'js/seguro.js', 'js/vitrina.js', 'js/datos.js', 'js/carga.js', 'js/ayuda.js', 'js/midominio.js', 'js/encargos.js', 'js/garantias.js', 'js/ficha.js', 'js/tallas.js', 'js/arriendos.js', 'js/ofertas.js', 'js/ia.js', 'js/est-motor.js', 'js/est-importador.js', 'js/est-links.js', 'js/estudio.js', 'js/recurrente.js', 'js/cierre.js', 'js/qr.js', 'js/comprobante.js', 'js/modulos.js', 'js/premium.js', 'js/humano.js', 'js/verificar.js', 'js/pagos.js', 'js/respaldo.js', 'js/voz.js', 'js/fotos.js', 'js/auto.js', 'js/barra.js', 'css/tema.css', 'js/core.js', 'js/inicio.js', 'js/app.js', 'js/portal.js', 'js/admin.js', 'js/iconos.js', 'js/instalar.js',
+  'app/', 'c/', 'c/manifest.webmanifest', 'contador/', 'js/contador.js', 'admin/', 'admin/socio/', 'legal/',
+  'icons/icon-192.png', 'icons/favicon.svg'
 ];
 const META = 'lc-meta';
 let reinstalando = null;
@@ -25,6 +27,14 @@ async function versionActual() {
   return r ? r.text() : null;
 }
 
+// G227 🔤 Las letras ya guardadas pasan de una versión a otra (la elegida sigue sirviendo sin internet). Si algún día cambia una letra, va con otro nombre.
+async function traerLetras(c, pre) {
+  for (const k of await caches.keys()) {
+    if (!k.startsWith(pre)) continue;
+    const v = await caches.open(k);
+    for (const r of await v.keys()) if (/\/vendor\/letras\//.test(r.url) && !(await c.match(r))) await c.put(r, await v.match(r));
+  }
+}
 // Descarga todos los archivos de una versión y la deja como la actual.
 async function instalarVersion(v) {
   const c = await caches.open('lc-app-' + v);
@@ -33,18 +43,21 @@ async function instalarVersion(v) {
   const core = await (await fetch('js/core.js' + marca, { cache: 'no-store' })).text();
   if (!core.includes("VERSION = '" + v + "'")) throw new Error('La versión ' + v + ' aún se está publicando. Prueba de nuevo en unos minutos.');
   await Promise.all(ARCHIVOS.map(async (f) => {
-    const res = await fetch(f + marca, { cache: 'no-store' });
+    const res = await fetch(f, { cache: 'no-cache' });
     if (!res.ok) throw new Error('No se pudo descargar ' + f);
     await c.put(new Request(f), await limpia(res));
   }));
+  await traerLetras(c, 'lc-app-');
   await (await caches.open(META)).put('actual', new Response(v));
   for (const k of await caches.keys()) if (k.startsWith('lc-') && k !== META && k !== 'lc-app-' + v) await caches.delete(k);
   return v;
 }
 
+// G227: si ya hay un sw.js trabajando, el nuevo toma el mando al cerrar la app. Relevarlo con la app abierta dejaba a veces la recarga pegada (3 a 10 % en las pruebas).
+//   La versión no espera por esto: "Actualizar" la baja con cualquiera de los dos.
 self.addEventListener('install', (e) => {
   // Primera vez en este celular: guarda la versión publicada hoy. Si ya había una, la conserva.
-  e.waitUntil(versionActual().then((v) => v || pedirVersion().then(instalarVersion)).catch((err) => cfxFalla(err, 'install')).then(() => self.skipWaiting()));
+  e.waitUntil(versionActual().then((v) => v || pedirVersion().then(instalarVersion)).catch((err) => cfxFalla(err, 'install')).then(() => self.registration.active || self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
@@ -71,14 +84,14 @@ self.addEventListener('fetch', (e) => {
       reinstalando = pedirVersion().then(instalarVersion).catch((err) => cfxFalla(err, 'install')).then(() => { reinstalando = null; });
     }
     const c = v ? await caches.open('lc-app-' + v) : null;
-    const hit = c && await c.match(req, { ignoreSearch: true });
+    const hit = c && (await c.match(req, { ignoreSearch: true }) || (/\/index\.html$/.test(url.pathname) && await c.match(url.pathname.replace(/index\.html$/, ''))));
     if (hit) return limpia(hit);
     try {
       const res = await limpia(await fetch(req));
       if (res.ok && c && url.pathname.startsWith(new URL(self.registration.scope).pathname)) c.put(req, res.clone());
       return res;
     } catch (err) {
-      if (req.mode === 'navigate' && c) return (await limpia(await c.match('index.html'))) || Response.error();
+      if (req.mode === 'navigate' && c) return (await limpia(await c.match('./'))) || Response.error();
       return Response.error();
     }
   })());

@@ -383,7 +383,9 @@
   // y ese botón aparece solo cuando el administrador libera una versión nueva (igual que en CodeFix).
   function registrarSW() {
     if (!('serviceWorker' in navigator)) return;
-    navigator.serviceWorker.register(RAIZ + 'sw.js', { scope: RAIZ }).catch(() => {});
+    const poner = () => navigator.serviceWorker.register(RAIZ + 'sw.js', { scope: RAIZ }).catch(() => {});
+    // G227: la primera vez baja la app completa (~700 KB): parte 3 s después de cargar la página, para no competir con los datos.
+    if (navigator.serviceWorker.controller) poner(); else if (document.readyState === 'complete') setTimeout(poner, 3000); else addEventListener('load', () => setTimeout(poner, 3000), { once: true });
   }
   // Borra solo la copia guardada de esta app (no toca CodeFix ni tus datos) y la vuelve a descargar.
   async function repararApp() {
