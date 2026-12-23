@@ -1426,7 +1426,7 @@
         { t: 'Categoría', v: (k) => k.categoria }, { t: 'Detalle', v: (k) => k.descripcion || '' }, { t: 'Medio', v: (k) => k.medio }, { t: 'Anulado', v: (k) => k.anulado ? 'Sí: ' + (k.motivo_anulacion || '') : '' }];
       const base = 'billetera-' + norm(S.neg.nombre).replace(/[^a-z0-9]+/g, '-') + '-' + hoyISO();
       const hoja = (filas, cols) => (filas || []).map((f) => Object.fromEntries(cols.map((k) => [k.t, k.v(f)])));
-      if (tipo === 'excel') CFX_RESPALDO.excel('billetera-' + S.neg.nombre, { Clientes: hoja(d.clientes, colsC), Movimientos: hoja(d.movimientos, colsM), Cuotas: hoja(d.cuotas, colsQ), Caja: hoja(d.caja, colsK) });
+      if (tipo === 'excel') await CFX_RESPALDO.excel('billetera-' + S.neg.nombre, { Clientes: hoja(d.clientes, colsC), Movimientos: hoja(d.movimientos, colsM), Cuotas: hoja(d.cuotas, colsQ), Caja: hoja(d.caja, colsK) });
       else { LC.descargar(base + '-movimientos.csv', LC.csv(d.movimientos, colsM)); setTimeout(() => LC.descargar(base + '-clientes.csv', LC.csv(d.clientes, colsC)), 600); setTimeout(() => LC.descargar(base + '-caja.csv', LC.csv(d.caja || [], colsK)), 1200); }
       toast('Descarga lista ✓');
     } catch (e) { error(e); }

@@ -1,10 +1,10 @@
 /* Copia reducida: se edita en centromando/nucleo/modulos.js */
-(function(){"use strict";const IC=(e,n,c)=>window.CodeFixIconos?window.CodeFixIconos.ic(n,c):e;if(window.CFX_MODULOS_TIENDA)return;const esc=s=>window.CFX_ESC(s),pesos=n=>"$"+Math.round(Number(n)||0).
-toLocaleString("es-CL"),fecha=d=>/^infinity$/i.test(String(d))?"siempre":new Date(/^\d{4}-\d{2}-\d{2}$/.test(d)?d+"T12:00":d).toLocaleDateString("es-CL",{day:"numeric",month:"short"}),aviso=t=>{window.
-CFX_AVISO?window.CFX_AVISO(t,{tipo:"ok"}):window.Core&&Core.toast&&Core.toast(t)};async function activarRegalo(rpc,clave,b){b&&(b.disabled=!0);try{const r=await rpc("cfx_modulo_campana",{p_modulo:clave});
-return aviso("🎁 ¡Listo! Lo tienes gratis hasta el "+fecha(r.hasta)),!0}catch(x){return window.CFX_ERRORES&&CFX_ERRORES.falla(x,"modulos"),b&&(b.disabled=!1),window.CFX_DIALOGO&&window.CFX_DIALOGO.
-avisar(x&&x.message||String(x)),!1}}async function activarPrueba(rpc,clave,b){b&&(b.disabled=!0);try{const r=await rpc("cfx_modulo_probar",{p_item:clave});return aviso("🎁 ¡Listo! Gratis hasta el "+
-fecha(r.hasta)),!0}catch(x){return window.CFX_ERRORES&&CFX_ERRORES.falla(x,"modulos"),b&&(b.disabled=!1),window.CFX_DIALOGO&&window.CFX_DIALOGO.avisar(x&&x.message||String(x)),!1}}const diasDe=(D,x)=>x&&
+(function(){"use strict";const IC=(e,n,c)=>window.CodeFixIconos?window.CodeFixIconos.ic(n,c):e;if(window.CFX_MODULOS_TIENDA&&!window.CFX_MODULOS_TIENDA.tarde)return;const esc=s=>window.CFX_ESC(s),pesos=n=>"\
+$"+Math.round(Number(n)||0).toLocaleString("es-CL"),fecha=d=>/^infinity$/i.test(String(d))?"siempre":new Date(/^\d{4}-\d{2}-\d{2}$/.test(d)?d+"T12:00":d).toLocaleDateString("es-CL",{day:"numeric",month:"\
+short"}),aviso=t=>{window.CFX_AVISO?window.CFX_AVISO(t,{tipo:"ok"}):window.Core&&Core.toast&&Core.toast(t)};async function activarRegalo(rpc,clave,b){b&&(b.disabled=!0);try{const r=await rpc("cfx_modu\
+lo_campana",{p_modulo:clave});return aviso("🎁 ¡Listo! Lo tienes gratis hasta el "+fecha(r.hasta)),!0}catch(x){return window.CFX_ERRORES&&CFX_ERRORES.falla(x,"modulos"),b&&(b.disabled=!1),window.CFX_DIALOGO&&
+window.CFX_DIALOGO.avisar(x&&x.message||String(x)),!1}}async function activarPrueba(rpc,clave,b){b&&(b.disabled=!0);try{const r=await rpc("cfx_modulo_probar",{p_item:clave});return aviso("🎁 ¡Listo! G\
+ratis hasta el "+fecha(r.hasta)),!0}catch(x){return window.CFX_ERRORES&&CFX_ERRORES.falla(x,"modulos"),b&&(b.disabled=!1),window.CFX_DIALOGO&&window.CFX_DIALOGO.avisar(x&&x.message||String(x)),!1}}const diasDe=(D,x)=>x&&
 x.prueba_dias!=null?x.prueba_dias:D.prueba_dias,puedePrueba=(D,x,pack)=>!!(D&&D.dueno&&diasDe(D,pack?null:x)>0&&!(x&&x.nota)&&(pack?!D.prueba_pack:!x.prueba_usada&&!x.plan&&!x.regalo)),PRONTO=x=>'<p c\
 lass="cfxm-pronto">'+IC("🔜 ","reloj")+"Todavía no disponible: "+esc(x.nota)+"</p>",USADA=IC("⌛ ","arena")+"Ya usaste tu prueba gratis de este módulo con este correo (es 1 vez por correo). Tus da\
 tos quedan guardados: cómpralo y sigues.";async function prueba(el,clave,o){o=o||{};let D=null;try{D=await o.rpc("cfx_modulos_tienda")}catch{return!1}const m=D&&D.activo&&(D.modulos||[]).find(x=>x.clave===
@@ -273,4 +273,4 @@ clave&&x.vende);if(!m||m.activo)return!1;el.innerHTML='<div class="cfxk"><div cl
  activo en tu negocio.</b></p>"+(m.nota?PRONTO(m):"")+(m.prueba_usada&&D.dueno?'<p class="cfxd-usada">'+USADA+"</p>":"")+(puedePrueba(D,m)?'<button type="button" data-gratis>'+IC("🎁 ","regalo")+"Pr\
 obar "+diasDe(D,m)+" días gratis</button> ":"")+'<button type="button" data-demo>'+IC("▶️ ","play")+(m.prueba_usada&&!m.nota?"Ver y comprar":"Ver demo")+"</button></div>",el.querySelector("[data-\
 demo]").onclick=()=>probar(clave,Object.assign({},o,{datos:D}));const g=el.querySelector("[data-gratis]");return g&&(g.onclick=async()=>{await activarPrueba(o.rpc,clave,g)&&(o.alCambiar?o.alCambiar():
-location.reload())}),!0}window.CFX_MODULOS_TIENDA={montar,probar,candado,prueba,demo:escena}})();
+location.reload())}),!0}const puede=(window.CFX_MODULOS_TIENDA||{}).puede;window.CFX_MODULOS_TIENDA=Object.assign({montar,probar,candado,prueba,demo:escena},puede?{puede}:{})})();

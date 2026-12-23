@@ -1,6 +1,6 @@
 /* Copia reducida: se edita en centromando/nucleo/vitrina.js */
-(function(){const IC=(e,n,c)=>window.CodeFixIconos?window.CodeFixIconos.ic(n,c):e;if(window.CodeFixVitrina)return;const esc=s=>window.CFX_ESC(s),B="var(--brand, #2563eb)";let css=!1;function estilos(){
-if(css)return;css=!0;const st=document.createElement("style");st.textContent=`
+(function(){const IC=(e,n,c)=>window.CodeFixIconos?window.CodeFixIconos.ic(n,c):e;if(window.CodeFixVitrina&&!window.CodeFixVitrina.tarde)return;const esc=s=>window.CFX_ESC(s),B="var(--brand, #2563eb)";
+let css=!1;function estilos(){if(css)return;css=!0;const st=document.createElement("style");st.textContent=`
     .pf{position:relative;border-radius:22px;overflow:hidden;margin:0 0 16px;background:var(--card);border:1px solid color-mix(in srgb,${B} 22%,var(--line));
       box-shadow:0 10px 30px -18px color-mix(in srgb,${B} 70%,transparent)}
     .pf-ban{height:86px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,${B} 85%,#fff) 0,${B} 45%,color-mix(in srgb,${B} 70%,#000) 100%)}
