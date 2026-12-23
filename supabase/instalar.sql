@@ -6274,7 +6274,7 @@ revoke all on function public.cfx_error_sql(text, text, text) from public, anon,
 --   Mira hasta hace 2 minutos (así ya se sabe si la vuelta siguiente resultó) y como mucho 1 día atrás. De pg_cron se guarda el error y dónde fue, nunca los datos de la fila (DETAIL).
 create or replace function public.cfx_error_tareas() returns int
 language plpgsql security definer set search_path = '' as $$
-declare hasta timestamptz := now() - interval '2 minutes'; desde timestamptz; l jsonb; n int := 0;
+declare hasta timestamptz := now() - interval '2 minutes'; desde timestamptz; l jsonb; n int := 0; sin text;
 begin
   if not (public.cfx_error_conf() ->> 'activo')::boolean then return 0; end if;
   desde := greatest(coalesce((select (valor ->> 'hasta')::timestamptz from public.cfx_salud where clave = 'tareas'), hasta - interval '1 hour'), hasta - interval '1 day');
@@ -6292,15 +6292,23 @@ begin
     if l is not null then n := n + public.cfx_error_lote(l); end if;
   exception when others then raise notice 'Tareas cron sin revisar (%).', sqlerrm;  -- sin pg_cron
   end;
+  -- G226: un 401 por llamar sin permiso dice QUÉ tarea o aviso de tabla llama así (pg_net no guarda quién pidió). Puede ser una creada a mano en Supabase, que este archivo no conoce.
+  begin
+    execute $q$ select ' · sin permiso: ' || string_agg(q, ', ' order by q) from (
+        select 'tarea ' || coalesce(jobname, jobid::text) q from cron.job where active and command ~* 'net\.http_(post|get)' and command !~* 'authorization|cabeceras'
+        union all select 'aviso de la tabla ' || c.relname from pg_trigger g join pg_proc p on p.oid = g.tgfoid join pg_class c on c.oid = g.tgrelid
+          where p.proname = 'http_request' and not g.tgisinternal and encode(g.tgargs, 'escape') !~* 'authorization') x $q$ into sin;
+  exception when others then sin := null;
+  end;
   begin
     execute $q$
       with bien as (select max(created) t from net._http_response where status_code between 200 and 299),
       x as (select status_code st, created u, coalesce(status_code, 0) in (0, 502, 503, 504, 546) and created < (select t from bien) r,
-          case when status_code is null then left(coalesce(nullif(error_msg, ''), 'sin respuesta'), 200)
+          case when status_code is null then left(coalesce(nullif(regexp_replace(error_msg, '^(Timeout of [0-9]+ ms reached).*$', '\1'), ''), 'sin respuesta'), 200)  -- G226: sin los milisegundos exactos, o cada demora sale como un error distinto
             else coalesce(substring(content from '"(?:error|message|msg)" *: *"([^"]{1,200})'), 'sin detalle') end m
         from net._http_response where created > $1 and created <= $2 and (status_code >= 400 or status_code is null))
-      select jsonb_agg(jsonb_build_object('t', 'tarea', 'b', 'pg_net', 'm', coalesce(st || ' · ', '') || m, 'd', 'la base llamó a una función (pg_net)', 'n', n::text, 'r', r::text, 'u', (extract(epoch from u) * 1000)::bigint::text))
-      from (select st, m, count(*) n, count(*) filter (where r) r, max(u) u from x group by st, m order by max(u) desc limit 20) g $q$ into l using desde, hasta;
+      select jsonb_agg(jsonb_build_object('t', 'tarea', 'b', 'pg_net', 'm', coalesce(st || ' · ', '') || m, 'd', 'la base llamó a una función (pg_net)' || case when st = 401 and m ~* 'authorization' then $3 else '' end, 'n', n::text, 'r', r::text, 'u', (extract(epoch from u) * 1000)::bigint::text))
+      from (select st, m, count(*) n, count(*) filter (where r) r, max(u) u from x group by st, m order by max(u) desc limit 20) g $q$ into l using desde, hasta, coalesce(left(sin, 200), '');
     if l is not null then n := n + public.cfx_error_lote(l); end if;
   exception when others then raise notice 'Llamadas de la base sin revisar (%).', sqlerrm;  -- sin pg_net
   end;
