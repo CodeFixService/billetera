@@ -2097,7 +2097,8 @@
     const cont = el('div');
     pintar(el('div', { class: 'fila mb' }, el('a', { class: 'btn-icono', href: '#anotar', style: 'text-decoration:none', 'aria-label': 'Volver' }, '←'),
       el('h2', { style: 'margin:0' }, '🟢 Venta o ingreso')), cont);
-    const opcCat = () => cats.map((c) => '<option' + (c.nombre === catIni ? ' selected' : '') + '>' + window.CFX_ESC(c.nombre) + '</option>').join('') || '<option>Ventas</option>';
+    let catSel = catIni;
+    const opcCat = () => (cats.map((c) => '<option' + (c.nombre === catSel ? ' selected' : '') + '>' + window.CFX_ESC(c.nombre) + '</option>').join('') || '<option>Ventas</option>') + '<option value="+">➕ Crear o borrar categorías</option>';
     const V = CFX_VENTA.montar(cont, { titulo: 'Productos', ico: 'bolsa', buscar: 'Buscar producto…', vacio: 'Aún no tienes productos', otroTxt: 'Otro monto (sin producto)',
       items: () => S.productos.map((p) => ({ id: p.id, t: p.nombre, cat: p.categoria || '', precio: +p.precio || 0, stock: p.stock == null ? null : +p.stock, prod: true })),
       medios: MEDIOS.map(([v, t]) => [v, t.replace(/^\S+\s/, ''), { efectivo: 'billete', transferencia: 'banco', tarjeta: 'tarjeta' }[v] || 'mas']),
@@ -2146,6 +2147,13 @@
           try { for (const id of r.ids) await escribir('anular_caja', { p_id: id, p_motivo: 'Deshecho al instante' }); toast('Deshecho'); router(true); } catch (e) { error(e); }
         } } });
       } });
+    // G225 (falla #21): crear una categoría desde aquí la deja elegida y no borra lo que ya escribiste.
+    const sel = V.q('[data-vt-cat]');
+    sel.onchange = () => {
+      if (sel.value !== '+') { catSel = sel.value; return; }
+      sel.value = catSel;
+      gestionarCategorias({ tipo: 'ingreso', alCambiar: async (n) => { cats = await categoriasDe('ingreso'); if (n && cats.some((c) => c.nombre === n)) catSel = n; else if (!cats.some((c) => c.nombre === catSel)) catSel = catIni; sel.innerHTML = opcCat(); } });
+    };
     return V;
   }
 
