@@ -213,37 +213,38 @@ x))+'" title="'+esc(nombreDe(x))+'"><i>'+r[2]+"</i>"+(o.solo?"":esc(n))+"</a>"})
 !viejo)return;const a=nodo.querySelector('a.cfx-red[data-red="whatsapp"]'),dig=u=>(String(u||"").match(/wa\.me\/(\d+)/)||[])[1],v=viejo.getAttribute("href")||viejo.dataset.wa||"";a&&dig(v)&&dig(v)===dig(
 a.getAttribute("href"))&&a.setAttribute("href",v),viejo.hidden=!!a,viejo.style.display=a?"none":""}function conViejas(L,viejas){return L=limpiar(L),viejas=limpiar(viejas),L.some(x=>!x.auto)||!viejas.length?
 L:limpiar(L.filter(x=>!viejas.some(v=>v.red===x.red)).concat(viejas))}async function publico(nodo,o){if(!nodo)return;o=o||{};const pinta=L=>{nodo.innerHTML=botones(L,{titulo:o.titulo===void 0?"Sígueno\
-s":o.titulo,solo:o.solo}),nodo.hidden=!limpiar(L).length,unWa(nodo,o.viejo)};if(pinta(o.respaldo||[]),!(!o.rpc||!o.llave))try{const L=await o.rpc("cfx_redes_publicas",{p_llave:String(o.llave)});limpiar(
-L).length&&pinta(conViejas(L,o.respaldo))}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"vitrina · redes")}}async function editorRedes(nodo,o){if(!nodo)return;o=o||{},estilosR();let D={lista:[],dueno:!0};
-nodo.innerHTML='<p class="muted">'+IC("⏳ ","arena")+"Cargando…</p>";const P=!!o.persona;try{D=await o.rpc(P?"cfx_redes_persona_mias":"cfx_redes_mias")||D}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(
-e,"vitrina"),nodo.innerHTML='<p class="muted">'+IC("⚠️ ","alerta","ambar")+esc(e.message||e)+"</p>";return}const viejas=limpiar(o.viejas),guardada=limpiar(D.lista).some(x=>!x.auto);let L=conViejas(
-D.lista,viejas),pend=null,cambio=!guardada&&L.length>0;const toast=t=>window.CFX_AVISO?CFX_AVISO(t):window.Core&&Core.toast?Core.toast(t):null,pintar=()=>{const fila=(x,i)=>'<div class="cfx-re-fila" s\
-tyle="--cfx-red-c:'+RED[x.red][1]+'"><i>'+RED[x.red][2]+"</i><b>"+esc(RED[x.red][0])+'<br><span class="muted" style="font-weight:600">'+esc(nombreDe(x))+"</span></b>"+(D.dueno?(i?'<button type="button\
-" class="alt small" data-re="sube" data-i="'+i+'" aria-label="Subir">↑</button>':"")+'<button type="button" class="alt small" data-re="quita" data-i="'+i+'" aria-label="Quitar '+esc(RED[x.red][0])+'\
-">'+IC("✕","cerrar","solo")+"</button>":"")+"</div>";nodo.innerHTML='<div class="cfx-re">'+(D.dueno?'<label for="cfxReIn"><b>Pega el link de tu perfil</b></label><p class="muted" style="margin:2px 0\
- 6px;font-size:13px">Instagram, TikTok, Facebook, YouTube, WhatsApp, X, Threads, LinkedIn… La reconocemos sola.</p><div class="cfx-re-in"><input id="cfxReIn" inputmode="url" autocomplete="off" autocap\
-italize="off" spellcheck="false" maxlength="300" placeholder="instagram.com/tutienda o @tutienda"><button type="button" class="ok" data-re="suma">➕ Agregar</button></div><p class="cfx-re-det" id="cfxR\
-eDet" aria-live="polite"></p><div class="cfx-re-ch" id="cfxReCh" hidden></div>':'<p class="muted">Solo el dueño cambia las redes. Así se ven en la página del negocio:</p>')+'<div style="margin-top:\
-10px">'+(L.length?L.map(fila).join(""):'<p class="muted">Aún no agregas redes.</p>')+"</div>"+(L.length?'<p style="margin:14px 0 6px;font-weight:800">'+(P?IC("👀 ","ojo")+"Así se ven junto a tu nom\
-bre":IC("👀 ","ojo")+"Así se ve en tu página")+"</p>"+botones(L):"")+(D.dueno?'<button type="button" class="ok" data-re="guarda" style="width:100%;margin-top:12px;min-height:46px"'+(cambio?"":" di\
-sabled")+">"+IC("💾 ","guardar")+"Guardar mis redes</button>":"")+"</div>";const inp=nodo.querySelector("#cfxReIn");inp&&(inp.oninput=()=>{const d=detectar(inp.value),det=nodo.querySelector("#cfxReD\
-et"),ch=nodo.querySelector("#cfxReCh");pend=d,ch.hidden=!(d&&!d.red&&d.usuario),ch.innerHTML=ch.hidden?"":Object.keys(URLDE).map(k=>'<button type="button" class="alt" data-re="usu" data-r="'+k+'" styl\
-e="--cfx-red-c:'+RED[k][1]+'">'+esc(RED[k][0])+"</button>").join(""),det.innerHTML=d?d.red?'<span style="color:'+RED[d.red][1]+'">'+RED[d.red][2].replace('width="22" height="22"','width="16" height="1\
-6" style="vertical-align:-3px"')+"</span> <b>"+esc(RED[d.red][0])+"</b> · "+esc(d.nombre)+(d.aviso?"<br>"+IC("⚠️","alerta","ambar en")+" "+esc(d.aviso):" "+IC("✓","check","en")):IC("⚠️ ","a\
-lerta","ambar")+esc(d.aviso||""):""},inp.onkeydown=e=>{e.key==="Enter"&&(e.preventDefault(),sumar())})},sumar=d=>{if(d=d||pend,!d||!d.red)return toast(d&&d.aviso?d.aviso:"Pega un link primero");if(L.some(
-x=>x.url===d.url))return toast("Ya estaba");if(d.red==="whatsapp"&&L.some(x=>x.red==="whatsapp"))return toast("Ya tienes WhatsApp en tus redes: deja uno solo");if(L.length>=12)return toast("Máximo 12 \
-redes");L.push({red:d.red,url:d.url}),pend=null,cambio=!0,pintar();const i=nodo.querySelector("#cfxReIn");i&&i.focus()};nodo.onclick=async e=>{const b=e.target.closest("[data-re]");if(!b||b.disabled)return;
-const a=b.dataset.re,i=+b.dataset.i;if(a==="suma")return sumar();if(a==="usu")return sumar(deUsuario(b.dataset.r,pend&&pend.usuario));if(a==="quita")return L.splice(i,1),cambio=!0,pintar();if(a==="sub\
-e")return L.splice(i-1,0,L.splice(i,1)[0]),cambio=!0,pintar();if(a==="guarda"){b.disabled=!0;try{const r=await o.rpc(P?"cfx_redes_persona_guardar":"cfx_redes_guardar",{p_lista:L});L=limpiar((r||{}).lista||
-L),cambio=!1,toast(P?"✅ Tus redes quedaron junto a tu nombre":"✅ Redes guardadas: ya salen en tu página"),pintar(),o.alGuardar&&o.alGuardar(L)}catch(er){window.CFX_ERRORES&&CFX_ERRORES.falla(er,"\
-vitrina"),b.disabled=!1,toast("⚠️ "+(er.message||er))}}},pintar()}async function equipo(raiz,o){if(o=o||{},!raiz||!o.rpc||!o.llave)return;let M={};try{M=await o.rpc("cfx_redes_equipo",{p_llave:String(
-o.llave)})||{}}catch{return}raiz.querySelectorAll("[data-redes-p]").forEach(n=>{const L=limpiar(M[n.dataset.redesP]);n.innerHTML=L.length?botones(L,{solo:!0}):"",n.hidden=!L.length})}const usuarioDe=u=>{
-try{const x=new URL(u),p=x.pathname.replace(/^\/+|\/+$/g,"").split("/")[0];return/wa\.me|whatsapp/.test(x.hostname)?"":p?p[0]==="@"?p:"@"+p:x.hostname.replace(/^www\./,"")}catch{return""}};function siguenos(L,max){
-return limpiar(L).slice(0,max||4).map(x=>(x.red==="web"?"Web":RED[x.red][0])+(usuarioDe(x.url)?" "+usuarioDe(x.url):"")).join(" · ")}async function mias(rpc,o){if(o=o||{},typeof rpc!="function")return[];
-const leer2=async f=>{try{const d=await rpc(f);return limpiar(d&&d.lista)}catch{return[]}},P=o.persona?await leer2("cfx_redes_persona_mias"):[];return P.length?P:leer2("cfx_redes_mias")}async function bajoQR(nodo,o){
-if(!nodo)return"";nodo.hidden=!0;const t=siguenos(await mias((o||{}).rpc,o));return nodo.textContent=t?"Síguenos: "+t:"",nodo.hidden=!t,t}const redes={RED,detectar,botones,editor:editorRedes,publico,
-deViejas,limpiar,equipo,unWa,conViejas,siguenos,mias,bajoQR};function transfCopiable(nodo,texto,o){o=o||{};const txt=String(texto||"").trim();if(nodo.textContent="",!txt)return;const sinPuntos=v=>v.replace(
-/\b(\d{1,2})\.?(\d{3})\.?(\d{3})\s*-\s*([\dkK])\b/g,"$1$2$3-$4");txt.split(`
+s":o.titulo,solo:o.solo}),nodo.hidden=!limpiar(L).length,unWa(nodo,o.viejo)},v=typeof o.viejo=="string"?document.querySelector(o.viejo):o.viejo,wa=v&&o.rpc&&o.llave&&(String(v.getAttribute("href")||v.
+dataset.wa||"").match(/wa\.me\/(\d+)/)||[])[1];if(pinta(wa?conViejas([{red:"whatsapp",url:"https://wa.me/"+wa,auto:!0}],o.respaldo):o.respaldo||[]),!(!o.rpc||!o.llave))try{const L=await o.rpc("cfx_red\
+es_publicas",{p_llave:String(o.llave)});limpiar(L).length?pinta(conViejas(L,o.respaldo)):wa&&pinta(o.respaldo||[])}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"vitrina · redes"),wa&&pinta(o.respaldo||
+[])}}async function editorRedes(nodo,o){if(!nodo)return;o=o||{},estilosR();let D={lista:[],dueno:!0};nodo.innerHTML='<p class="muted">'+IC("⏳ ","arena")+"Cargando…</p>";const P=!!o.persona;try{D=await o.
+rpc(P?"cfx_redes_persona_mias":"cfx_redes_mias")||D}catch(e){window.CFX_ERRORES&&CFX_ERRORES.falla(e,"vitrina"),nodo.innerHTML='<p class="muted">'+IC("⚠️ ","alerta","ambar")+esc(e.message||e)+"</p\
+>";return}const viejas=limpiar(o.viejas),guardada=limpiar(D.lista).some(x=>!x.auto);let L=conViejas(D.lista,viejas),pend=null,cambio=!guardada&&L.length>0;const toast=t=>window.CFX_AVISO?CFX_AVISO(t):
+window.Core&&Core.toast?Core.toast(t):null,pintar=()=>{const fila=(x,i)=>'<div class="cfx-re-fila" style="--cfx-red-c:'+RED[x.red][1]+'"><i>'+RED[x.red][2]+"</i><b>"+esc(RED[x.red][0])+'<br><span clas\
+s="muted" style="font-weight:600">'+esc(nombreDe(x))+"</span></b>"+(D.dueno?(i?'<button type="button" class="alt small" data-re="sube" data-i="'+i+'" aria-label="Subir">↑</button>':"")+'<button type\
+="button" class="alt small" data-re="quita" data-i="'+i+'" aria-label="Quitar '+esc(RED[x.red][0])+'">'+IC("✕","cerrar","solo")+"</button>":"")+"</div>";nodo.innerHTML='<div class="cfx-re">'+(D.dueno?
+'<label for="cfxReIn"><b>Pega el link de tu perfil</b></label><p class="muted" style="margin:2px 0 6px;font-size:13px">Instagram, TikTok, Facebook, YouTube, WhatsApp, X, Threads, LinkedIn… La reconoce\
+mos sola.</p><div class="cfx-re-in"><input id="cfxReIn" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="instagram.com/tutienda o @tutienda"><but\
+ton type="button" class="ok" data-re="suma">➕ Agregar</button></div><p class="cfx-re-det" id="cfxReDet" aria-live="polite"></p><div class="cfx-re-ch" id="cfxReCh" hidden></div>':'<p class="muted">So\
+lo el dueño cambia las redes. Así se ven en la página del negocio:</p>')+'<div style="margin-top:10px">'+(L.length?L.map(fila).join(""):'<p class="muted">Aún no agregas redes.</p>')+"</div>"+(L.length?
+'<p style="margin:14px 0 6px;font-weight:800">'+(P?IC("👀 ","ojo")+"Así se ven junto a tu nombre":IC("👀 ","ojo")+"Así se ve en tu página")+"</p>"+botones(L):"")+(D.dueno?'<button type="button"\
+ class="ok" data-re="guarda" style="width:100%;margin-top:12px;min-height:46px"'+(cambio?"":" disabled")+">"+IC("💾 ","guardar")+"Guardar mis redes</button>":"")+"</div>";const inp=nodo.querySelector(
+"#cfxReIn");inp&&(inp.oninput=()=>{const d=detectar(inp.value),det=nodo.querySelector("#cfxReDet"),ch=nodo.querySelector("#cfxReCh");pend=d,ch.hidden=!(d&&!d.red&&d.usuario),ch.innerHTML=ch.hidden?"":
+Object.keys(URLDE).map(k=>'<button type="button" class="alt" data-re="usu" data-r="'+k+'" style="--cfx-red-c:'+RED[k][1]+'">'+esc(RED[k][0])+"</button>").join(""),det.innerHTML=d?d.red?'<span style="c\
+olor:'+RED[d.red][1]+'">'+RED[d.red][2].replace('width="22" height="22"','width="16" height="16" style="vertical-align:-3px"')+"</span> <b>"+esc(RED[d.red][0])+"</b> · "+esc(d.nombre)+(d.aviso?"<br>"+
+IC("⚠️","alerta","ambar en")+" "+esc(d.aviso):" "+IC("✓","check","en")):IC("⚠️ ","alerta","ambar")+esc(d.aviso||""):""},inp.onkeydown=e=>{e.key==="Enter"&&(e.preventDefault(),sumar())})},sumar=d=>{
+if(d=d||pend,!d||!d.red)return toast(d&&d.aviso?d.aviso:"Pega un link primero");if(L.some(x=>x.url===d.url))return toast("Ya estaba");if(d.red==="whatsapp"&&L.some(x=>x.red==="whatsapp"))return toast(
+"Ya tienes WhatsApp en tus redes: deja uno solo");if(L.length>=12)return toast("Máximo 12 redes");L.push({red:d.red,url:d.url}),pend=null,cambio=!0,pintar();const i=nodo.querySelector("#cfxReIn");i&&
+i.focus()};nodo.onclick=async e=>{const b=e.target.closest("[data-re]");if(!b||b.disabled)return;const a=b.dataset.re,i=+b.dataset.i;if(a==="suma")return sumar();if(a==="usu")return sumar(deUsuario(b.
+dataset.r,pend&&pend.usuario));if(a==="quita")return L.splice(i,1),cambio=!0,pintar();if(a==="sube")return L.splice(i-1,0,L.splice(i,1)[0]),cambio=!0,pintar();if(a==="guarda"){b.disabled=!0;try{const r=await o.
+rpc(P?"cfx_redes_persona_guardar":"cfx_redes_guardar",{p_lista:L});L=limpiar((r||{}).lista||L),cambio=!1,toast(P?"✅ Tus redes quedaron junto a tu nombre":"✅ Redes guardadas: ya salen en tu página"),
+pintar(),o.alGuardar&&o.alGuardar(L)}catch(er){window.CFX_ERRORES&&CFX_ERRORES.falla(er,"vitrina"),b.disabled=!1,toast("⚠️ "+(er.message||er))}}},pintar()}async function equipo(raiz,o){if(o=o||{},
+!raiz||!o.rpc||!o.llave)return;let M={};try{M=await o.rpc("cfx_redes_equipo",{p_llave:String(o.llave)})||{}}catch{return}raiz.querySelectorAll("[data-redes-p]").forEach(n=>{const L=limpiar(M[n.dataset.
+redesP]);n.innerHTML=L.length?botones(L,{solo:!0}):"",n.hidden=!L.length})}const usuarioDe=u=>{try{const x=new URL(u),p=x.pathname.replace(/^\/+|\/+$/g,"").split("/")[0];return/wa\.me|whatsapp/.test(x.
+hostname)?"":p?p[0]==="@"?p:"@"+p:x.hostname.replace(/^www\./,"")}catch{return""}};function siguenos(L,max){return limpiar(L).slice(0,max||4).map(x=>(x.red==="web"?"Web":RED[x.red][0])+(usuarioDe(x.url)?
+" "+usuarioDe(x.url):"")).join(" · ")}async function mias(rpc,o){if(o=o||{},typeof rpc!="function")return[];const leer2=async f=>{try{const d=await rpc(f);return limpiar(d&&d.lista)}catch{return[]}},
+P=o.persona?await leer2("cfx_redes_persona_mias"):[];return P.length?P:leer2("cfx_redes_mias")}async function bajoQR(nodo,o){if(!nodo)return"";nodo.hidden=!0;const t=siguenos(await mias((o||{}).rpc,o));
+return nodo.textContent=t?"Síguenos: "+t:"",nodo.hidden=!t,t}const redes={RED,detectar,botones,editor:editorRedes,publico,deViejas,limpiar,equipo,unWa,conViejas,siguenos,mias,bajoQR};function transfCopiable(nodo,texto,o){
+o=o||{};const txt=String(texto||"").trim();if(nodo.textContent="",!txt)return;const sinPuntos=v=>v.replace(/\b(\d{1,2})\.?(\d{3})\.?(\d{3})\s*-\s*([\dkK])\b/g,"$1$2$3-$4");txt.split(`
 `).map(x=>x.trim()).filter(Boolean).forEach(x=>{const i=x.indexOf(": "),l=i>0&&i<30?x.slice(0,i):"",v0=l?x.slice(i+2).trim():x,v=/rut/i.test(l)||/^\d{1,2}\.\d{3}\.\d{3}-[\dkK]$/.test(v0)?sinPuntos(v0):
 v0,f=document.createElement("div");f.className="cfx-tc-f",f.style.cssText="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--cfx-borde,#8883)";const t=document.createElement(
 "div");if(t.style.cssText="flex:1;min-width:0;overflow-wrap:anywhere",l){const e=document.createElement("small");e.style.cssText="display:block;opacity:.7",e.textContent=l,t.appendChild(e)}t.appendChild(
