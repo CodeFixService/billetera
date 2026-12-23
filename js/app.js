@@ -285,6 +285,8 @@
   async function vInicio() {
     if (!S.cargado) pintar(el('div', { class: 'vacio' }, el('div', { class: 'spinner', style: 'margin:30px auto' })));
     let t;
+    // G227 🚀 el resumen de la caja y las cuentas por pagar salen a la vez que el tablero (gastos_fijos_aplicar ya terminó: va antes, en cargarModulos)
+    const pCaja = rpc('resumen_caja', { p_mes: null }).catch(() => null), pPagar = mod('cuentas_pagar') && esDueno() ? rpc('cpp_pronto').catch(() => null) : null;
     try { t = await rpc('tablero'); local.set('lc-tablero-' + S.uid, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); t = local.get('lc-tablero-' + S.uid, null); if (!t) throw e; }
     const dif = t.recuperado_mes - t.recuperado_mes_pasado;
     const nodos = [];
@@ -298,7 +300,7 @@
         el('a', { class: 'kpi', href: '#clientes/atrasados', style: 'text-decoration:none;color:inherit' }, el('div', { class: 't' }, 'Atrasados'), el('div', { class: 'v rojo' }, pesos(t.atrasados.monto)), el('div', { class: 't' }, t.atrasados.n + ' clientes')),
         el('div', { class: 'kpi' }, el('div', { class: 't' }, 'Recuperado este mes'), el('div', { class: 'v verde' }, pesos(t.recuperado_mes)),
           el('div', { class: 't' }, t.recuperado_mes_pasado || dif ? (dif >= 0 ? '▲ ' : '▼ ') + pesos(Math.abs(dif)) + ' vs mes pasado' : 'Este mes'))));
-    const rc = await rpc('resumen_caja', { p_mes: null }).catch(() => null);
+    const rc = await pCaja;
     if (rc) {
       const entra = rc.ingresos + rc.cobros, bal = entra - rc.gastos;
       nodos.push(el('a', { class: 'tarjeta', href: '#caja', style: 'display:block;color:inherit;text-decoration:none' },
@@ -310,7 +312,7 @@
     }
     const p = S.st.pendientes || {};
     // G104 📤 cuentas por pagar que vencen en 3 días (o ya vencidas)
-    if (mod('cuentas_pagar') && esDueno()) { const cp = await rpc('cpp_pronto').catch(() => null);
+    if (pPagar) { const cp = await pPagar;
       if (cp && cp.n) nodos.push(el('a', { class: 'banda ' + (cp.vencidas ? 'error' : 'info'), href: '#pagar', style: 'text-decoration:none' }, '📤 ' + cp.n + (cp.n === 1 ? ' cuenta por pagar' : ' cuentas por pagar') + (cp.vencidas ? ' (' + cp.vencidas + ' vencida' + (cp.vencidas > 1 ? 's' : '') + ')' : ' vence pronto') + ' · ' + pesos(cp.total), el('span', { class: 'btn chico' }, 'Ver'))); }
     if (p.soporte) nodos.push(el('a', { class: 'banda info', href: '#soporte', style: 'text-decoration:none' }, '💬 Soporte te respondió', el('span', { class: 'btn chico' }, 'Ver')));
     if (p.comprobantes) nodos.push(el('a', { class: 'banda info', href: '#comprobantes', style: 'text-decoration:none' }, '🧾 ' + p.comprobantes + ' comprobante' + (p.comprobantes > 1 ? 's' : '') + ' por revisar', el('span', { class: 'btn chico' }, 'Revisar')));
