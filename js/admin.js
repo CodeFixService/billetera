@@ -11,7 +11,7 @@
   const PLAN = { pro: 'Pro', prueba: 'Prueba Pro', free: 'Free' };
   const L = (x) => (Array.isArray(x) ? x : []); // listas que pueden faltar si la base de datos es antigua
   const bdVieja = (cfg) => Number((cfg && cfg.version_bd) || 0) < LC.BD;
-  const salir = async () => { await sb.auth.signOut().catch(() => {}); location.replace('../../#ingresar'); };
+  const salir = async () => { await LC.cerrarSesion(); location.replace('../../#ingresar'); };
   $('#salir').onclick = salir;
 
   async function arrancar() {

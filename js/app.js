@@ -23,9 +23,9 @@
 
   // ================= Arranque =================
   async function arrancar() {
-    const { data } = await sb.auth.getSession();
-    if (!data.session) { location.replace('../#ingresar'); return; }
-    S.uid = data.session.user.id; S.email = data.session.user.email;
+    const ses = await LC.sesion();
+    if (!ses) { location.replace('../#ingresar'); return; }
+    S.uid = ses.user.id; S.email = ses.user.email;
     await bloqueoLocal();
     usarCola(); await migrarColaVieja().catch(() => {});
     LC.registrarSW();
@@ -138,7 +138,7 @@
       const velo = el('div', { class: 'velo', style: 'align-items:center' }, el('div', { class: 'dialogo', style: 'max-width:340px' },
         el('h2', { class: 'centro' }, '🔒 Billetera bloqueada'), msg, puntos,
         el('div', { class: 'teclado' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'].map((k) => k ? el('button', { type: 'button', onclick: () => tecla(k) }, k) : el('span'))),
-        el('button', { class: 'btn texto ancho mt', type: 'button', onclick: async () => { local.del('lc-bloqueo-' + S.uid); await sb.auth.signOut(); location.replace('../#ingresar'); } }, 'Olvidé mi PIN (cerrar sesión)')));
+        el('button', { class: 'btn texto ancho mt', type: 'button', onclick: async () => { local.del('lc-bloqueo-' + S.uid); await LC.cerrarSesion(); location.replace('../#ingresar'); } }, 'Olvidé mi PIN (cerrar sesión)')));
       document.body.append(velo);
     });
   }
@@ -147,7 +147,8 @@
   // ================= Datos =================
   const COLS_CLI = 'id,nombre,apodo,telefono,rut,nota,limite,estado,bloqueado,fuera_de_plan,saldo,prox_venc,atrasado,puntaje,ultimo_mov,link_codigo,link_bloqueado,creado,link_pago';
   async function cargarClientes() {
-    const { data, error: e } = await sb.from('clientes').select(COLS_CLI).neq('estado', 'borrado').order('nombre').limit(5000);
+    LC.sinRed();
+    const { data, error: e } = await LC.todas(() => sb.from('clientes').select(COLS_CLI).neq('estado', 'borrado').order('nombre').order('id'));
     if (e) throw LC.traducir(e);
     S.clientes = data; S.cargado = true;
     local.set('lc-clientes-' + S.uid, data);
@@ -161,7 +162,11 @@
   }
   const cliente = (id) => S.clientes.find((c) => c.id === id);
   let refrescoPendiente = null;
-  function refrescarVista() { clearTimeout(refrescoPendiente); refrescoPendiente = setTimeout(() => { if (!document.querySelector('.velo')) router(true); }, 400); }
+  function refrescarVista() { clearTimeout(refrescoPendiente); refrescoPendiente = setTimeout(() => { if (!document.querySelector('.velo') && !ocupada()) router(true); }, 400); }
+  // G226: no se repinta sola mientras se escribe (borraba el monto o los Ajustes a medio llenar) ni con una hoja de Más abierta (dibujaba el menú encima).
+  let escrito = false;
+  $('#vista').addEventListener('input', (e) => { if (e.target.type !== 'search') escrito = true; });
+  const ocupada = () => escrito || S.vista === 'anotar' || destino !== vista;
 
   function tiempoReal() {
     const id = S.neg.id;
@@ -245,7 +250,7 @@
   function router(silencioso) {
     const h = location.hash.slice(1) || 'inicio';
     const [v, a, b] = h.split('/');
-    S.vista = v;
+    S.vista = v; escrito = false; if (silencioso !== true) destino = vista;
     document.querySelectorAll('#nav a').forEach((x) => x.classList.toggle('activo', x.dataset.v === v || (v === 'cliente' && x.dataset.v === 'clientes') ||
       (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas'].includes(v) && x.dataset.v === 'mas')));
     const vistas = { inicio: vInicio, caja: vCaja, clientes: vClientes, cliente: vCliente, anotar: vAnotar, mas: vMas, comprobantes: vComprobantes, reportes: vReportes,
@@ -262,6 +267,8 @@
     if (destino !== vista && l[0] && l[0].tagName === 'H2') l = l.slice(1);
     vaciar(destino).append(...l); LC.centrarActivos(destino);
   }
+  // G226: una pantalla lenta no se dibuja encima de otra a la que ya se pasó.
+  const sigueAqui = () => { const h = location.hash; return () => location.hash === h; };
   const enHoja = (fn) => (z) => { destino = z; Promise.resolve(fn()).catch(error); };
   const fueraHoja = () => { destino = vista; };
   const soloDueno = () => { if (!esDueno()) { pintar(el('div', { class: 'vacio' }, el('span', { class: 'ico' }, '🔒'), 'Solo el dueño de la billetera puede ver esto.')); return true; } return false; };
@@ -283,9 +290,11 @@
 
   // ================= INICIO =================
   async function vInicio() {
+    const aqui = sigueAqui();
     if (!S.cargado) pintar(el('div', { class: 'vacio' }, el('div', { class: 'spinner', style: 'margin:30px auto' })));
     let t;
     try { t = await rpc('tablero'); local.set('lc-tablero-' + S.uid, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); t = local.get('lc-tablero-' + S.uid, null); if (!t) throw e; }
+    if (!aqui()) return;
     const dif = t.recuperado_mes - t.recuperado_mes_pasado;
     const nodos = [];
     const bus = buscador(); if (bus) nodos.push(bus);  // G189 🔎 buscador universal arriba del inicio
@@ -552,12 +561,12 @@
             if (!otra) return false;
             r = await conCarga(() => escribir('crear_cliente', { ...params, p_forzar: true }));
           }
-          await cargarClientes();
+          await cargarClientes().catch(() => {});
           toast('Cliente creado ✓' + (r.sin_pin ? ' · Define su PIN antes de enviarle el link' : ''));
           location.hash = 'cliente/' + r.id;
         } else {
           await conCarga(() => escribir('editar_cliente', { p_id: c.id, p_nombre: nombre, p_apodo: f.apodo.value, p_telefono: tel, p_rut: rut, p_nota: f.nota.value, p_limite: lim }));
-          await cargarClientes(); toast('Guardado ✓'); router(true);
+          await cargarClientes().catch(() => {}); toast('Guardado ✓'); router(true);
         }
         return true;
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'PLAN' || e.pista === 'COLA') { error(e); return true; } mostrarError(e); return false; }
@@ -577,15 +586,15 @@
       el('label', { class: 'check mt', for: 'autc' }, aut, 'Mis clientes me autorizaron a registrar sus datos.'), res),
     [{ texto: 'Cancelar', valor: null }, { texto: 'Guardar todos', clase: 'primario', valor: true, antes: async () => {
       if (!aut.checked) { res.textContent = 'Marca la casilla de autorización'; return false; }
-      const datos = [...filas.children].map((r) => [...r.children].map((i) => i.value.trim())).filter((r) => r[0]);
+      const datos = [...filas.children].map((r) => [...r.children].map((i) => i.value.trim()).concat(r)).filter((r) => r[0]);
       if (!datos.length) { res.textContent = 'Escribe al menos un nombre'; return false; }
       let ok = 0; const malos = [];
       await conCarga(async () => {
-        for (const [n, t, s] of datos) {
+        for (const [n, t, s, fila] of datos) {
           try {
             const r = await escribir('crear_cliente', { p_nombre: n, p_apodo: null, p_telefono: V.telefono(t), p_rut: null, p_nota: null, p_limite: null, p_pin: null, p_saldo_inicial: s ? Math.round(Number(s)) : 0, p_forzar: false, p_autorizado: true });
-            if (r.duplicado) malos.push(n + ': ya existe'); else ok++;
-          } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') { ok++; continue; } malos.push(n + ': ' + LC.traducir(e).message); if (e.pista === 'PLAN') break; }
+            if (r.duplicado) malos.push(n + ': ya existe'); else { ok++; fila.remove(); }  // G226: la fila guardada sale de la lista (al reintentar se creaba 2 veces)
+          } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') { ok++; fila.remove(); continue; } malos.push(n + ': ' + LC.traducir(e).message); if (e.pista === 'PLAN') break; }
         }
       });
       local.set('lc-autoriza', true);
@@ -632,9 +641,9 @@
 
   async function pMovimientos(c, cuerpo) {
     cuerpo.append(el('div', { class: 'vacio' }, el('div', { class: 'spinner', style: 'margin:auto' })));
-    const [{ data, error: e }, estFiados] = await Promise.all([sb.from('movimientos').select('*').eq('cliente', c.id).order('fecha', { ascending: false }).limit(300),
+    const [{ data, error: e }, estFiados] = navigator.onLine === false ? [{ error: { message: 'Failed to fetch' } }] : await Promise.all([sb.from('movimientos').select('*').eq('cliente', c.id).order('fecha', { ascending: false }).limit(300),
       rpc('estado_fiados', { p_cliente: c.id }).catch(() => [])]);
-    if (e) throw LC.traducir(e);
+    if (e) { vaciar(cuerpo).append(el('div', { class: 'vacio' }, LC.traducir(e).message)); return; }  // G226: quedaba cargando para siempre
     const pagos = Object.fromEntries((estFiados || []).map((x) => [x.id, x]));
     const pend = cola().filter((m) => m.cliente === c.id);
     vaciar(cuerpo);
@@ -708,7 +717,7 @@
       if (!mot) return;
       try {
         await conCarga(() => m.venta ? escribir('anular_venta_cuotas', { p_venta: m.venta, p_motivo: mot }) : escribir('anular_movimiento', { p_id: m.id, p_motivo: mot }));
-        await cargarClientes(); toast('Anulado ✓'); router(true);
+        await cargarClientes().catch(() => {}); toast('Anulado ✓'); router(true);
       } catch (e) { error(e); }
     } else if (r === 'reclamo') {
       const mantener = el('select', null, el('option', { value: '1' }, 'Mantener el cargo (es correcto)'), el('option', { value: '0' }, 'Anular el cargo (el cliente tiene razón)'));
@@ -716,12 +725,13 @@
       const ok = await dialogo('Responder reclamo', el('div', null, el('p', { class: 'sutil' }, 'Reclamo: ' + (m.reclamo_motivo || '')), el('div', { class: 'campo' }, mantener), el('div', { class: 'campo' }, txt)),
         [{ texto: 'Cancelar', valor: null }, { texto: 'Responder', clase: 'primario', valor: true }]);
       if (!ok) return;
-      try { await conCarga(() => escribir('responder_reclamo', { p_mov: m.id, p_mantener: mantener.value === '1', p_comentario: txt.value })); await cargarClientes(); await refrescarEstado(); toast('Respuesta enviada ✓'); router(true); } catch (e) { error(e); }
+      try { await conCarga(() => escribir('responder_reclamo', { p_mov: m.id, p_mantener: mantener.value === '1', p_comentario: txt.value })); await cargarClientes().catch(() => {}); await refrescarEstado().catch(() => {}); toast('Respuesta enviada ✓'); router(true); } catch (e) { error(e); }
     }
   }
 
   // ---------- Cuotas ----------
   async function pCuotas(c, cuerpo) {
+    LC.sinRed();
     const { data: ventas, error: e } = await sb.from('ventas_cuotas').select('*, cuotas(*)').eq('cliente', c.id).order('creado', { ascending: false });
     if (e) throw LC.traducir(e);
     const hoy = hoyISO();
@@ -744,7 +754,7 @@
         v.estado !== 'anulada' && (esDueno() || v.creado_por === S.uid) ? el('button', { class: 'btn peligro chico mt', type: 'button', onclick: async () => {
           const mot = await pedirTexto('Anular venta en cuotas', 'Motivo', { min: 5, max: 100, boton: 'Anular', clase: 'rojo', ayuda: 'Si ya hubo abonos, quedan a favor del cliente o pagan otras deudas.' });
           if (!mot) return;
-          try { await conCarga(() => escribir('anular_venta_cuotas', { p_venta: v.id, p_motivo: mot })); await cargarClientes(); toast('Venta anulada'); router(true); } catch (er) { error(er); }
+          try { await conCarga(() => escribir('anular_venta_cuotas', { p_venta: v.id, p_motivo: mot })); await cargarClientes().catch(() => {}); toast('Venta anulada'); router(true); } catch (er) { error(er); }
         } }, 'Anular venta') : null));
     }
   }
@@ -795,7 +805,7 @@
       } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') { error(e); return true; } err.textContent = LC.traducir(e).message; return false; }
     } }]);
     if (!res) return;
-    await cargarClientes();
+    await cargarClientes().catch(() => {});
     const c2 = cliente(c.id) || c;
     const mov = { tipo: 'abono', signo: -1, monto: res.monto, fecha: new Date().toISOString(), medio: medio === 'otro' ? 'link de pago' : medio, descripcion: 'Pago de ' + (m.descripcion || 'fiado') };
     toast((res.al_dia ? 'Fiado pagado ✓' : 'Abono de ' + pesos(res.monto) + ' ✓') + ' · Saldo ' + pesos(res.saldo), { accion: { texto: '🧾 Recibo' + (prem() ? '' : ' 🔒'), fn: () => enviarRecibo(mov, c2) } });
@@ -835,7 +845,7 @@
     if (!ok) return;
     try {
       const r = await conCarga(() => escribir('pagar_cuota', { p_id: uuid(), p_venta: v.id, p_numero: q.numero, p_medio: medio, p_confirmar: true }));
-      await cargarClientes();
+      await cargarClientes().catch(() => {});
       const c2 = cliente(c.id) || c;
       const mov = { tipo: 'abono', signo: -1, monto: r.monto, fecha: new Date().toISOString(), medio: medio === 'otro' ? 'link de pago' : medio, descripcion: 'Cuota ' + q.numero + ' de ' + v.n + ' · ' + v.descripcion };
       toast('Cuota ' + q.numero + ' pagada ✓ · Saldo ' + pesos(r.saldo), { accion: { texto: '🧾 Recibo' + (prem() ? '' : ' 🔒'), fn: () => enviarRecibo(mov, c2) } });
@@ -893,7 +903,7 @@
     } }]);
     if (!r) return;
     if (enCola) { error(new LC.ErrorApp('Guardado sin internet ⏳ Se subirá solo.', 'COLA')); return; }
-    await cargarClientes(); toast('Venta en cuotas creada ✓');
+    await cargarClientes().catch(() => {}); toast('Venta en cuotas creada ✓');
     if (c.telefono && await confirmar('¿Enviar el detalle?', '¿Quieres mandarle el calendario de cuotas por WhatsApp?', 'Enviar')) {
       const cal = calendario(Math.round(Number(total.value)), Math.round(Number(pie.value || 0)), Number(n.value), frec.value, primera.value).map((q) => '• Cuota ' + q.n + ': ' + pesos(q.monto) + ' el ' + fechaCorta(q.vence)).join('\n');
       abrir(wa(c.telefono, 'Hola ' + primerNombre(c.nombre) + ', te dejo el detalle de tu compra en ' + S.neg.nombre + ' (' + desc.value + '):\n' + cal + '\n\nPuedes ver tu cuenta aquí: ' + linkDe(c)));
@@ -905,7 +915,7 @@
   async function pDatos(c, cuerpo) {
     const { data: recs } = await sb.from('recordatorios').select('canal,tono,at').eq('cliente', c.id).order('at', { ascending: false }).limit(10);
     const acc = (t, fn, clase) => el('button', { class: 'item', type: 'button', onclick: fn }, el('span', { class: 'crece ' + (clase || '') }, t), el('span', { class: 'sutil' }, '›'));
-    const est = async (accion, msg) => { try { await conCarga(() => rpc('estado_cliente', { p_id: c.id, p_accion: accion })); await cargarClientes(); await refrescarEstado(); toast(msg); router(true); } catch (e) { error(e); } };
+    const est = async (accion, msg) => { try { await conCarga(() => rpc('estado_cliente', { p_id: c.id, p_accion: accion })); await cargarClientes().catch(() => {}); await refrescarEstado().catch(() => {}); toast(msg); router(true); } catch (e) { error(e); } };
     cuerpo.append(
       el('div', { class: 'tarjeta' },
         dato('Teléfono', V.telBonito(c.telefono) || '—'), dato('RUT', c.rut ? V.rutBonito(c.rut) : '—'), dato('Nota interna', c.nota || '—'),
@@ -918,7 +928,7 @@
         conPro(acc('💳 Link de pago propio de este cliente', async () => {
           const v = await pedirTexto('Link de pago de ' + c.nombre, 'Link (Mercado Pago u otro)', { valor: c.link_pago || '', max: 300, placeholder: 'https://mpago.la/…', ayuda: 'Vacío = usa el link general de tus Ajustes. Útil si cada cliente paga un monto distinto.' });
           if (v == null) return;
-          try { await conCarga(() => escribir('guardar_link_pago_cliente', { p_id: c.id, p_link: v })); await cargarClientes(); toast(v ? 'Link de pago guardado ✓' : 'Usará el link general ✓'); router(true); } catch (e) { error(e); }
+          try { await conCarga(() => escribir('guardar_link_pago_cliente', { p_id: c.id, p_link: v })); await cargarClientes().catch(() => {}); toast(v ? 'Link de pago guardado ✓' : 'Usará el link general ✓'); router(true); } catch (e) { error(e); }
         }), 'El link de pago propio por cliente es Pro. El link general de tus Ajustes es gratis.'),
         c.fuera_de_plan ? acc('🔓 Incluir en el plan (si hay cupo)', () => est('incluir', 'Cliente incluido ✓')) : null,
         c.estado === 'activo' && !c.fuera_de_plan ? (c.bloqueado ? acc('✅ Permitir fiar de nuevo', () => est('desbloquear', 'Listo ✓')) : acc('🚫 Solo cobro (no fiarle más)', () => est('bloquear', 'Ahora es solo cobro'))) : null,
@@ -927,7 +937,7 @@
         esDueno() ? acc('🗑️ Borrar cliente', async () => {
           const conf = await pedirTexto('Borrar cliente', 'Escribe "' + c.nombre + '" para confirmar', { boton: 'Borrar', clase: 'rojo', ayuda: 'Solo con saldo $0. Se borran sus datos personales; los movimientos quedan anónimos para que tus totales cuadren.' });
           if (!conf) return;
-          try { await conCarga(() => escribir('borrar_cliente', { p_id: c.id, p_confirmacion: conf })); await cargarClientes(); toast('Cliente borrado'); location.hash = 'clientes'; } catch (e) { error(e); }
+          try { await conCarga(() => escribir('borrar_cliente', { p_id: c.id, p_confirmacion: conf })); await cargarClientes().catch(() => {}); toast('Cliente borrado'); location.hash = 'clientes'; } catch (e) { error(e); }
         }, 'rojo') : null),
       el('h3', null, 'Recordatorios enviados'),
       el('div', { class: 'lista' }, (recs || []).length ? recs.map((r) => el('div', { class: 'item', style: 'cursor:default' }, el('span', { class: 'crece' }, (r.canal === 'push' ? '🔔 Aviso' : '💬 WhatsApp') + ' · ' + r.tono), el('span', { class: 'sutil' }, fechaHora(r.at))))
@@ -960,7 +970,7 @@
       try { await conCarga(() => rpc('link_cliente', { p_id: id, p_regenerar: false, p_pin: pin })); toast('PIN cambiado ✓. Avísale a tu cliente.'); } catch (e) { error(e); }
     } else if (r === 'nuevo') {
       if (!await confirmar('¿Generar un link nuevo?', 'El link anterior dejará de funcionar al instante. Úsalo si el link se compartió con otra persona o se bloqueó.', 'Generar')) return;
-      try { await conCarga(() => rpc('link_cliente', { p_id: id, p_regenerar: true, p_pin: null })); await cargarClientes(); toast('Link nuevo listo ✓'); compartirLink(id); } catch (e) { error(e); }
+      try { await conCarga(() => rpc('link_cliente', { p_id: id, p_regenerar: true, p_pin: null })); await cargarClientes().catch(() => {}); toast('Link nuevo listo ✓'); compartirLink(id); } catch (e) { error(e); }
     }
   }
 
@@ -1170,7 +1180,7 @@
       await cargarClientes().catch(() => {});
       location.hash = 'cliente/' + c.id;
       toast((mov.tipo === 'cargo' ? 'Fiado ' : 'Abono ') + pesos(monto) + ' ✓ · Saldo ' + pesos(r.saldo), { accion: { texto: 'Deshacer', fn: async () => {
-        try { await escribir('anular_movimiento', { p_id: mov.id, p_motivo: 'Deshecho al instante' }); await cargarClientes(); toast('Deshecho'); router(true); } catch (e) { error(e); }
+        try { await escribir('anular_movimiento', { p_id: mov.id, p_motivo: 'Deshecho al instante' }); await cargarClientes().catch(() => {}); toast('Deshecho'); router(true); } catch (e) { error(e); }
       } } });
       refrescarEstado().catch(() => {});
     } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app');
@@ -1276,11 +1286,14 @@
 
   // ================= COMPROBANTES =================
   async function vComprobantes(arg) {
+    LC.sinRed();
+    const aqui = sigueAqui();
     const todos = arg === 'todos';
     let q = sb.from('comprobantes').select('id,cliente,monto,fecha,comentario,foto_path,estado,motivo,creado,revisado_at').order('creado', { ascending: false }).limit(100);
     if (!todos) q = q.eq('estado', 'pendiente');
     const { data, error: e } = await q;
     if (e) throw LC.traducir(e);
+    if (!aqui()) return;
     const lista = el('div', { class: 'col' });
     if (!data.length) lista.append(el('div', { class: 'lista' }, el('div', { class: 'vacio' }, el('span', { class: 'ico' }, '🧾'), todos ? 'Sin comprobantes.' : 'No hay comprobantes por revisar.')));
     for (const k of data) {
@@ -1306,7 +1319,7 @@
     pintar(el('div', { class: 'fila entre mb' }, el('h2', { style: 'margin:0' }, 'Comprobantes'),
       el('a', { class: 'btn chico', href: todos ? '#comprobantes' : '#comprobantes/todos' }, todos ? 'Solo pendientes' : 'Ver todos')),
     el('p', { class: 'sutil' }, 'Antes de aprobar, revisa que la plata haya llegado a tu cuenta. Las fotos se borran solas a los ' + (S.st.config.dias_comprobantes || 30) + ' días.'),
-    fxMin(lista, '[data-cp]', { buscar: 'Buscar calificación…', clave: 'bil-comprobantes', fecha: true, orden: [['', 'Recientes'], ['antiguo', 'Antiguos'], ['monto', 'Mayor monto']],
+    fxMin(lista, '[data-cp]', { buscar: 'Buscar comprobante…', clave: 'bil-comprobantes', fecha: true, orden: [['', 'Recientes'], ['antiguo', 'Antiguos'], ['monto', 'Mayor monto']],
       grupos: [{ k: 'est', t: 'Estado', op: [['pendiente', 'Por revisar'], ['aprobado', 'Aprobado'], ['rechazado', 'Rechazado']] }],
       alElegir: (k, v) => { if (k === 'est' && v && v !== 'pendiente' && !todos) location.hash = '#comprobantes/todos'; } }), lista,
     esDueno() ? el('button', { class: 'btn texto ancho mt', type: 'button', onclick: async () => {
@@ -1334,7 +1347,7 @@
         await conCarga(() => rpc('revisar_comprobante', { p_id: k.id, p_aprobar: false, p_monto: null, p_motivo: mot.value + (det.value ? ': ' + det.value : '') }));
         toast('Comprobante rechazado');
       }
-      await Promise.all([cargarClientes(), refrescarEstado()]); router(true);
+      await Promise.all([cargarClientes(), refrescarEstado()]).catch(() => {}); router(true);
     } catch (e) { error(e); }
   }
 
@@ -1433,7 +1446,8 @@
   }
 
   async function estadoCuentaPDF(c) {
-    const { data: movs } = await sb.from('movimientos').select('*').eq('cliente', c.id).is('anulado_at', null).order('fecha');
+    const { data: movs, error: em } = await LC.todas(() => sb.from('movimientos').select('*').eq('cliente', c.id).is('anulado_at', null).order('fecha').order('id'));
+    if (em) return error(em);  // G226: salía un estado de cuenta sin movimientos
     const w = window.open('', '_blank');
     if (!w) { toast('Permite las ventanas emergentes para generar el PDF', { error: true }); return; }
     const d = w.document;
@@ -1459,6 +1473,13 @@
     setTimeout(() => w.print(), 300);
   }
 
+  // G226: guardar SIN cerrar la ventana: si el servidor lo rechaza, el motivo sale ahí y no se pierde lo escrito. err.cola = quedó ⏳ sin internet.
+  const alGuardar = (err, fn) => async () => {
+    err.textContent = '';
+    try { await conCarga(fn); return true; } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app');
+      if (e.pista === 'COLA' || e.pista === 'PLAN') { err.cola = true; error(e); return true; }
+      err.textContent = LC.traducir(e).message; return false; }
+  };
   // ================= PRODUCTOS =================
   async function vProductos() {
     if (soloDueno()) return;
@@ -1468,13 +1489,14 @@
       const nom = el('input', { maxlength: 30, value: p ? p.nombre : '' }), pre = el('input', { type: 'number', inputmode: 'numeric', min: 1, value: p ? p.precio : '' });
       const cos = el('input', { type: 'number', inputmode: 'numeric', min: 0, placeholder: 'Opcional', value: p && p.costo != null ? p.costo : '' });
       const sto = el('input', { type: 'number', inputmode: 'numeric', min: 0, placeholder: 'Opcional', value: p && p.stock != null ? p.stock : '' });
+      const err = el('div', { class: 'error' });
       const ok = await dialogo(p ? 'Editar producto' : 'Nuevo producto', el('div', null, el('div', { class: 'campo' }, el('label', null, 'Nombre'), nom), el('div', { class: 'campo' }, el('label', null, 'Precio de venta'), pre),
         el('div', { class: 'grid2' }, el('div', { class: 'campo' }, el('label', null, '¿Cuánto te costó?'), cos), el('div', { class: 'campo' }, el('label', null, '¿Cuántos tienes?'), sto)),
-        el('p', { class: 'sutil' }, 'Con costo ves tu ganancia; con stock se descuenta solo al vender desde Caja.')),
-        [{ texto: 'Cancelar', valor: null }, { texto: 'Guardar', clase: 'primario', valor: true }]);
-      if (!ok) return;
-      try { await conCarga(() => escribir('guardar_producto', { p_id: p ? p.id : null, p_nombre: nom.value, p_precio: V.monto(pre.value),
-        p_costo: cos.value === '' ? null : Math.round(Number(cos.value)), p_stock: sto.value === '' ? null : Math.round(Number(sto.value)) })); vProductos(); } catch (e) { error(e); }
+        el('p', { class: 'sutil' }, 'Con costo ves tu ganancia; con stock se descuenta solo al vender desde Caja.'), err),
+        // G226: el stock va solo si se cambió (-1 = dejar el que hay): editar el precio borraba lo vendido mientras tanto.
+        [{ texto: 'Cancelar', valor: null }, { texto: 'Guardar', clase: 'primario', valor: true, antes: alGuardar(err, () => escribir('guardar_producto', { p_id: p ? p.id : null, p_nombre: nom.value, p_precio: V.monto(pre.value),
+          p_costo: cos.value === '' ? null : Math.round(Number(cos.value)), p_stock: p && sto.value === String(p.stock == null ? '' : p.stock) ? -1 : sto.value === '' ? null : Math.round(Number(sto.value)) })) }]);
+      if (ok) vProductos();
     };
     const mover = async (i, d) => { const ids = S.productos.map((p) => p.id); const j = i + d; if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]]; try { await escribir('ordenar_productos', { p_ids: ids }); vProductos(); } catch (e) { error(e); } };
     pintar(el('div', { class: 'fila entre mb' }, el('h2', { style: 'margin:0' }, 'Productos frecuentes'), el('span', { class: 'tag' }, S.productos.length + ' de ' + lim)),
@@ -1564,7 +1586,7 @@
           if (datos.banco.email && !V.email(datos.banco.email)) throw new Error('Correo de transferencia inválido');
           if (prem() && datos.plantilla_propia && V.prohibida(datos.plantilla_propia)) throw new Error('El mensaje no puede contener "' + V.prohibida(datos.plantilla_propia) + '"');
           await conCarga(() => escribir('guardar_negocio', { p: datos }));
-          await refrescarEstado(); toast('Guardado ✓');
+          escrito = false; await refrescarEstado().catch(() => {}); toast('Guardado ✓');
         } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (e.pista === 'COLA') return error(e); err.textContent = LC.traducir(e).message; }
       } }, 'Guardar'),
       el('div', { class: 'tarjeta mt' }, el('h2', null, 'Tus datos'), el('p', { class: 'sutil' }, 'Descarga todo lo que tienes en la billetera (es tu derecho, en cualquier plan).'),
@@ -1662,7 +1684,11 @@
   }
   // ================= AVISOS =================
   async function vAvisos() {
-    const { data } = await sb.from('notificaciones').select('*').order('creado', { ascending: false }).limit(60);
+    LC.sinRed();
+    const aqui = sigueAqui();
+    const { data, error: ea } = await sb.from('notificaciones').select('*').order('creado', { ascending: false }).limit(60);
+    if (ea) throw LC.traducir(ea);  // G226: decía "Sin avisos"
+    if (!aqui()) return;
     escribir('marcar_leidas').then(() => refrescarEstado()).catch(() => {});
     const quitar = async (ev, id) => {
       ev.preventDefault(); ev.stopPropagation();
@@ -1743,17 +1769,17 @@
     const s = await LC.pushActual().catch(() => null);
     if (s) await rpc('borrar_push', { p_endpoint: s.endpoint }).catch(() => {});
     ['lc-cola-', 'lc-clientes-', 'lc-estado-', 'lc-tablero-', 'lc-bloqueo-'].forEach((k) => local.del(k + S.uid));
-    await sb.auth.signOut().catch(() => {});
+    await LC.cerrarSesion();
     location.replace('../');
   }
   async function borrarCuenta() {
     if (esDueno()) {
       const conf = await pedirTexto('Borrar mi cuenta', 'Escribe "' + S.neg.nombre + '" para confirmar', { boton: 'Borrar', clase: 'rojo', ayuda: 'Tu billetera se borrará para siempre en 30 días. Antes de eso puedes recuperarla ingresando de nuevo. Te recomendamos exportar tus datos primero.' });
       if (!conf) return;
-      try { await conCarga(() => rpc('borrar_mi_cuenta', { p_confirmacion: conf })); await sb.auth.signOut(); location.replace('../'); } catch (e) { error(e); }
+      try { await conCarga(() => rpc('borrar_mi_cuenta', { p_confirmacion: conf })); await LC.cerrarSesion(); location.replace('../'); } catch (e) { error(e); }
     } else {
       if (!await confirmar('Borrar mi cuenta', 'Dejarás de ser ayudante y tu cuenta se borrará ahora.', 'Borrar', 'rojo')) return;
-      try { await conCarga(() => rpc('borrar_mi_cuenta', { p_confirmacion: '' })); await sb.auth.signOut(); location.replace('../'); } catch (e) { error(e); }
+      try { await conCarga(() => rpc('borrar_mi_cuenta', { p_confirmacion: '' })); await LC.cerrarSesion(); location.replace('../'); } catch (e) { error(e); }
     }
   }
   function aplicarTema() { const t = local.get('lc-tema', 'auto'); if (t === 'auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', t); }
@@ -1884,10 +1910,13 @@
     if (!mes && local.get('lc-caja-modo', 'mes') === 'dia') return vCajaDia(hoyISO());
     const m0 = mes && /^\d{4}-\d{2}$/.test(mes) ? mes + '-01' : mesISO(hoyISO());
     const t0 = new Date(m0 + 'T00:00:00').toISOString(), t1 = new Date(mesMas(m0, 1) + 'T00:00:00').toISOString();
+    LC.sinRed();
+    const aqui = sigueAqui();
+    // G226: todo el mes (con más de 500 movimientos, el "Día por día" mostraba los primeros días con menos plata).
     const [rc, lista, cobrosMes] = await Promise.all([rpc('resumen_caja', { p_mes: m0 }),
-      sb.from('caja').select('*').gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).limit(500),
-      sb.from('movimientos').select('id,cliente,monto,medio,fecha,descripcion').eq('tipo', 'abono').is('anulado_at', null).gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).limit(500)]);
-    if (lista.error) throw LC.traducir(lista.error);
+      LC.todas(() => sb.from('caja').select('*').gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).order('id')),
+      LC.todas(() => sb.from('movimientos').select('id,cliente,monto,medio,fecha,descripcion').eq('tipo', 'abono').is('anulado_at', null).gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).order('id'))]);
+    if (lista.error || cobrosMes.error) throw LC.traducir(lista.error || cobrosMes.error);
     // G175: los cobros de deudas (Me deben) suman arriba → también se ven en la lista, para que cuadre.
     const filas = [...lista.data, ...(cobrosMes.data || []).map((m) => ({ ...m, cobro: true }))].sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
     const entra = rc.ingresos + rc.cobros, bal = entra - rc.gastos;
@@ -1910,7 +1939,8 @@
     else if (!filasV.length) movs.append(el('div', { class: 'vacio' }, 'Ningún movimiento coincide.'));
     pend.forEach((k) => movs.append(el('div', { class: 'item', style: 'cursor:default' }, el('div', { class: 'crece' }, el('div', { class: 'nom' }, k.categoria), el('div', { class: 'sub' }, '⏳ Por subir')),
       el('div', { class: 'monto ' + (k.tipo === 'ingreso' ? 'verde' : 'rojo') }, (k.tipo === 'ingreso' ? '+' : '−') + pesos(k.monto)))));
-    filasV.forEach((k) => movs.append(filaCaja(k)));
+    filasV.slice(0, 500).forEach((k) => movs.append(filaCaja(k)));
+    if (filasV.length > 500) movs.append(el('div', { class: 'vacio' }, 'Mostrando 500 de ' + filasV.length + '. Usa el buscador o la vista por día.'));
     };
     if (window.CFX_FILTRO) fxCj = CFX_FILTRO.montar(barraCj, { buscar: 'Buscar movimiento…', clave: 'bil-caja',
       grupos: [{ k: 'tipo', t: 'Tipo', op: [['ingreso', 'Ingreso'], ['gasto', 'Gasto'], ['cobro', 'Cobro de deuda']] }, { k: 'cat', t: 'Categoría', todos: 'Todas', op: opCat, auto: true },
@@ -1924,6 +1954,7 @@
       if (k.cobro || k.tipo === 'ingreso') x.entra += k.monto; else x.sale += k.monto; x.n++; });
     const dias = Object.values(porDia).sort((x, y) => (x.dia < y.dia ? 1 : -1));
     const cerr = dias.length ? await diasCerrados() : null;
+    if (!aqui()) return;
     const listaDias = dias.length ? el('details', { class: 'tarjeta mb', id: 'cjDias', open: local.get('lc-caja-dias', true) || null, ontoggle: (e) => local.set('lc-caja-dias', e.target.open) },
       el('summary', { style: 'cursor:pointer' }, el('strong', null, '📆 Día por día (' + dias.length + (dias.length === 1 ? ' día' : ' días') + ')')),
       el('div', { class: 'lista mt' }, dias.map((x) => el('a', { class: 'item', href: '#caja/' + x.dia, style: 'color:inherit;text-decoration:none', 'data-dia': x.dia },
@@ -1974,11 +2005,14 @@
     const hoy = hoyISO(), d = esDia(dia) && dia <= hoy ? dia : hoy, esHoy = d === hoy;
     const t0 = new Date(d + 'T00:00:00').toISOString(), t1 = new Date(sumarDias(d, 1) + 'T00:00:00').toISOString();
     const verCierre = mod('cierre_caja') && diasEntre(d, hoy) <= 62;
+    LC.sinRed();
+    const aqui = sigueAqui();
     const [lista, movsCli, cie] = await conCarga(() => Promise.all([
       sb.from('caja').select('*').gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).limit(500),
       sb.from('movimientos').select('id,cliente,tipo,monto,medio,fecha,descripcion').in('tipo', ['abono', 'cargo']).is('anulado_at', null).gte('fecha', t0).lt('fecha', t1).limit(500),
       verCierre ? rpc('cierre_ver', { p_dia: d }).catch(() => null) : null]));
-    if (lista.error) throw LC.traducir(lista.error);
+    if (lista.error || movsCli.error) throw LC.traducir(lista.error || movsCli.error);  // G226: sin los cobros el balance salía menor
+    if (!aqui()) return;
     const cobros = (movsCli.data || []).filter((m) => m.tipo === 'abono').map((m) => ({ ...m, cobro: true }));
     const fiado = (movsCli.data || []).filter((m) => m.tipo === 'cargo').reduce((a, m) => a + m.monto, 0);
     const filas = [...lista.data, ...cobros].sort((x, y) => (x.fecha < y.fecha ? 1 : -1)), vivas = filas.filter((k) => !k.anulado_at);
@@ -2031,12 +2065,13 @@
       if (!prem()) return alPlan('La meta de ventas y el presupuesto de gastos son Pro.');
       const meta = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: rc.meta_ventas || '' });
       const pres = el('input', { type: 'number', inputmode: 'numeric', min: 0, value: rc.presupuesto_gastos || '' });
+      const err = el('div', { class: 'error' });
       const ok = await dialogo('Metas del mes', el('div', null,
         el('div', { class: 'campo' }, el('label', null, 'Meta de ventas e ingresos'), meta, el('div', { class: 'ayuda' }, 'Cuánto quieres vender al mes.')),
-        el('div', { class: 'campo' }, el('label', null, 'Presupuesto de gastos'), pres, el('div', { class: 'ayuda' }, 'Hasta cuánto quieres gastar. Te avisamos al llegar al 80%.'))),
-        [{ texto: 'Cancelar', valor: null }, { texto: 'Guardar', clase: 'primario', valor: true }]);
-      if (!ok) return;
-      try { await conCarga(() => escribir('guardar_metas', { p_meta: Math.round(Number(meta.value || 0)), p_presupuesto: Math.round(Number(pres.value || 0)) })); toast('Metas guardadas ✓'); router(true); } catch (e) { error(e); }
+        el('div', { class: 'campo' }, el('label', null, 'Presupuesto de gastos'), pres, el('div', { class: 'ayuda' }, 'Hasta cuánto quieres gastar. Te avisamos al llegar al 80%.')), err),
+        [{ texto: 'Cancelar', valor: null }, { texto: 'Guardar', clase: 'primario', valor: true, antes: alGuardar(err, () => escribir('guardar_metas', { p_meta: Math.round(Number(meta.value || 0)), p_presupuesto: Math.round(Number(pres.value || 0)) })) }]);
+      if (!ok || err.cola) return;
+      toast('Metas guardadas ✓'); router(true);
     };
     const vendido = rc.ingresos + rc.cobros;
     const fila = (t, actual, total, invertir) => {
@@ -2077,7 +2112,7 @@
     const r = await dialogo('Tus categorías', el('div', null,
       el('p', { class: 'sutil' }, 'Además de las categorías de siempre, puedes crear las tuyas (' + (S.st.limites.categorias ? 'hasta ' + S.st.limites.categorias : 'sin límite') + ').'),
       el('div', { class: 'lista' }, (data || []).length ? data.map((c) => el('div', { class: 'item', style: 'cursor:default' }, el('span', { class: 'crece' }, (c.tipo === 'gasto' ? '🔴 ' : '🟢 ') + c.nombre),
-        el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Borrar', onclick: async () => { await escribir('borrar_categoria', { p_id: c.id }).catch(error); document.querySelector('.velo').remove(); if (o.alCambiar) await o.alCambiar(); gestionarCategorias(o); } }, '🗑️')))
+        el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Borrar', onclick: async (ev) => { const velo = ev.currentTarget.closest('.velo'); await conCarga(() => escribir('borrar_categoria', { p_id: c.id })).catch(error); velo.remove(); if (o.alCambiar) await o.alCambiar(); gestionarCategorias(o); } }, '🗑️')))
         : el('div', { class: 'vacio' }, 'Aún no creas categorías propias.')),
       el('h3', null, 'Nueva'), el('div', { class: 'grid2' }, tipo, nom)),
     [{ texto: 'Cerrar', valor: null }, { texto: 'Agregar', clase: 'primario', valor: true }]);
@@ -2490,9 +2525,9 @@
     if (!mod('acuerdo')) return CFX_MODULOS_TIENDA && CFX_MODULOS_TIENDA.probar('acuerdo', { rpc, alCambiar: () => setTimeout(() => location.reload(), 1500) });
     const L = await conCarga(() => rpc('acuerdos_de', { p_cliente: c.id })).catch((e) => { error(e); return null; }); if (!L) return;
     const ult = L.find((a) => a.estado === 'pendiente' || a.estado === 'firmado');
-    const cal = (a) => { const r = []; const d = new Date(a.primera + 'T12:00:00'); const cuota = Math.ceil(a.monto / a.cuotas);
-      for (let k = 0; k < a.cuotas; k++) { const f = new Date(d); if (a.cada === 'mes') f.setMonth(d.getMonth() + k); else f.setDate(d.getDate() + k * (a.cada === 'semana' ? 7 : 15));
-        r.push(el('li', null, fechaCorta(f.toISOString().slice(0, 10)) + ' · ' + pesos(k === a.cuotas - 1 ? a.monto - cuota * (a.cuotas - 1) : cuota))); } return el('ol', { class: 'sutil' }, r); };
+    const cal = (a) => { const r = []; const cuota = Math.ceil(a.monto / a.cuotas);
+      for (let k = 0; k < a.cuotas; k++) {
+        r.push(el('li', null, fechaCorta(LC.fechaPago(a.primera, k, a.cada)) + ' · ' + pesos(k === a.cuotas - 1 ? a.monto - cuota * (a.cuotas - 1) : cuota))); } return el('ol', { class: 'sutil' }, r); };
     if (ult) {
       const r = await dialogo('📝 Acuerdo de ' + c.nombre, el('div', { id: 'acuVer' }, el('p', null, el('strong', null, ult.estado === 'firmado' ? '✅ Firmado por ' + ult.firma_nombre + ' el ' + fechaLarga(ult.firmado_at) : '⏳ Esperando que lo acepte en su link')),
         el('p', null, pesos(ult.monto) + ' en ' + ult.cuotas + (ult.cuotas === 1 ? ' pago' : ' cuotas')), cal(ult), ult.nota ? el('p', { class: 'sutil' }, ult.nota) : null),
@@ -2507,11 +2542,12 @@
     const cada = el('select', { id: 'acCada' }, [['mes', 'Cada mes'], ['quincena', 'Cada 15 días'], ['semana', 'Cada semana']].map(([v, t]) => el('option', { value: v }, t)));
     const nota = el('input', { id: 'acNota', maxlength: 300, placeholder: 'Opcional: ej. sin intereses' });
     const cmp = (t, i) => el('div', { class: 'campo' }, el('label', { for: i.id }, t), i);
+    const err = el('div', { class: 'error' });
     const ok = await dialogo('📝 Acuerdo de pago', el('div', null, el('p', { class: 'sutil' }, c.nombre + ' lo acepta desde su link escribiendo su nombre. Queda firmado con fecha.'),
-      cmp('Monto total', m), cmp('Cuotas', n), cmp('Primera cuota', f), cmp('Frecuencia', cada), cmp('Nota', nota)), [{ texto: 'Cancelar', valor: null }, { texto: 'Crear acuerdo', clase: 'primario', valor: 1 }]);
-    if (!ok) return;
+      cmp('Monto total', m), cmp('Cuotas', n), cmp('Primera cuota', f), cmp('Frecuencia', cada), cmp('Nota', nota), err), [{ texto: 'Cancelar', valor: null }, { texto: 'Crear acuerdo', clase: 'primario', valor: 1,
+      antes: alGuardar(err, () => escribir('acuerdo_crear', { p_cliente: c.id, p_monto: Math.round(+m.value), p_cuotas: Math.round(+n.value), p_primera: f.value || null, p_cada: cada.value, p_nota: nota.value.trim() })) }]);
+    if (!ok || err.cola) return;
     try {
-      await conCarga(() => escribir('acuerdo_crear', { p_cliente: c.id, p_monto: Math.round(+m.value), p_cuotas: Math.round(+n.value), p_primera: f.value, p_cada: cada.value, p_nota: nota.value.trim() }));
       const v = await dialogo('✅ Acuerdo creado', el('p', null, 'Mándale su link para que lo acepte.'), [{ texto: 'Después', valor: null }, { texto: '📲 Enviar link', clase: 'wsp', valor: 1 }]);
       if (v) compartirLink(c.id);
     } catch (e) { error(e); }
@@ -2599,7 +2635,7 @@
   async function vFijos() {
     if (soloDueno()) return;
     if (!mod('gastos_fijos')) return sinModulo('gastos_fijos', '🔁 Gastos fijos');
-    const L = await conCarga(() => rpc('gastos_fijos_lista')).catch((e) => { error(e); return []; });
+    const L = await conCarga(() => rpc('gastos_fijos_lista')).catch(error); if (!L) return;  // G226: si falla se avisa (mostraba la lista vacía)
     pintar(el('h2', null, '🔁 Gastos fijos'), el('p', { class: 'sutil' }, 'Se anotan solos en tu caja desde su día de cada mes.'),
       el('button', { class: 'btn primario', type: 'button', id: 'gfNuevo', onclick: () => editarFijo() }, '＋ Nuevo gasto fijo'),
       L.length ? el('div', { class: 'lista mt' }, L.map((g) => el('button', { type: 'button', class: 'item', onclick: () => editarFijo(g) }, el('span', { class: 'crece' }, g.categoria + (g.descripcion ? ' · ' + g.descripcion : ''),
@@ -2612,12 +2648,14 @@
     const mon = el('input', { id: 'gfMonto', type: 'number', inputmode: 'numeric', value: g.monto }), dia = el('input', { id: 'gfDia', type: 'number', inputmode: 'numeric', min: 1, max: 28, value: g.dia });
     const act = el('input', { id: 'gfAct', type: 'checkbox' }); act.checked = g.activo !== false;
     const cmp = (t, i) => el('div', { class: 'campo' }, el('label', { for: i.id }, t), i);
-    const r = await dialogo(g.id ? 'Editar gasto fijo' : 'Nuevo gasto fijo', el('div', null, cmp('Categoría', cat), cmp('Detalle', des), cmp('Monto', mon), cmp('Día del mes (1 a 28)', dia), el('label', null, act, ' Activo')),
-      [{ texto: 'Cancelar', valor: null }].concat(g.id ? [{ texto: '🗑️ Borrar', valor: 'b' }] : [], [{ texto: 'Guardar', clase: 'primario', valor: 1 }]));
-    if (!r) return;
+    const err = el('div', { class: 'error' });
+    const r = await dialogo(g.id ? 'Editar gasto fijo' : 'Nuevo gasto fijo', el('div', null, cmp('Categoría', cat), cmp('Detalle', des), cmp('Monto', mon), cmp('Día del mes (1 a 28)', dia), el('label', null, act, ' Activo'), err),
+      [{ texto: 'Cancelar', valor: null }].concat(g.id ? [{ texto: '🗑️ Borrar', valor: 'b' }] : [], [{ texto: 'Guardar', clase: 'primario', valor: 1,
+        antes: alGuardar(err, () => escribir('gasto_fijo_guardar', { p_id: g.id || null, p_categoria: cat.value.trim(), p_descripcion: des.value.trim(), p_monto: Math.round(+mon.value), p_dia: Math.round(+dia.value), p_activo: act.checked })) }]));
+    if (!r || err.cola) return;
     try {
       if (r === 'b') await conCarga(() => escribir('gasto_fijo_borrar', { p_id: g.id }));
-      else { await conCarga(() => escribir('gasto_fijo_guardar', { p_id: g.id || null, p_categoria: cat.value.trim(), p_descripcion: des.value.trim(), p_monto: Math.round(+mon.value), p_dia: Math.round(+dia.value), p_activo: act.checked }));
+      else {
         const n = await rpc('gastos_fijos_aplicar').catch(() => 0); toast(n > 0 ? '💾 Guardado · ' + n + ' anotado en la caja de este mes' : '💾 Guardado'); }
       vFijos();
     } catch (e) { error(e); }
@@ -2626,7 +2664,7 @@
   async function vPagar() {
     if (soloDueno()) return;
     if (!mod('cuentas_pagar')) return sinModulo('cuentas_pagar', '📤 Cuentas por pagar');
-    const L = await conCarga(() => rpc('cpp_lista')).catch((e) => { error(e); return []; });
+    const L = await conCarga(() => rpc('cpp_lista')).catch(error); if (!L) return;  // G226: si falla se avisa (decía "Debes $0")
     const hoy = hoyISO(), pend = L.filter((c) => c.estado === 'pendiente'), pag = L.filter((c) => c.estado === 'pagada');
     const tot = pend.reduce((a, c) => a + c.monto, 0);
     const en7 = sumarDias(hoy, 7);
@@ -2651,13 +2689,15 @@
     const mo = el('input', { id: 'cpMonto', type: 'number', inputmode: 'numeric', value: c.monto }), ve = el('input', { id: 'cpVence', type: 'date', value: c.vence });
     const me = el('input', { id: 'cpMensual', type: 'checkbox' }); me.checked = !!c.mensual;
     const cmp = (t, i) => el('div', { class: 'campo' }, el('label', { for: i.id }, t), i);
+    const err = el('div', { class: 'error' });
     const r = await dialogo(c.id ? 'Editar cuenta' : 'Nueva cuenta por pagar', el('div', null, cmp('Proveedor', pv), cmp('Detalle (opcional)', de), cmp('Monto', mo), cmp('Vence el', ve),
-      el('label', { class: 'fila', style: 'gap:8px' }, me, '🔁 Recordar cada mes (al pagarla se crea la del mes siguiente)')),
-      [{ texto: 'Cancelar', valor: null }].concat(c.id ? [{ texto: '🗑️ Borrar', valor: 'b' }] : [], [{ texto: 'Guardar', clase: 'primario', valor: 1 }]));
-    if (!r) return;
+      el('label', { class: 'fila', style: 'gap:8px' }, me, '🔁 Recordar cada mes (al pagarla se crea la del mes siguiente)'), err),
+      [{ texto: 'Cancelar', valor: null }].concat(c.id ? [{ texto: '🗑️ Borrar', valor: 'b' }] : [], [{ texto: 'Guardar', clase: 'primario', valor: 1,
+        antes: alGuardar(err, () => escribir('cpp_guardar', { p_id: c.id || null, p_proveedor: pv.value.trim(), p_detalle: de.value.trim(), p_monto: Math.round(+mo.value), p_vence: ve.value || null, p_mensual: me.checked })) }]));
+    if (!r || err.cola) return;
     try {
       if (r === 'b') { if (!(await confirmar('¿Borrar esta cuenta por pagar?'))) return; await conCarga(() => escribir('cpp_borrar', { p_id: c.id })); toast('🗑️ Borrada'); }
-      else { await conCarga(() => escribir('cpp_guardar', { p_id: c.id || null, p_proveedor: pv.value.trim(), p_detalle: de.value.trim(), p_monto: Math.round(+mo.value), p_vence: ve.value || null, p_mensual: me.checked })); toast('💾 Guardada'); }
+      else toast('💾 Guardada');
       vPagar();
     } catch (e) { error(e); }
   }

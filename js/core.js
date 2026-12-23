@@ -1,7 +1,7 @@
 /* Billetera · herramientas comunes (todas las pantallas). Requiere js/config.js y vendor/supabase.js. */
 (function (global) {
   'use strict';
-  const VERSION = '1.21.205';
+  const VERSION = '1.21.206';
   const BD = 100; // versión de la base de datos que necesita esta versión de la app
   const C = global.LC_CONFIG;
   const RAIZ = new URL('../', document.currentScript.src).href; // carpeta raíz de la app (termina en /)
@@ -45,6 +45,13 @@
   const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: ZONA });
   const fechaISO = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: ZONA });
   const sumarDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  // Fecha del pago k (0 = el primero) de un acuerdo. G226: partiendo un 29, 30 o 31, el mes corto cae en su último día (saltaba al mes siguiente).
+  function fechaPago(primera, k, cada) {
+    if (cada !== 'mes') return sumarDias(primera, k * (cada === 'semana' ? 7 : 15));
+    const [y, m, d] = primera.split('-').map(Number), f = new Date(Date.UTC(y, m - 1 + k, 1, 12));
+    f.setUTCDate(Math.min(d, new Date(Date.UTC(y, m + k, 0)).getUTCDate()));
+    return f.toISOString().slice(0, 10);
+  }
   const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
   function relativo(iso) {
     if (!iso) return '';
@@ -181,10 +188,37 @@
     if (/Password should be/i.test(m)) return new ErrorApp('La contraseña es muy débil: usa al menos 8 caracteres con letras y números.');
     return new ErrorApp(m, e && e.hint);
   }
+  // G226: sin internet se avisa altiro (con la sesión vencida, supabase insistía ~30 s en renovarla antes de contestar).
+  const sinRed = () => { if (navigator.onLine === false) throw new ErrorApp('Sin conexión a internet. Revisa tu señal e intenta de nuevo.', 'RED'); };
   async function rpc(nombre, params) {
+    sinRed();
     const { data, error } = await sb.rpc(nombre, params || {});
     if (error) throw traducir(error);
     return data;
+  }
+  // G226: sesión de más de 1 hora sin internet: supabase tarda y después dice "sin sesión" (mandaba a ingresar de nuevo).
+  // Si la sesión sigue guardada y este teléfono ya abrió esa billetera, se entra con la copia; una anulada de verdad se borra sola.
+  async function sesion() {
+    const guardada = () => { const s = local.get('lc-auth', null); return s && s.user && local.get('lc-estado-' + s.user.id, null) ? s : null; };
+    const pedida = sb.auth.getSession(), plazo = navigator.onLine === false ? 0 : 4000;
+    const r = guardada() ? await Promise.race([pedida, new Promise((ok) => setTimeout(ok, plazo))]) : await pedida;
+    if (r && r.data.session) return r.data.session;
+    return !r || r.error ? guardada() : null;
+  }
+  // G226: sin internet la sesión quedaba guardada y al volver entraba sola.
+  async function cerrarSesion() {
+    await Promise.race([sb.auth.signOut().catch(() => {}), new Promise((ok) => setTimeout(ok, navigator.onLine === false ? 0 : 5000))]);
+    local.del('lc-auth');
+  }
+  // G226: el servidor entrega máximo 1000 filas por consulta: se piden todas de a 1000. pedir() arma la consulta (con orden fijo).
+  async function todas(pedir) {
+    const filas = [];
+    for (let i = 0; i < 20000; i += 1000) {
+      const { data, error } = await pedir().range(i, i + 999);
+      if (error) return { data: null, error };
+      filas.push(...data); if (data.length < 1000) break;
+    }
+    return { data: filas, error: null };
   }
   async function funcion(body, token) {
     const r = await fetch(C.SUPABASE_URL + '/functions/v1/enviar', {
@@ -226,18 +260,20 @@
   function dialogo(titulo, contenido, botones, opts) {
     opts = opts || {};
     return new Promise((resolve) => {
+      let ocupado = false;  // G226: mientras se guarda, otro toque no guarda de nuevo (2 comprobantes, 2 clientes…) ni se cierra a medias
       const velo = el('div', { class: 'velo' });
       const cerrar = (v) => { velo.remove(); document.removeEventListener('keydown', esc); resolve(v); };
-      const esc = (e) => { if (e.key === 'Escape' && !opts.fijo) cerrar(null); };
+      const esc = (e) => { if (e.key === 'Escape' && !opts.fijo && !ocupado) cerrar(null); };
       const caja = el('div', { class: 'dialogo', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
         el('h2', null, titulo), contenido,
         el('div', { class: 'botones' }, (botones || [{ texto: 'Cerrar', valor: null }]).map((b) =>
           el('button', { class: 'btn ' + (b.clase || ''), type: 'button', onclick: async () => {
-            if (b.antes) { try { const ok = await b.antes(); if (ok === false) return; } catch (e) { error(e); return; } }
+            if (ocupado) return;
+            if (b.antes) { ocupado = true; try { const ok = await b.antes(); if (ok === false) return; } catch (e) { error(e); return; } finally { ocupado = false; } }
             cerrar(b.valor);
           } }, b.texto))));
       velo.append(caja);
-      velo.addEventListener('click', (e) => { if (e.target === velo && !opts.fijo) cerrar(null); });
+      velo.addEventListener('click', (e) => { if (e.target === velo && !opts.fijo && !ocupado) cerrar(null); });
       document.addEventListener('keydown', esc);
       document.body.append(velo);
       const f = caja.querySelector('input, textarea, select'); if (f && !opts.sinFoco) setTimeout(() => f.focus(), 50);
@@ -416,8 +452,8 @@
   document.querySelectorAll('[data-ico]').forEach((n) => { try { vaciar(n).append(ico(n.dataset.ico, n.closest('.nav') ? 24 : 20)); } catch (e) { /* queda el emoji */ } });
 
   global.LC = {
-    VERSION, BD, ico, centrarActivos, TEXTOS_DEF, PLANES_DEF, texto, plan, C, RAIZ, sb, $, el, vaciar, TEMAS, ICONOS, aplicarColor, pesos, fechaCorta, fechaLarga, hora, fechaHora, hoyISO, fechaISO, sumarDias, diasEntre, relativo, iniciales, colorDe, norm,
-    V, ErrorApp, traducir, rpc, funcion, uuid, toast, cargando, conCarga, dialogo, confirmar, pedirTexto, error, copiar, wa, abrir,
+    VERSION, BD, ico, centrarActivos, TEXTOS_DEF, PLANES_DEF, texto, plan, C, RAIZ, sb, $, el, vaciar, TEMAS, ICONOS, aplicarColor, pesos, fechaCorta, fechaLarga, hora, fechaHora, hoyISO, fechaISO, sumarDias, fechaPago, diasEntre, relativo, iniciales, colorDe, norm,
+    V, ErrorApp, traducir, rpc, sinRed, sesion, cerrarSesion, todas, funcion, uuid, toast, cargando, conCarga, dialogo, confirmar, pedirTexto, error, copiar, wa, abrir,
     achicarImagen, FOTO, blobADataURL, pushSoportado, suscribirPush, pushActual, esIOS, instalada, instalar, registrarSW, versionMenor, revisarVersion, actualizarAhora, repararApp,
     local, perfil, descargar, csv, alPlan: null, alSesion: null, alBloqueo: null,
   };

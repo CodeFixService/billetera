@@ -269,7 +269,7 @@
       el('button', { class: 'btn texto ancho', type: 'button', onclick: salir }, 'Cerrar sesión')));
   }
 
-  async function salir() { await sb.auth.signOut().catch(() => {}); local.del('lc-pendiente'); cabeceraSesion(false); location.hash = ''; verPortada(); toast('Sesión cerrada'); }
+  async function salir() { await LC.cerrarSesion(); local.del('lc-pendiente'); cabeceraSesion(false); location.hash = ''; verPortada(); toast('Sesión cerrada'); }
 
   // ---------- Rutas ----------
   let recuperando = false;
