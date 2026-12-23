@@ -394,3 +394,93 @@ table.uso td.r { text-align: right; font-variant-numeric: tabular-nums; }
 .medios-ico { display: flex; gap: 6px; }
 .medios-ico .chip.medio { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 4px; border-radius: 14px; white-space: normal; text-align: center; line-height: 1.15; font-size: .8em; }
 .medios-ico .medio-i { font-size: 1.35em; line-height: 1; }
+
+/* ===== G228 📐 Todo cuadradito (medido con centromando/pruebas/alineado.js). Solo aspecto. ===== */
+/* Letra de color: legible en claro y oscuro (variables de tema.css). El verde de los botones no cambia. */
+:root { --cfx-marca-osc: 78%; }
+a:not([class]), .btn.texto, .tag.marca, .ic-caja, .banda.info, table.comparar :is(th, td):last-child, .lp-plan li::before { color: var(--cfx-marca-tx, color-mix(in srgb, var(--marca) 72%, var(--texto))); }
+.rojo:not(.btn, .tile, .avatar, .ic-caja, .ic-e, .barra), .btn.peligro, .banda.error, .campo .error { color: var(--cfx-mal-tx, var(--deuda)); }
+.verde:not(.btn, .tile, .avatar, .ic-e, .barra) { color: var(--cfx-ok-tx, var(--ok)); }
+.naranjo:not(.btn, .tile, .avatar, .ic-e, .barra), .banda.aviso { color: var(--cfx-aviso-tx, var(--aviso)); }
+.lp-final .btn { color: color-mix(in srgb, var(--marca) 78%, #000); }
+/* Lo apagado (Pro, anulado) sigue apagado pero se lee. */
+.bloq-pro { opacity: .7; --texto-2: var(--texto); }
+.burbuja.anulado, .copiar-fila[style*="opacity"] { opacity: .88 !important; --texto-2: var(--texto); }
+/* Ícono y texto de un botón: una sola separación (se sumaban dos) y del color de la letra si el botón es de color. */
+.btn > .ic-e:first-child { margin-right: 0; }
+.btn:is(.primario, .verde, .rojo, .wsp) .ic-e { color: inherit !important; }
+.acciones .btn .ic-e { margin: 0; }
+.item > span:first-child:not(.crece):has(> .ic-e:only-child) { margin-right: -12px; }
+/* Montos enteros: nunca partidos en dos líneas; en una tarjeta angosta la letra baja un poco. */
+.kpi { container-type: inline-size; }
+.kpi .v { font-size: clamp(14px, 17cqi, 1.25em); line-height: 1.45; white-space: nowrap; }
+.grid3:not(:has(.v.rojo)) > .kpi .v { font-size: 1.25em; }
+.kpi:is(.hero) .v, .kpi .v:not(:is(.rojo, .verde, .naranjo)) { white-space: normal; }
+.fila.entre > span + strong, .copiar-fila > strong { white-space: nowrap; flex: none; }
+@media (max-width: 480px) { .tarjeta > .grid3 strong { font-size: min(1em, 4.1vw); white-space: nowrap; } }
+.grid2 > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 359px) {
+  .grid3:has(> .kpi .v.rojo) { grid-template-columns: 1fr 1fr; }
+  .grid3:has(> .kpi .v.rojo) > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+/* Listas: el nombre se lee; si no cabe junto al monto o los botones, estos bajan a la derecha. */
+.item .nom, .item .sub { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-width: 480px) {
+  .item:has(> .crece .nom, > .crece.nom) { flex-wrap: wrap; row-gap: 6px; }
+  .item:has(> .crece .nom, > .crece.nom) > .crece { flex: 1 1 100px; }
+  .item:has(> .crece .nom, > .crece.nom) > .crece + * { margin-left: auto; }
+}
+@media (max-width: 374px) {
+  .item:has(> .monto + :is(.btn, .btn-icono)) > .crece { flex-basis: calc(100% - 60px); }
+  .item:has(> .btn-icono ~ .btn-icono) > .crece { flex-basis: 100%; }
+}
+/* Encabezados y filas "texto · dato": nada partido a mitad de palabra. */
+.fila.entre:has(> h2):not(:has(> .btn-icono)), .mb > .fila.entre { flex-wrap: wrap; row-gap: 4px; }
+.fila.entre:has(> h2):not(:has(> .btn-icono)) > :last-child:not(h2), .mb > .fila.entre > strong { margin-left: auto; }
+.mb > .fila.entre > span + strong { white-space: normal; flex: 0 1 auto; }
+@media (max-width: 480px) { .mb > .fila.entre > span + strong { font-size: .9em; } }
+.fila.entre > .btn-icono + h2 { flex: 1; text-align: center; }
+.fila.mb:has(> .btn-icono + .avatar) { flex-wrap: wrap; }
+.fila.mb > .avatar + .crece { flex: 1 1 130px; }
+.fila.mb > .avatar + .crece + .btn { margin-left: auto; }
+.fila.entre + .barra { margin-top: 6px; }
+:is(.fila, .item, .copiar-fila) > .tag { white-space: nowrap; flex: none; }
+.fila.entre.mt:has(> a + a) { flex-wrap: wrap; row-gap: 4px; }
+.fila.entre.mt > a { white-space: nowrap; }
+/* ¿Reconoces estos cargos?: el texto a todo el ancho y Sí / No abajo, del mismo ancho. */
+.copiar-fila:has(> .btn + .btn) { flex-wrap: wrap; }
+.copiar-fila:has(> .btn + .btn) > .crece { flex: 1 1 100%; }
+.copiar-fila:has(> .btn + .btn) > .btn { flex: 1; }
+/* Botones chicos: 40 px para el dedo. */
+.btn.chico { min-height: 40px; }
+label:not(.check) > input[type=checkbox] { vertical-align: -4px; }
+/* Ventana con 3 botones o más: todos a la vista, de a dos (antes había que deslizar para ver "Anular"). */
+@media (max-width: 480px) {
+  .dialogo .botones:has(> :nth-child(3)) { flex-wrap: wrap; }
+  .dialogo .botones:has(> :nth-child(3)) > .btn { flex: 1 1 calc(50% - 5px); padding: 0 8px; line-height: 1.2; }
+  /* Medios de pago parejos, de a dos (igual que en Venta). */
+  .medios-ico { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+}
+/* Ficha del cliente con 5 acciones: 3 arriba y 2 abajo, sin una suelta. */
+.acciones:has(> :nth-child(5)) { grid-template-columns: repeat(6, 1fr); }
+.acciones:has(> :nth-child(5)) > * { grid-column: span 2; }
+.acciones:has(> :nth-child(5)) > :nth-child(n + 4) { grid-column: span 3; }
+@media (min-width: 700px) { .acciones:has(> :nth-child(5)) { grid-template-columns: repeat(5, 1fr); } .acciones:has(> :nth-child(5)) > :nth-child(n) { grid-column: auto; } }
+/* Lo último de una tarjeta termina en su relleno; ayudas del mismo tamaño en todas partes. */
+.tarjeta > :last-child, .tarjeta > div:last-child > :last-child:is(p, .campo) { margin-bottom: 0; }
+.ayuda { font-size: .8em; color: var(--texto-2); }
+.btn + p.sutil { margin-top: 8px; }
+@media (min-width: 900px) { .dos-col.mt { align-items: stretch; } }
+/* Portada: los globos se quedan junto al teléfono (se cortaban en el borde de la página) y no tapan montos ni botones. */
+:has(> .lp-tel) { position: relative; width: min(320px, 86vw); margin-inline: auto; }
+.lp-tel .item.item.item { flex-wrap: nowrap; }
+.lp-burbuja.b1 { top: -3%; }
+.lp-burbuja.b2 { top: auto; bottom: 20%; }
+@media (max-width: 420px) {
+  .lp-burbuja.b2 { bottom: -2%; }
+  .lp-burbuja.b3 { left: auto; right: -4%; bottom: auto; top: 8%; }
+}
+/* Link del cliente: guía de tallas, garantías y ofertas separadas entre sí. */
+#portal > div:not([class]) > div:not([class]):not(:empty) ~ div:not([class]):not(:empty) { margin-top: 12px; }
+/* ☰ Más a 320 px: "Billeteras conectadas" sin partir. */
+@media (max-width: 340px) { html .cfx-fila .cfx-fila-t b { font-size: 14px; } }
