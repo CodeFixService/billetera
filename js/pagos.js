@@ -99,89 +99,91 @@ uenta",t.tipo],["N° de cuenta",t.numero],["Correo",t.correo]].filter(x=>x[1]),p
 k==="anual")&&!obligatorio&&!miSub;ren||(o._renovar=!1);const precio=x=>x.k==="meses"?x.p*x.m:x.p,cajaCupon=pr&&/^equipos_/.test(pr.clave||"")?"":cupon?'<div class="cp-cupon on"><span>'+IC("🏷️","\
 etiqueta","solo")+"</span><b>Cupón "+esc(cupon.codigo)+" · −"+cupon.pct+'%<small>Ya está descontado del total</small></b><button type="button" data-sincupon>Quitar</button></div>':'<div class="cp\
 -cupon"><span>'+IC("🏷️","etiqueta","solo")+'</span><input id="cpCupon" placeholder="¿Tienes cupón?" autocapitalize="characters" autocomplete="off" aria-label="Cupón de descuento"><button type="bu\
-tton" data-cupon>Aplicar</button></div>';if(caja.innerHTML="<h2>"+(obligatorio?IC("🚀 ","cohete")+"Activa tu cuenta":pr?esc(pr.nombre):IC("⭐ ","estrella","oro")+"Hazte Premium")+"</h2>"+lib+subHtml()+
-prueba()+(obligatorio?"<p>Para empezar a usar la app haz tu primer pago. Te da "+esc(plan.d)+"; después puedes seguir en Premium o quedar en la versión gratis.</p>":"")+(mp?'<div class="cp-pasos tre\
-s"><div>Toca Pagar</div><div>Paga en '+AUTO[medio]+"</div><div>Se activa solo</div></div>":'<div class="cp-pasos"><div>Paga el total</div><div>Saca un pantallazo</div><div>Súbelo aquí</div><div>Espera\
- 5–10 min</div></div>')+(u&&u.estado==="rechazado"&&!AUTO[u.medio]?'<div class="cp-err">Tu último comprobante fue rechazado: '+esc(u.motivo||"")+"</div>":"")+'<div class="cp-planes">'+L.map((x,i)=>'\
-<div class="cp-plan'+(x===plan?" on":"")+'" data-p="'+i+'"><b>'+esc(x.t)+"<small>"+esc(x.d)+'</small></b><span class="cp-precio">'+(x.p?cupon&&x.k!=="otro"?"<s>"+pesos(precio(x))+"</s>"+pesos(conCupon(
-precio(x))):pesos(precio(x)):"")+"</span></div>").join("")+"</div>"+(plan.k==="otro"?'<label for="cpOtro">Monto a pagar</label><input id="cpOtro" type="number" inputmode="numeric" min="1" placeholder=\
-"Ej: 10000">':"")+cajaCupon+(medios.length>1?'<div class="cp-tabs">'+medios.map(m=>'<button type="button" data-m="'+m+'" class="'+(m===medio?"on":"")+'">'+NOMBRE_MEDIO[m]+"</button>").join("")+"</div>":
-"")+'<small class="cfx-regla">'+IC("⚡ ","rayo")+"Mercado Pago o "+IC("💳","tarjeta","en")+" Webpay: se activa al tiro · "+IC("🔗","enlace","en")+" Link o "+IC("🏦","banco","en")+" transferenc\
-ia: "+IC("⏳","arena","en")+" lo revisa una persona y recién ahí se activa.</small>"+(mp?'<div class="cp-caja"><div id="cpDesglose">'+desglose()+"</div>"+(ren?'<label class="cp-renovar" style="disp\
-lay:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px"><input type="checkbox" id="cpRenovar"'+(o._renovar?" checked":"")+' style="width:auto;min-height:0"> '+IC("🔁 ","repetir")+"Renovar s\
-olo "+cada(plan.k)+" (se cobra a tu tarjeta; lo quitas cuando quieras)</label>"+(o._renovar?'<label for="cpMpCorreo">Correo de tu cuenta de Mercado Pago</label><input id="cpMpCorreo" type="email" inpu\
-tmode="email" autocomplete="email" value="'+esc(o._mpCorreo||e.yo&&e.yo.email||"")+'">':""):"")+(obligatorio||plan.k==="inicio"||o._renovar?"":'<label class="cp-regalo" style="display:flex;gap:8px;ali\
-gn-items:center;margin:8px 0;font-size:14px"><input type="checkbox" id="cpRegalo"'+(o._regalo?" checked":"")+' style="width:auto;min-height:0"> '+IC("🎁 ","regalo")+"Es para otra cuenta (te damos un\
-a key para regalar)</label>")+(medio==="flow"?'<button type="button" class="cp-mp cp-flow" data-mp>'+IC("💳 ","tarjeta")+"Pagar con Webpay</button>":o._renovar?'<button type="button" class="cp-mp" d\
-ata-mp>'+IC("🔁 ","repetir")+"Autorizar en Mercado Pago</button>":'<button type="button" class="cp-mp" data-mp>'+IC("⚡ ","rayo")+"Pagar con Mercado Pago</button>")+(o._renovar?'<div class="cp-ayud\
-a">Autorizas tu tarjeta <b>1 vez</b> en Mercado Pago (entra con la cuenta de ese correo). Se cobra sola '+cada(plan.k)+" y tu plan se extiende solo (te llega un aviso)."+(cupon?" El cupón es solo para\
- un pago suelto.":"")+'</div><p class="cp-err" id="cpErr"></p></div>'+(pr?"":keyHtml)+pie:"")+(o._renovar?"":'<div class="cp-ayuda">'+(medio==="flow"?"Pagas en Flow con Webpay (débito, crédito o prepa\
-go), transferencia o MACH.":"Pagas con tarjeta, débito o saldo de Mercado Pago.")+' Al terminar vuelves a la app y tu plan <b>se activa solo, al tiro</b> (te llega un aviso). Sin comprobante.</div><p\
- class="cp-err" id="cpErr"></p></div>'+(pr?"":keyHtml)+pie):'<div class="cp-caja"><div id="cpDesglose">'+desglose()+'</div><div class="cp-fila"><button type="button" data-copiar>'+IC("📋 ","portapap\
-eles")+"Copiar monto</button>"+(medio==="link"&&url?'<a class="cp-btn" href="'+esc(url)+'" target="_blank" rel="noopener">'+IC("🔗 ","enlace")+"Abrir link de pago</a>":"")+"</div>"+(medio==="transfe\
-rencia"?'<div class="cp-ayuda">Copia cada dato, abre la app de tu banco y pégalo (mantén presionado el campo → <b>Pegar</b>). La transferencia no tiene cargo extra.</div>'+datos.map((x,i)=>'<div c\
-lass="cp-dato"><span>'+x[0]+"</span><b>"+esc(x[1])+"</b>"+(/^(Banco|Tipo de cuenta)$/.test(x[0])?"":'<button type="button" data-d="'+i+'">Copiar</button>')+"</div>").join(""):url?'<div class="cp-ayuda\
-">Toca <b>Copiar monto</b>, abre el link y pega el total donde dice monto.'+(pc?" El cargo por pago online ("+String(pc).replace(".",",")+" %) lo cobra la plataforma de pago; por transferencia no se c\
-obra.":"")+"</div>":'<div class="cp-err">Este plan aún no tiene link de pago. Elige otro plan o escríbenos por el chat.</div>')+'</div><label for="cpFoto">Pantallazo del comprobante</label><input id\
-="cpFoto" type="file" accept="image/*">'+(foto?'<img class="cp-vista" alt="Comprobante" src="'+foto+'">':"")+'<label for="cpPagado">Monto que pagaste</label><input id="cpPagado" type="number" inputmod\
-e="numeric" value="'+(monto()||"")+'"><p class="cp-err" id="cpErr"></p><button type="button" class="cp-si" data-enviar style="width:100%">Enviar comprobante</button>'+(pr?"":keyHtml)+pie),plan.k==="ot\
-ro"){const i=caja.querySelector("#cpOtro");i.value=o._otro||"",i.oninput=()=>{o._otro=i.value,refrescar()}}const pg=caja.querySelector("#cpPagado");pg&&(o._pagado&&(pg.value=o._pagado),pg.oninput=ev=>{
-o._pagado=ev.target.value});const mc=caja.querySelector("#cpMpCorreo");mc&&(mc.oninput=()=>{o._mpCorreo=mc.value});const ci=caja.querySelector("#cpCupon");ci&&(ci.onkeydown=ev=>{ev.key==="Enter"&&(ev.
-preventDefault(),caja.querySelector("[data-cupon]").click())})};AUTO[medio]&&plan.k==="otro"&&(medio=medios.find(m=>!AUTO[m])||medio),pintar(),caja.addEventListener("change",async ev=>{if(ev.target.id===
-"cpRenovar"){o._renovar=ev.target.checked,o._pagado="",pintar();return}if(!(ev.target.id!=="cpFoto"||!ev.target.files[0]))try{foto=await achicar(ev.target.files[0]),pintar()}catch(x){window.CFX_ERRORES&&
-CFX_ERRORES.falla(x,"pagos"),caja.querySelector("#cpErr").textContent=x.message}}),caja.addEventListener("click",async ev=>{const b=ev.target.closest("[data-p],[data-m],[data-copiar],[data-d],[data-en\
-viar],[data-cupon],[data-sincupon],[data-key],[data-mp],[data-subq],[data-subrev],[data-motivo]");if(b){if("subq"in b.dataset&&pr&&miSub&&miSub.estado!=="pendiente"&&!b.dataset.listo){const z=b.closest(
-".cp-sub");if(!z||z.querySelector("[data-motivo]"))return;b.insertAdjacentHTML("afterend",'<p style="margin:8px 0 4px;font-size:13px"><b>¿Por qué lo quitas?</b></p><div class="cp-fila" style="flex-wra\
-p:wrap">'+["Muy caro","No lo uso","Le falta algo","Solo quería probar","Otro motivo"].map(t2=>'<button type="button" data-motivo="'+esc(t2)+'">'+esc(t2)+"</button>").join("")+"</div>");return}if(b.dataset.
-motivo){const err=caja.querySelector("#cpSubErr");b.disabled=!0;try{const r=await o.rpc("cfx_modulo_baja",{p_item:pr.clave,p_motivo:b.dataset.motivo});if(r&&r.oferta_meses&&window.CFX_DIALOGO&&await window.
-CFX_DIALOGO.confirmar("🎁 Quédate y te regalamos "+r.oferta_meses+(r.oferta_meses===1?" mes":" meses")+" gratis de "+pr.nombre+". Tu renovación sigue igual.",{si:"Me quedo"})){const q2=await o.rpc(
-"cfx_modulo_quedarse",{p_item:pr.clave});return window.CFX_DIALOGO&&window.CFX_DIALOGO.avisar("🎉 ¡Gracias por quedarte! "+pr.nombre+" activo hasta el "+fechaL(q2.hasta)+"."),o.alPagar&&o.alPagar(),
-abrir(o)}const q=caja.querySelector("[data-subq]");q&&(q.dataset.listo="1",q.click())}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err&&(err.textContent=x&&x.message||String(x)),b.disabled=
-!1}return}if(b.dataset.p)plan=L[+b.dataset.p],o._pagado="",pintar();else if("cupon"in b.dataset){const cod=caja.querySelector("#cpCupon").value.trim().toUpperCase();if(!cod){caja.querySelector("#cpCup\
-on").focus();return}try{if(pr){const c2=await o.rpc("cfx_modulo_cupon_ver",{p_codigo:cod,p_item:pr.clave});if(c2.tipo!=="pct")throw new Error("Este cupón regala meses: actívalo en 🧩 Módulos → 🏷️ Ten\
-go un cupón.");cupon={codigo:cod,pct:c2.pct}}else cupon={codigo:cod,pct:await o.rpc("cfx_cupon_ver",{p_codigo:cod})};o._pagado="",pintar()}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),caja.
-querySelector("#cpErr").textContent=x&&x.message||String(x)}}else if("sincupon"in b.dataset)cupon=null,o._pagado="",pintar();else{if("key"in b.dataset)return;if("subq"in b.dataset||"subrev"in b.dataset){
-const err=caja.querySelector("#cpSubErr");if("subq"in b.dataset&&window.CFX_DIALOGO&&!await window.CFX_DIALOGO.confirmar("¿Quitar la renovación automática? Lo que pagaste sigue activo hasta que venza."))
-return;b.disabled=!0;try{if("subq"in b.dataset){const r=await o.rpc("cfx_mp_sub_quitar",{p_producto:pr?pr.clave:null});if(!r||!r.ok)throw new Error(r&&r.error||"Mercado Pago no respondió")}else{const r=await o.
-rpc("cfx_mp_revisar");if(r&&r.aprobado){armarListo(caja,r.pago),obligatorio=!1,clearInterval(vigia),o.alPagar&&o.alPagar();return}}return abrir(o)}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pag\
-os"),err&&(err.textContent=x&&x.message||String(x)),b.disabled=!1}}else if("mp"in b.dataset&&o._renovar){const err=caja.querySelector("#cpErr"),txt=b.textContent,correo=((caja.querySelector("#cpMpCorr\
-eo")||{}).value||"").trim();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(correo)){err.textContent="Escribe el correo de tu cuenta de Mercado Pago";return}b.disabled=!0,b.textContent="Abriendo Mercado Pago\
-…";try{const r=await o.rpc("cfx_mp_suscribir",{p_periodo:plan.k,p_producto:pr?pr.clave:null,p_email:correo,p_volver:location.href.split("#")[0]});if(!r||!r.ok)throw new Error(r&&r.error||"Mercado Pa\
-go no respondió");mpMarca(!0),location.href=r.url}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err.textContent=x&&x.message||String(x),b.disabled=!1,b.textContent=txt}}else if("mp"in b.dataset){
-const err=caja.querySelector("#cpErr"),txt=b.textContent;b.disabled=!0,b.textContent="Abriendo "+AUTO[medio]+"…";try{const rg=caja.querySelector("#cpRegalo");o._regalo=!!(rg&&rg.checked);const r=await o.
-rpc(medio==="flow"?"cfx_flow_pagar":"cfx_mp_pagar",{p_periodo:plan.k,p_meses:plan.k==="meses"?plan.m:null,p_producto:pr?pr.clave:null,p_cupon:cupon?cupon.codigo:null,p_volver:location.href.split("#")[0],
-...o._regalo?{p_regalo:!0}:{}});if(r&&r.aprobado){armarListo(caja,(await o.rpc("cfx_mp_revisar").catch(()=>({}))).pago),obligatorio=!1,clearInterval(vigia),o.alPagar&&o.alPagar();return}if(!r||!r.ok)throw new Error(
-r&&r.error||AUTO[medio]+" no respondió");mpMarca(!0),location.href=r.url}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err.textContent=x&&x.message||String(x),b.disabled=!1,b.textContent=
-txt}}else if(b.dataset.m)medio=b.dataset.m,o._pagado="",pintar();else if("copiar"in b.dataset)await copiar(String(monto())),b.textContent="✓ Monto copiado";else if(b.dataset.d)await copiar(String(datos[+b.
-dataset.d][1])),caja.querySelectorAll("[data-d]").forEach(x=>{x.textContent="Copiar"}),b.textContent="✓ Copiado";else{const err=caja.querySelector("#cpErr"),pagado=Math.round(Number(caja.querySelector(
-"#cpPagado").value||0));if(!foto){err.textContent="Sube el pantallazo del comprobante";return}if(pagado<1){err.textContent="Escribe el monto que pagaste";return}if(plan.k!=="otro"&&monto()&&pagado<monto()&&
-!o._menosOk){o._menosOk=!0,err.textContent="Pagaste menos que el total ("+pesos(monto())+"). Si es correcto, toca Enviar otra vez.";return}b.disabled=!0,b.textContent="Enviando…";const args={p_periodo:plan.
-k,p_monto:pagado,p_medio:medio,p_comprobante:foto,p_nota:plan.k==="otro"?"Otro monto":plan.k==="meses"?plan.m+" meses":"",p_cupon:cupon?cupon.codigo:null,p_meses:plan.k==="meses"?plan.m:null,...pr?{p_producto:pr.
-clave}:{}},red=x=>/Failed to fetch|NetworkError|Load failed|Sin conexi[oó]n|network/i.test(x&&x.message||String(x)),llego=async()=>{try{const s=await o.rpc("cfx_pago_estado");return!!(s&&s.ultimo&&s.
-ultimo.estado==="pendiente")}catch{return!1}};try{for(let n=0;;n++)try{await o.rpc("cfx_pago_pedir",args);break}catch(x){if(!red(x))throw x;if(await new Promise(r=>setTimeout(r,1500)),await llego())break;
-if(n>=2)throw new Error("No se pudo enviar: la señal está débil. Conéctate a Wi-Fi o acércate a mejor señal y toca Enviar otra vez.");b.textContent="Reintentando…"}caja.innerHTML="<h2>"+IC("✅ ",
-"ok","verde")+'¡Recibido!</h2><div class="cp-ok">Ya nos llegó tu comprobante. Lo revisamos en 5 a 10 minutos y te llega un aviso apenas se active. Puedes cerrar esta ventana.</div>'+pie,o.alPagar&&o.
-alPagar()}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err.textContent=x&&x.message||String(x),b.disabled=!1,b.textContent="Enviar comprobante"}}}}})}return caja.addEventListener("click",
-async ev=>{const ck=ev.target.closest("[data-copkey]");if(ck){await copiar(ck.dataset.copkey),ck.textContent="✓ Copiada";return}if(ev.target.closest("[data-key]")){try{const r=await o.rpc("cfx_key_c\
-anjear",{p_codigo:caja.querySelector("#cpKey").value});if(r&&r.error)throw new Error(r.error);caja.innerHTML="<h2>"+IC("🎉 ","chispa")+'¡Listo!</h2><div class="cp-ok">'+esc(r.nombre||"Premium")+" a\
-ctivo por "+r.dias+' días.</div><button type="button" data-x style="width:100%;margin-top:10px">Continuar</button>',obligatorio=!1,clearInterval(vigia),o.alPagar&&o.alPagar()}catch(x){window.CFX_ERRORES&&
-CFX_ERRORES.falla(x,"pagos"),caja.querySelector("#cpKeyErr").textContent=x&&x.message||String(x)}return}const gr=ev.target.closest("[data-gratis]");if(gr){gr.disabled=!0;try{const r=await o.rpc("cfx_p\
-remium_gratis");caja.innerHTML="<h2>"+IC("🎉 ","chispa")+'¡Listo!</h2><div class="cp-ok">'+IC("⭐ ","estrella","oro")+"Eres Premium hasta el <b>"+new Date(r.hasta).toLocaleDateString("es-CL")+'</b\
->. ¡Gracias!</div><button type="button" class="cp-si" data-x style="width:100%;margin-top:10px">Continuar</button>',recargar=!0,o.alPagar&&o.alPagar()}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,
-"pagos"),gr.disabled=!1;const er=caja.querySelector("#cpGratisErr");er&&(er.textContent=x&&x.message||String(x))}return}const pp=ev.target.closest("[data-propro]");if(pp){pp.disabled=!0;try{const r=await o.
-rpc("cfx_pro_probar");caja.innerHTML="<h2>"+IC("🎉 ","chispa")+'¡Listo!</h2><div class="cp-ok">'+IC("⭐ ","estrella","oro")+"Premium gratis hasta el <b>"+new Date(r.hasta).toLocaleDateString("es-C\
-L")+'</b>. Al terminar vuelves a gratis y no pierdes nada.</div><button type="button" class="cp-si" data-x style="width:100%;margin-top:10px">Continuar</button>',recargar=!0,o.alPrueba&&o.alPrueba(r)}catch(x){
-window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),pp.disabled=!1;const er=caja.querySelector("#cpProErr");er&&(er.textContent=x&&x.message||String(x))}return}const ci=ev.target.closest("[data-compi]");
-if(ci){const p=(e.comprobantes||[])[+ci.dataset.compi];p&&await verComprobante(p,ci);return}if(ev.target.closest("[data-chat]")){ev.preventDefault(),window.CFX_AYUDA.chat({rpc:o.rpc});return}if(ev.target.
-closest("[data-terminos]")){ev.preventDefault(),window.CFX_AYUDA.terminos();return}ev.target.closest("[data-x]")&&(cerrar(),(e.bloqueado||e.debe_inicio||recargar)&&location.reload()),ev.target.closest(
-"[data-salir]")&&(cerrar(),o.salir())}),capa.addEventListener("click",ev=>{ev.target===capa&&!obligatorio&&cerrar()}),capa.addEventListener("cancel",ev=>{ev.preventDefault(),obligatorio||cerrar()}),obligatorio&&
-alFrente(capa),e}const fechaL=f=>{try{return new Date(f).toLocaleDateString("es-CL",{day:"2-digit",month:"2-digit",year:"numeric"})}catch{return""}},llaveDesde=m=>m.conectado&&m.desde?" Pegada el "+esc(
-fechaL(m.desde))+".":"",llaveRotar=(m,donde)=>m.conectado&&m.rotar?'<p class="cp-mpn-nota" data-cfx-rotar style="color:var(--cfx-aviso)">'+IC("🔄 ","refrescar")+"Esta llave tiene más de 1 año: crea \
-una nueva en "+esc(donde)+" y pégala aquí.</p>":"",queEs=p=>(p.producto?NOMPROD(p.producto,"🧩 Módulo "):"⭐ Premium")+" · "+(p.periodo==="anual"?"1 año":p.periodo==="meses"?(p.meses||2)+" mes\
-es":p.periodo==="inicio"?"primer pago":"1 mes"),listo=p=>{const fin='<button type="button" data-comp style="width:100%;margin-top:10px">'+IC("🧾 ","recibo")+'Ver comprobante</button><button type="bu\
-tton" data-x class="cp-si" style="width:100%;margin-top:8px">Continuar</button>';if(!p)return"<h2>"+IC("🎉 ","chispa")+'¡Pago aprobado!</h2><div class="cp-ok">Mercado Pago confirmó tu pago: tu plan \
-ya está activo. ¡Gracias!</div><button type="button" data-x style="width:100%;margin-top:10px">Continuar</button>';if(p.key_regalo){const m=(p.regalo?"🎁 Te regalo ":"🔑 Key de ")+queEs(p)+" ("+
-(+p.dias||0)+` días).
+tton" data-cupon>Aplicar</button></div>',lanz=pr&&pr.trato?'<div class="cp-ok" data-trato'+(o._regalo?" hidden":"")+">"+(pr.normal?"<b>"+IC("🚀 ","cohete")+"Precio de lanzamiento"+(pr.hasta?" hasta \
+el "+esc(pr.hasta):"")+"</b> <s>"+pesos(pr.normal)+"/mes</s><br>":"")+"<small>"+IC("🔒 ","candado")+esc(pr.trato)+"</small></div>":"";if(caja.innerHTML="<h2>"+(obligatorio?IC("🚀 ","cohete")+"Acti\
+va tu cuenta":pr?esc(pr.nombre):IC("⭐ ","estrella","oro")+"Hazte Premium")+"</h2>"+lib+lanz+subHtml()+prueba()+(obligatorio?"<p>Para empezar a usar la app haz tu primer pago. Te da "+esc(plan.d)+"; \
+después puedes seguir en Premium o quedar en la versión gratis.</p>":"")+(mp?'<div class="cp-pasos tres"><div>Toca Pagar</div><div>Paga en '+AUTO[medio]+"</div><div>Se activa solo</div></div>":'<div\
+ class="cp-pasos"><div>Paga el total</div><div>Saca un pantallazo</div><div>Súbelo aquí</div><div>Espera 5–10 min</div></div>')+(u&&u.estado==="rechazado"&&!AUTO[u.medio]?'<div class="cp-err">Tu ú\
+ltimo comprobante fue rechazado: '+esc(u.motivo||"")+"</div>":"")+'<div class="cp-planes">'+L.map((x,i)=>'<div class="cp-plan'+(x===plan?" on":"")+'" data-p="'+i+'"><b>'+esc(x.t)+"<small>"+esc(x.d)+'<\
+/small></b><span class="cp-precio">'+(x.p?cupon&&x.k!=="otro"?"<s>"+pesos(precio(x))+"</s>"+pesos(conCupon(precio(x))):pesos(precio(x)):"")+"</span></div>").join("")+"</div>"+(plan.k==="otro"?'<label \
+for="cpOtro">Monto a pagar</label><input id="cpOtro" type="number" inputmode="numeric" min="1" placeholder="Ej: 10000">':"")+cajaCupon+(medios.length>1?'<div class="cp-tabs">'+medios.map(m=>'<button t\
+ype="button" data-m="'+m+'" class="'+(m===medio?"on":"")+'">'+NOMBRE_MEDIO[m]+"</button>").join("")+"</div>":"")+'<small class="cfx-regla">'+IC("⚡ ","rayo")+"Mercado Pago o "+IC("💳","tarjeta","en")+
+" Webpay: se activa al tiro · "+IC("🔗","enlace","en")+" Link o "+IC("🏦","banco","en")+" transferencia: "+IC("⏳","arena","en")+" lo revisa una persona y recién ahí se activa.</small>"+(mp?'<\
+div class="cp-caja"><div id="cpDesglose">'+desglose()+"</div>"+(ren?'<label class="cp-renovar" style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px"><input type="checkbox" id="cp\
+Renovar"'+(o._renovar?" checked":"")+' style="width:auto;min-height:0"> '+IC("🔁 ","repetir")+"Renovar solo "+cada(plan.k)+" (se cobra a tu tarjeta; lo quitas cuando quieras)</label>"+(o._renovar?'<\
+label for="cpMpCorreo">Correo de tu cuenta de Mercado Pago</label><input id="cpMpCorreo" type="email" inputmode="email" autocomplete="email" value="'+esc(o._mpCorreo||e.yo&&e.yo.email||"")+'">':""):"")+
+(obligatorio||plan.k==="inicio"||o._renovar?"":'<label class="cp-regalo" style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px"><input type="checkbox" id="cpRegalo"'+(o._regalo?" \
+checked":"")+' style="width:auto;min-height:0"> '+IC("🎁 ","regalo")+"Es para otra cuenta (te damos una key para regalar)</label>")+(medio==="flow"?'<button type="button" class="cp-mp cp-flow" data-\
+mp>'+IC("💳 ","tarjeta")+"Pagar con Webpay</button>":o._renovar?'<button type="button" class="cp-mp" data-mp>'+IC("🔁 ","repetir")+"Autorizar en Mercado Pago</button>":'<button type="button" class\
+="cp-mp" data-mp>'+IC("⚡ ","rayo")+"Pagar con Mercado Pago</button>")+(o._renovar?'<div class="cp-ayuda">Autorizas tu tarjeta <b>1 vez</b> en Mercado Pago (entra con la cuenta de ese correo). Se cob\
+ra sola '+cada(plan.k)+" y tu plan se extiende solo (te llega un aviso)."+(cupon?" El cupón es solo para un pago suelto.":"")+'</div><p class="cp-err" id="cpErr"></p></div>'+(pr?"":keyHtml)+pie:"")+(o.
+_renovar?"":'<div class="cp-ayuda">'+(medio==="flow"?"Pagas en Flow con Webpay (débito, crédito o prepago), transferencia o MACH.":"Pagas con tarjeta, débito o saldo de Mercado Pago.")+' Al termina\
+r vuelves a la app y tu plan <b>se activa solo, al tiro</b> (te llega un aviso). Sin comprobante.</div><p class="cp-err" id="cpErr"></p></div>'+(pr?"":keyHtml)+pie):'<div class="cp-caja"><div id="cpDe\
+sglose">'+desglose()+'</div><div class="cp-fila"><button type="button" data-copiar>'+IC("📋 ","portapapeles")+"Copiar monto</button>"+(medio==="link"&&url?'<a class="cp-btn" href="'+esc(url)+'" targ\
+et="_blank" rel="noopener">'+IC("🔗 ","enlace")+"Abrir link de pago</a>":"")+"</div>"+(medio==="transferencia"?'<div class="cp-ayuda">Copia cada dato, abre la app de tu banco y pégalo (mantén presio\
+nado el campo → <b>Pegar</b>). La transferencia no tiene cargo extra.</div>'+datos.map((x,i)=>'<div class="cp-dato"><span>'+x[0]+"</span><b>"+esc(x[1])+"</b>"+(/^(Banco|Tipo de cuenta)$/.test(x[0])?
+"":'<button type="button" data-d="'+i+'">Copiar</button>')+"</div>").join(""):url?'<div class="cp-ayuda">Toca <b>Copiar monto</b>, abre el link y pega el total donde dice monto.'+(pc?" El cargo por pa\
+go online ("+String(pc).replace(".",",")+" %) lo cobra la plataforma de pago; por transferencia no se cobra.":"")+"</div>":'<div class="cp-err">Este plan aún no tiene link de pago. Elige otro plan o e\
+scríbenos por el chat.</div>')+'</div><label for="cpFoto">Pantallazo del comprobante</label><input id="cpFoto" type="file" accept="image/*">'+(foto?'<img class="cp-vista" alt="Comprobante" src="'+foto+
+'">':"")+'<label for="cpPagado">Monto que pagaste</label><input id="cpPagado" type="number" inputmode="numeric" value="'+(monto()||"")+'"><p class="cp-err" id="cpErr"></p><button type="button" class="\
+cp-si" data-enviar style="width:100%">Enviar comprobante</button>'+(pr?"":keyHtml)+pie),plan.k==="otro"){const i=caja.querySelector("#cpOtro");i.value=o._otro||"",i.oninput=()=>{o._otro=i.value,refrescar()}}
+const pg=caja.querySelector("#cpPagado");pg&&(o._pagado&&(pg.value=o._pagado),pg.oninput=ev=>{o._pagado=ev.target.value});const rgT=caja.querySelector("#cpRegalo"),trT=caja.querySelector("[data-trato]");
+rgT&&trT&&(rgT.onchange=()=>{o._regalo=rgT.checked,trT.hidden=rgT.checked});const mc=caja.querySelector("#cpMpCorreo");mc&&(mc.oninput=()=>{o._mpCorreo=mc.value});const ci=caja.querySelector("#cpCupon");
+ci&&(ci.onkeydown=ev=>{ev.key==="Enter"&&(ev.preventDefault(),caja.querySelector("[data-cupon]").click())})};AUTO[medio]&&plan.k==="otro"&&(medio=medios.find(m=>!AUTO[m])||medio),pintar(),caja.addEventListener(
+"change",async ev=>{if(ev.target.id==="cpRenovar"){o._renovar=ev.target.checked,o._pagado="",pintar();return}if(!(ev.target.id!=="cpFoto"||!ev.target.files[0]))try{foto=await achicar(ev.target.files[0]),
+pintar()}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),caja.querySelector("#cpErr").textContent=x.message}}),caja.addEventListener("click",async ev=>{const b=ev.target.closest("[data-p],[d\
+ata-m],[data-copiar],[data-d],[data-enviar],[data-cupon],[data-sincupon],[data-key],[data-mp],[data-subq],[data-subrev],[data-motivo]");if(b){if("subq"in b.dataset&&pr&&miSub&&miSub.estado!=="pendient\
+e"&&!b.dataset.listo){const z=b.closest(".cp-sub");if(!z||z.querySelector("[data-motivo]"))return;b.insertAdjacentHTML("afterend",'<p style="margin:8px 0 4px;font-size:13px"><b>¿Por qué lo quitas?</b>\
+</p><div class="cp-fila" style="flex-wrap:wrap">'+["Muy caro","No lo uso","Le falta algo","Solo quería probar","Otro motivo"].map(t2=>'<button type="button" data-motivo="'+esc(t2)+'">'+esc(t2)+"</but\
+ton>").join("")+"</div>");return}if(b.dataset.motivo){const err=caja.querySelector("#cpSubErr");b.disabled=!0;try{const r=await o.rpc("cfx_modulo_baja",{p_item:pr.clave,p_motivo:b.dataset.motivo});if(r&&
+r.oferta_meses&&window.CFX_DIALOGO&&await window.CFX_DIALOGO.confirmar("🎁 Quédate y te regalamos "+r.oferta_meses+(r.oferta_meses===1?" mes":" meses")+" gratis de "+pr.nombre+". Tu renovación sigu\
+e igual.",{si:"Me quedo"})){const q2=await o.rpc("cfx_modulo_quedarse",{p_item:pr.clave});return window.CFX_DIALOGO&&window.CFX_DIALOGO.avisar("🎉 ¡Gracias por quedarte! "+pr.nombre+" activo hasta \
+el "+fechaL(q2.hasta)+"."),o.alPagar&&o.alPagar(),abrir(o)}const q=caja.querySelector("[data-subq]");q&&(q.dataset.listo="1",q.click())}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err&&(err.
+textContent=x&&x.message||String(x)),b.disabled=!1}return}if(b.dataset.p)plan=L[+b.dataset.p],o._pagado="",pintar();else if("cupon"in b.dataset){const cod=caja.querySelector("#cpCupon").value.trim().toUpperCase();
+if(!cod){caja.querySelector("#cpCupon").focus();return}try{if(pr){const c2=await o.rpc("cfx_modulo_cupon_ver",{p_codigo:cod,p_item:pr.clave});if(c2.tipo!=="pct")throw new Error("Este cupón regala mese\
+s: actívalo en 🧩 Módulos → 🏷️ Tengo un cupón.");cupon={codigo:cod,pct:c2.pct}}else cupon={codigo:cod,pct:await o.rpc("cfx_cupon_ver",{p_codigo:cod})};o._pagado="",pintar()}catch(x){window.
+CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),caja.querySelector("#cpErr").textContent=x&&x.message||String(x)}}else if("sincupon"in b.dataset)cupon=null,o._pagado="",pintar();else{if("key"in b.dataset)return;
+if("subq"in b.dataset||"subrev"in b.dataset){const err=caja.querySelector("#cpSubErr");if("subq"in b.dataset&&window.CFX_DIALOGO&&!await window.CFX_DIALOGO.confirmar("¿Quitar la renovación automática?\
+ Lo que pagaste sigue activo hasta que venza."))return;b.disabled=!0;try{if("subq"in b.dataset){const r=await o.rpc("cfx_mp_sub_quitar",{p_producto:pr?pr.clave:null});if(!r||!r.ok)throw new Error(r&&r.
+error||"Mercado Pago no respondió")}else{const r=await o.rpc("cfx_mp_revisar");if(r&&r.aprobado){armarListo(caja,r.pago),obligatorio=!1,clearInterval(vigia),o.alPagar&&o.alPagar();return}}return abrir(
+o)}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err&&(err.textContent=x&&x.message||String(x)),b.disabled=!1}}else if("mp"in b.dataset&&o._renovar){const err=caja.querySelector("#cpErr"),
+txt=b.textContent,correo=((caja.querySelector("#cpMpCorreo")||{}).value||"").trim();if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(correo)){err.textContent="Escribe el correo de tu cuenta de Mercado Pago";return}
+b.disabled=!0,b.textContent="Abriendo Mercado Pago…";try{const r=await o.rpc("cfx_mp_suscribir",{p_periodo:plan.k,p_producto:pr?pr.clave:null,p_email:correo,p_volver:location.href.split("#")[0]});if(!r||
+!r.ok)throw new Error(r&&r.error||"Mercado Pago no respondió");mpMarca(!0),location.href=r.url}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err.textContent=x&&x.message||String(x),b.disabled=
+!1,b.textContent=txt}}else if("mp"in b.dataset){const err=caja.querySelector("#cpErr"),txt=b.textContent;b.disabled=!0,b.textContent="Abriendo "+AUTO[medio]+"…";try{const rg=caja.querySelector("#cpR\
+egalo");o._regalo=!!(rg&&rg.checked);const r=await o.rpc(medio==="flow"?"cfx_flow_pagar":"cfx_mp_pagar",{p_periodo:plan.k,p_meses:plan.k==="meses"?plan.m:null,p_producto:pr?pr.clave:null,p_cupon:cupon?
+cupon.codigo:null,p_volver:location.href.split("#")[0],...o._regalo?{p_regalo:!0}:{}});if(r&&r.aprobado){armarListo(caja,(await o.rpc("cfx_mp_revisar").catch(()=>({}))).pago),obligatorio=!1,clearInterval(
+vigia),o.alPagar&&o.alPagar();return}if(!r||!r.ok)throw new Error(r&&r.error||AUTO[medio]+" no respondió");mpMarca(!0),location.href=r.url}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err.
+textContent=x&&x.message||String(x),b.disabled=!1,b.textContent=txt}}else if(b.dataset.m)medio=b.dataset.m,o._pagado="",pintar();else if("copiar"in b.dataset)await copiar(String(monto())),b.textContent=
+"✓ Monto copiado";else if(b.dataset.d)await copiar(String(datos[+b.dataset.d][1])),caja.querySelectorAll("[data-d]").forEach(x=>{x.textContent="Copiar"}),b.textContent="✓ Copiado";else{const err=caja.
+querySelector("#cpErr"),pagado=Math.round(Number(caja.querySelector("#cpPagado").value||0));if(!foto){err.textContent="Sube el pantallazo del comprobante";return}if(pagado<1){err.textContent="Escribe \
+el monto que pagaste";return}if(plan.k!=="otro"&&monto()&&pagado<monto()&&!o._menosOk){o._menosOk=!0,err.textContent="Pagaste menos que el total ("+pesos(monto())+"). Si es correcto, toca Enviar otra \
+vez.";return}b.disabled=!0,b.textContent="Enviando…";const args={p_periodo:plan.k,p_monto:pagado,p_medio:medio,p_comprobante:foto,p_nota:plan.k==="otro"?"Otro monto":plan.k==="meses"?plan.m+" meses":
+"",p_cupon:cupon?cupon.codigo:null,p_meses:plan.k==="meses"?plan.m:null,...pr?{p_producto:pr.clave}:{}},red=x=>/Failed to fetch|NetworkError|Load failed|Sin conexi[oó]n|network/i.test(x&&x.message||String(
+x)),llego=async()=>{try{const s=await o.rpc("cfx_pago_estado");return!!(s&&s.ultimo&&s.ultimo.estado==="pendiente")}catch{return!1}};try{for(let n=0;;n++)try{await o.rpc("cfx_pago_pedir",args);break}catch(x){
+if(!red(x))throw x;if(await new Promise(r=>setTimeout(r,1500)),await llego())break;if(n>=2)throw new Error("No se pudo enviar: la señal está débil. Conéctate a Wi-Fi o acércate a mejor señal y toca En\
+viar otra vez.");b.textContent="Reintentando…"}caja.innerHTML="<h2>"+IC("✅ ","ok","verde")+'¡Recibido!</h2><div class="cp-ok">Ya nos llegó tu comprobante. Lo revisamos en 5 a 10 minutos y te llega\
+ un aviso apenas se active. Puedes cerrar esta ventana.</div>'+pie,o.alPagar&&o.alPagar()}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),err.textContent=x&&x.message||String(x),b.disabled=!1,
+b.textContent="Enviar comprobante"}}}}})}return caja.addEventListener("click",async ev=>{const ck=ev.target.closest("[data-copkey]");if(ck){await copiar(ck.dataset.copkey),ck.textContent="✓ Copiada";
+return}if(ev.target.closest("[data-key]")){try{const r=await o.rpc("cfx_key_canjear",{p_codigo:caja.querySelector("#cpKey").value});if(r&&r.error)throw new Error(r.error);caja.innerHTML="<h2>"+IC("🎉 ",
+"chispa")+'¡Listo!</h2><div class="cp-ok">'+esc(r.nombre||"Premium")+" activo por "+r.dias+' días.</div><button type="button" data-x style="width:100%;margin-top:10px">Continuar</button>',obligatorio=
+!1,clearInterval(vigia),o.alPagar&&o.alPagar()}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),caja.querySelector("#cpKeyErr").textContent=x&&x.message||String(x)}return}const gr=ev.target.closest(
+"[data-gratis]");if(gr){gr.disabled=!0;try{const r=await o.rpc("cfx_premium_gratis");caja.innerHTML="<h2>"+IC("🎉 ","chispa")+'¡Listo!</h2><div class="cp-ok">'+IC("⭐ ","estrella","oro")+"Eres Pre\
+mium hasta el <b>"+new Date(r.hasta).toLocaleDateString("es-CL")+'</b>. ¡Gracias!</div><button type="button" class="cp-si" data-x style="width:100%;margin-top:10px">Continuar</button>',recargar=!0,o.
+alPagar&&o.alPagar()}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),gr.disabled=!1;const er=caja.querySelector("#cpGratisErr");er&&(er.textContent=x&&x.message||String(x))}return}const pp=ev.
+target.closest("[data-propro]");if(pp){pp.disabled=!0;try{const r=await o.rpc("cfx_pro_probar");caja.innerHTML="<h2>"+IC("🎉 ","chispa")+'¡Listo!</h2><div class="cp-ok">'+IC("⭐ ","estrella","oro")+
+"Premium gratis hasta el <b>"+new Date(r.hasta).toLocaleDateString("es-CL")+'</b>. Al terminar vuelves a gratis y no pierdes nada.</div><button type="button" class="cp-si" data-x style="width:100%;mar\
+gin-top:10px">Continuar</button>',recargar=!0,o.alPrueba&&o.alPrueba(r)}catch(x){window.CFX_ERRORES&&CFX_ERRORES.falla(x,"pagos"),pp.disabled=!1;const er=caja.querySelector("#cpProErr");er&&(er.textContent=
+x&&x.message||String(x))}return}const ci=ev.target.closest("[data-compi]");if(ci){const p=(e.comprobantes||[])[+ci.dataset.compi];p&&await verComprobante(p,ci);return}if(ev.target.closest("[data-chat]")){
+ev.preventDefault(),window.CFX_AYUDA.chat({rpc:o.rpc});return}if(ev.target.closest("[data-terminos]")){ev.preventDefault(),window.CFX_AYUDA.terminos();return}ev.target.closest("[data-x]")&&(cerrar(),(e.
+bloqueado||e.debe_inicio||recargar)&&location.reload()),ev.target.closest("[data-salir]")&&(cerrar(),o.salir())}),capa.addEventListener("click",ev=>{ev.target===capa&&!obligatorio&&cerrar()}),capa.addEventListener(
+"cancel",ev=>{ev.preventDefault(),obligatorio||cerrar()}),obligatorio&&alFrente(capa),e}const fechaL=f=>{try{return new Date(f).toLocaleDateString("es-CL",{day:"2-digit",month:"2-digit",year:"numeric"})}catch{
+return""}},llaveDesde=m=>m.conectado&&m.desde?" Pegada el "+esc(fechaL(m.desde))+".":"",llaveRotar=(m,donde)=>m.conectado&&m.rotar?'<p class="cp-mpn-nota" data-cfx-rotar style="color:var(--cfx-aviso)"\
+>'+IC("🔄 ","refrescar")+"Esta llave tiene más de 1 año: crea una nueva en "+esc(donde)+" y pégala aquí.</p>":"",queEs=p=>(p.producto?NOMPROD(p.producto,"🧩 Módulo "):"⭐ Premium")+" · "+(p.
+periodo==="anual"?"1 año":p.periodo==="meses"?(p.meses||2)+" meses":p.periodo==="inicio"?"primer pago":"1 mes"),listo=p=>{const fin='<button type="button" data-comp style="width:100%;margin-top:10px"\
+>'+IC("🧾 ","recibo")+'Ver comprobante</button><button type="button" data-x class="cp-si" style="width:100%;margin-top:8px">Continuar</button>';if(!p)return"<h2>"+IC("🎉 ","chispa")+'¡Pago aprobad\
+o!</h2><div class="cp-ok">Mercado Pago confirmó tu pago: tu plan ya está activo. ¡Gracias!</div><button type="button" data-x style="width:100%;margin-top:10px">Continuar</button>';if(p.key_regalo){
+const m=(p.regalo?"🎁 Te regalo ":"🔑 Key de ")+queEs(p)+" ("+(+p.dias||0)+` días).
 Key: `+p.key_regalo+`
 Se activa en la app → Premium → 🔑 Tengo una key (1 uso).`;return"<h2>"+(p.regalo?IC("🎁 ","regalo")+"¡Tu regalo está listo!":IC("✅ ","ok","verde")+"Pago aprobado")+'</h2><div class="cp-ok\
 ">'+(p.regalo?"Comparte esta key con quien quieras regalar: la activa en Premium → "+IC("🔑","llave","en")+" Tengo una key. Sirve 1 vez.":"No se pudo activar solo, pero tu pago quedó guardado en e\

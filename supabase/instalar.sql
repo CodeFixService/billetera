@@ -17,7 +17,7 @@ grant usage on schema privado to authenticated;
 -- ---------- Configuración interna ----------
 create table if not exists privado.config (clave text primary key, valor text not null);
 insert into privado.config values
-  ('version_bd', '117'),
+  ('version_bd', '118'),
   ('admin_email', 'juanjosuecastilloloyola@gmail.com'),
   ('url_proyecto', 'https://zbgfvxsqajtixjzxoxeu.supabase.co'),
   ('zona', 'America/Santiago'),
@@ -3396,6 +3396,7 @@ alter table public.cfx_pagos add constraint cfx_pagos_medio_check check (medio i
 -- G85 ⚡ Mercado Pago automático: cuándo se abrió y el n° de pago que lo confirmó (un pago de MP sirve una sola vez).
 alter table public.cfx_pagos add column if not exists mp_desde timestamptz;
 alter table public.cfx_pagos add column if not exists mp_pago text;
+alter table public.cfx_pagos add column if not exists lanz int;  -- G230 🔒 precio de lanzamiento (al mes, sin descuentos) con que se pidió este pago; 0 = precio normal. Lo pone cfx_modulos_lanz_t
 -- G87 K: hasta cuándo quedó activo · 🎁 regalo (en vez de activarse, crea una key de 1 uso) · key_regalo = la key (solo la ve quien pagó y el admin).
 alter table public.cfx_pagos add column if not exists hasta timestamptz;
 alter table public.cfx_pagos add column if not exists regalo boolean not null default false;
@@ -4324,6 +4325,7 @@ create table if not exists public.cfx_mp_subs (
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
+alter table public.cfx_mp_subs add column if not exists lanz int;  -- G230 🔒 igual que cfx_pagos.lanz: cada cobro automático lo lleva
 create index if not exists cfx_mp_subs_cuenta on public.cfx_mp_subs (cuenta, created_at desc);
 alter table public.cfx_mp_subs drop constraint if exists cfx_mp_subs_producto_check;  -- G164 b: 'equipos_N' lleva números
 alter table public.cfx_mp_subs add constraint cfx_mp_subs_producto_check check (producto is null or producto ~ '^[a-z0-9_]{2,30}$');
@@ -4402,8 +4404,8 @@ begin
   insert into public.cfx_mp_sub_cobros (id, sub) values (left(p_cobro, 40), s.id) on conflict do nothing;
   if not found then return false; end if;
   mot := '🔁 Renovación automática · Mercado Pago n° ' || left(coalesce(p_pago, p_cobro), 40);
-  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, mp_desde, mp_pago)
-  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, now(),
+  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, lanz, mp_desde, mp_pago)
+  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, coalesce(s.lanz, 0), now(),
           case when p_pago is not null and not exists (select 1 from public.cfx_pagos where mp_pago = left(p_pago, 40)) then left(p_pago, 40) end)
   returning id into i;
   update public.cfx_mp_sub_cobros set pago = i where id = left(p_cobro, 40);
@@ -6789,6 +6791,15 @@ begin
   if n is not null then oc := oc || jsonb_build_object('_cats', jsonb_build_object(
     'nombres', (select jsonb_object_agg(c ->> 'k', c ->> 'nombre') from jsonb_array_elements(public.cfx_modulos_categorias()) c),
     'de', (select coalesce(jsonb_object_agg(r.clave, r.categoria), '{}') from public.cfx_modulos_registro r where r.categoria in ('ventas', 'clientes', 'negocio')))); end if;
+  -- G230 🆕 "_nuevos": {"clave": hasta cuándo dice Nuevo} = 7 días desde que ESTE negocio lo obtuvo; lo incluido (Premium o gratis, sin derecho propio), desde
+  -- que se lanzó. El 🎁 regalo de bienvenida ('transicion') no cuenta: eran módulos que ya usaba. Solo viene si hay alguno.
+  if n is not null then
+    oc := oc || coalesce((select jsonb_build_object('_nuevos', jsonb_object_agg(x.clave, x.desde + interval '7 days')) from (
+      select r.clave, case when m.negocio is not null and public.cfx_modulo_derecho(r.clave, n) then case when m.origen <> 'transicion' then coalesce(m.obtenido, m.creado) end
+                           when r.estado = 'activo' then r.lanzado_at end desde
+      from public.cfx_modulos_registro r left join public.cfx_modulos_negocio m on m.negocio = n and m.modulo = r.clave) x
+      where x.desde > now() - interval '7 days' and public.cfx_modulo_de(x.clave, n) having count(*) > 0), '{}');
+  end if;
   if n is not null and (coalesce((public.cfx_venta() ->> 'activo')::boolean, false)
       or exists (select 1 from public.cfx_modulos_registro where estado = 'espera' or oculto)) then return public.cfx_modulos_de(n) || oc; end if;  -- G210 🚀
   return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}') || oc;
@@ -6891,6 +6902,27 @@ end $$;
 drop trigger if exists cfx_modulos_historial_t on public.cfx_modulos_negocio;
 create trigger cfx_modulos_historial_t after insert or update or delete on public.cfx_modulos_negocio for each row execute function public.cfx_modulos_historial_t();
 revoke all on function public.cfx_modulos_historial_t() from public, anon, authenticated;
+-- G230 🆕 Desde cuándo lo tiene ESTE negocio (el ☰ Más dice 🆕 Nuevo 7 días). Renovar o alargar no lo reinicia; sí lo reinician comprarlo después de
+-- una prueba y volver a obtenerlo cuando ya había vencido (pasada la gracia). null = de antes de G230: vale "creado".
+alter table public.cfx_modulos_negocio add column if not exists obtenido timestamptz;
+-- G230 🔒 Precio de lanzamiento (al mes, SIN descuentos) que este negocio conserva mientras pague a tiempo. Lo guarda el pago aprobado y se borra
+-- al vencer con sus días de gracia. No es precio_congelado: ese es el monto final que cobra Mercado Pago con 🔁.
+alter table public.cfx_modulos_negocio add column if not exists precio_lanz int;
+create or replace function public.cfx_modulos_obtenido_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'INSERT' then new.obtenido := coalesce(new.obtenido, now());
+  elsif new.hasta > now() and ((old.origen = 'prueba' and new.origen = 'pago')
+      or old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))))) then new.obtenido := now();
+  end if;
+  if tg_op = 'UPDATE' and old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))) then
+    new.precio_lanz := null;  -- G230 🔒 venció sin pagar a tiempo: vuelve al precio normal
+  end if;
+  return new;
+end $$;
+drop trigger if exists cfx_modulos_obtenido_t on public.cfx_modulos_negocio;
+create trigger cfx_modulos_obtenido_t before insert or update of hasta, origen on public.cfx_modulos_negocio for each row execute function public.cfx_modulos_obtenido_t();
+revoke all on function public.cfx_modulos_obtenido_t() from public, anon, authenticated;
 -- G229 · Lo que un combo ya pagado trae pero hoy está apagado o en espera: al prenderse o lanzarse, entra solo por lo que queda del combo.
 create table if not exists public.cfx_modulos_pendientes (
   negocio uuid not null,
@@ -7340,7 +7372,8 @@ begin
       from public.cfx_modulos_ofertas o where o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta and public.cfx_modulo_segmento_ok(o.segmento, o.nuevos_dias, o.negocios, n)), '[]'),
     'modulos', coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''), 'icono', r.icono,
         'precio', (q.pn ->> 'precio')::int, 'lista', (q.pn ->> 'lista')::int, 'base', (q.pn ->> 'base')::int, 'oferta', q.pn -> 'oferta', 'cantidad_pct', q.pn -> 'cantidad',
-        'lanzamiento', q.pn -> 'lanzamiento', 'vende', q.vende, 'apagado', not public.cfx_modulo(k), 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
+        'lanzamiento', q.pn -> 'lanzamiento', 'conserva', q.pn -> 'conserva',  -- G230 🔒 {precio, normal, hasta, limite}: su precio de lanzamiento (null = no conserva)
+        'vende', q.vende, 'apagado', not public.cfx_modulo(k), 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
         'hasta', m.hasta, 'siempre', m.hasta = 'infinity'::timestamptz, 'origen', m.origen, 'renovacion', coalesce(m.renovacion_auto, false), 'congelado', m.precio_congelado,
         'por_que', m.nota, 'gracia', m.hasta <= now() and q.derecho,
         'grupo', case when not q.vende or q.plan then 'incluido' when q.derecho then 'tuyo' else 'disponible' end,
@@ -7353,6 +7386,7 @@ begin
           or (coalesce(r.recomendado, false) and (rub is null or coalesce(cardinality(r.rubros), 0) = 0))  -- G211 🧭 ⭐ solo si calza con el rubro
           or (m.hasta is not null and m.hasta <= now())),
         'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
+        'nuevo_hasta', case when r.estado = 'activo' and r.lanzado_at > now() - interval '7 days' then r.lanzado_at + interval '7 days' end,  -- G230 🆕 7 días desde el lanzamiento
         'links', v #> array['links', k], 'nota', public.cfx_modulo_nota(k),
         'categoria', public.cfx_modulo_categoria_de(k, r.categoria)) order by u.o)  -- G207 🗂️
       from unnest(public.cfx_modulos_de_app()) with ordinality u(k, o)
@@ -7442,8 +7476,10 @@ declare r record; q record; c int := 0; g int := greatest(0, least(10, coalesce(
         ad int := greatest(1, least(60, coalesce((public.cfx_venta() ->> 'aviso_precio_dias')::int, 7)));
 begin
   for r in select m.negocio, min(m.hasta) hasta, bool_and(m.origen in ('pago', 'prueba')) pagados,
-                  string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres
+                  string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres,
+                  min(m.hasta) filter (where l.c is not null) lanz_hasta  -- G230 🔒 conserva un precio de lanzamiento
            from public.cfx_modulos_negocio m left join public.cfx_modulos_registro k on k.clave = m.modulo
+           cross join lateral (select case when m.precio_lanz is not null then public.cfx_modulo_conserva(m.modulo, m.negocio) end c) l
            where m.avisado is null and not m.renovacion_auto and m.hasta <> 'infinity'::timestamptz and m.modulo <> 'equipos'
              and (public.cfx_modulo(m.modulo) or public.cfx_modulo_pagado(m.modulo, m.negocio) or not m.modulo = any(public.cfx_modulos_de_app()))  -- G229: lo apagado que no pagó ya no lo ve
              and m.hasta between now() and now() + case when m.origen in ('pago', 'prueba') then interval '3 days' else interval '7 days' end
@@ -7451,7 +7487,8 @@ begin
     begin
       perform public.cfx_avisar(r.negocio, case when r.pagados then '🧩 Tus módulos vencen pronto' else '🎁 Tu regalo de módulos termina pronto' end, left(r.nombres, 120) || ' · ' ||
         case when r.pagados then 'vence el ' else 'termina el ' end || to_char(r.hasta at time zone 'America/Santiago', 'DD/MM') ||
-        '. Después se apaga (tus datos quedan). Renuévalo en 🧩 Módulos y no pierdes nada.');
+        '. Después se apaga (tus datos quedan). ' || case when r.lanz_hasta is null then 'Renuévalo en 🧩 Módulos y no pierdes nada.'
+          else 'Renueva antes del ' || to_char(r.lanz_hasta at time zone 'America/Santiago', 'DD/MM') || ' en 🧩 Módulos para no perder tu precio de lanzamiento.' end);
     exception when foreign_key_violation then null;  -- G197: cuenta borrada → sin aviso (antes caía la tarea entera y nadie recibía el suyo)
     end;
     update public.cfx_modulos_negocio set avisado = now() where negocio = r.negocio and avisado is null and not renovacion_auto and hasta <> 'infinity'::timestamptz
@@ -7472,7 +7509,8 @@ begin
   end loop;
   for r in select g2.clave, g2.nombre, g2.precio_prox, g2.precio_desde from public.cfx_modulos_registro g2
            where g2.precio_prox is not null and g2.precio_avisado is null and g2.precio_desde - ad <= public.cfx_modulos_hoy() loop
-    for q in select m.negocio from public.cfx_modulos_negocio m where m.modulo = r.clave and m.origen = 'pago' and m.hasta > now() and not m.renovacion_auto loop
+    for q in select m.negocio from public.cfx_modulos_negocio m where m.modulo = r.clave and m.origen = 'pago' and m.hasta > now() and not m.renovacion_auto
+               and coalesce(m.precio_lanz, r.precio_prox) >= r.precio_prox loop  -- G230 🔒 a quien conserva un precio menor no le cambia
       begin
         perform public.cfx_avisar(q.negocio, '📅 Cambia el precio de ' || r.nombre, 'Desde el ' || to_char(r.precio_desde, 'DD/MM') || ' cuesta $' || r.precio_prox ||
           ' al mes. Con 🔁 renovación automática conservas tu precio actual.');
@@ -7482,6 +7520,7 @@ begin
     update public.cfx_modulos_registro set precio_avisado = now() where clave = r.clave;
     c := c + 1;
   end loop;
+  update public.cfx_modulos_negocio set precio_lanz = null where precio_lanz is not null and hasta < now() - make_interval(days => g);  -- G230 🔒 vencido
   update public.cfx_modulos_registro set precio = precio_prox, precio_prox = null, precio_desde = null, precio_avisado = null, editado = now()
   where precio_prox is not null and precio_desde <= public.cfx_modulos_hoy();
   return c;
@@ -7705,7 +7744,8 @@ $$;
 create or replace function public.cfx_modulo_lanzamiento(p_modulo text) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select r.lanzamiento from public.cfx_modulos_registro r
-  where r.clave = p_modulo and jsonb_typeof(r.lanzamiento) = 'object' and coalesce((r.lanzamiento ->> 'precio')::int, 0) between 1 and public.cfx_modulo_lista(p_modulo) - 1
+  where r.clave = p_modulo and jsonb_typeof(r.lanzamiento) = 'object' and not (r.estado = 'espera' and r.lanzar_el is not null)  -- G230: programado = todavía no rige
+    and coalesce((r.lanzamiento ->> 'precio')::int, 0) between 1 and public.cfx_modulo_lista(p_modulo) - 1
     and (coalesce(r.lanzamiento ->> 'hasta', '') = '' or (r.lanzamiento ->> 'hasta')::date >= public.cfx_modulos_hoy())
     and (coalesce(r.lanzamiento ->> 'primeros', '') = '' or (select count(*) from public.cfx_modulos_negocio m where m.modulo = p_modulo and m.origen = 'pago' and m.hasta > now()) < (r.lanzamiento ->> 'primeros')::int)
 $$;
@@ -7723,15 +7763,25 @@ begin
   return c;
 end $$;
 
--- 💲 Precio al mes de un módulo o pack PARA ESTE NEGOCIO (lo que ve y lo que paga, igual): lista → 🚀 lanzamiento → ⭐ Premium −% →
+-- G230 🔒 Precio de lanzamiento que este negocio conserva por pagar a tiempo (o null): {precio, normal, hasta = vence, limite = hasta + días de gracia}.
+create or replace function public.cfx_modulo_conserva(p_modulo text, p_negocio uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('precio', m.precio_lanz, 'normal', public.cfx_modulo_lista(p_modulo), 'hasta', m.hasta, 'limite', m.hasta + make_interval(days => g.d))
+  from public.cfx_modulos_negocio m, (select greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))) d) g
+  where m.negocio = p_negocio and m.modulo = p_modulo and m.precio_lanz between 1 and public.cfx_modulo_lista(p_modulo) - 1
+    and m.hasta >= now() - make_interval(days => g.d)
+$$;
+
+-- 💲 Precio al mes de un módulo o pack PARA ESTE NEGOCIO (lo que ve y lo que paga, igual): lista → 🚀 lanzamiento, o 🔒 el que conserva si es menor → ⭐ Premium −% →
 -- la mejor entre 📢 oferta y 🧺 cantidad → 🏷️ cupón (%). Nunca baja de $1 (gratis = derecho, no precio 0).
 create or replace function public.cfx_modulo_precio_neg(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare v jsonb := public.cfx_venta(); lista int := public.cfx_venta_precio(p_item); base numeric; la jsonb; pre int := 0; o jsonb; ca int; ex int; cu int := 0; por text; f numeric;
+declare v jsonb := public.cfx_venta(); lista int := public.cfx_venta_precio(p_item); base numeric; la jsonb; co jsonb; pre int := 0; o jsonb; ca int; ex int; cu int := 0; por text; f numeric;
 begin
   base := lista;
-  if (v #> array['packs', p_item]) is null then la := public.cfx_modulo_lanzamiento(p_item); end if;
+  if (v #> array['packs', p_item]) is null then la := public.cfx_modulo_lanzamiento(p_item); co := public.cfx_modulo_conserva(p_item, p_negocio); end if;
   if la is not null then base := (la ->> 'precio')::int; end if;
+  if co is not null and (co ->> 'precio')::int < base then base := (co ->> 'precio')::int; la := null; end if;  -- G230 🔒 los descuentos van sobre este precio, una sola vez
   if public.cfx_negocio_premium(p_negocio) then pre := greatest(0, least(90, coalesce((v ->> 'descuento_premium')::int, 0))); end if;
   o := public.cfx_modulo_oferta_pct(p_item, p_negocio);
   ca := public.cfx_modulo_cantidad_pct(p_item, p_negocio);
@@ -7743,7 +7793,7 @@ begin
   end if;
   f := base * (100 - pre) / 100.0 * (100 - ex) / 100.0 * (100 - cu) / 100.0;
   return jsonb_build_object('lista', lista, 'base', base::int, 'precio', greatest(case when lista > 0 then 1 else 0 end, round(f))::int, 'premium', pre, 'extra', ex, 'por', por,
-    'oferta', case when por = 'oferta' then o end, 'cantidad', case when por = 'cantidad' then ca end, 'lanzamiento', la, 'cupon', nullif(cu, 0));
+    'oferta', case when por = 'oferta' then o end, 'cantidad', case when por = 'cantidad' then ca end, 'lanzamiento', la, 'conserva', co, 'cupon', nullif(cu, 0));
 end $$;
 
 -- Lo que el negocio ve al escribir un cupón: { codigo, tipo, valor } (pct = −%; meses = se activa en 🧩 Módulos).
@@ -7813,6 +7863,35 @@ exception when others then perform public.cfx_error_sql('cfx_modulos_al_pagar', 
 end $$;
 drop trigger if exists cfx_modulos_al_pagar on public.cfx_pagos;
 create trigger cfx_modulos_al_pagar after update of estado on public.cfx_pagos for each row execute function public.cfx_modulos_al_pagar();
+
+-- G230 🔒 Precio de lanzamiento conservado. 1) Al PEDIR el pago o la 🔁 renovación queda anotado el precio de ese momento (si se aprueba después, vale igual).
+-- 2) Al aprobarse pasa al derecho del negocio. Un regalo o una key no lo dan. Nunca frenan un pago.
+create or replace function public.cfx_modulos_lanz_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare p jsonb;
+begin
+  if new.lanz is not null or new.producto is null or public.cfx_equipos_n(new.producto) is not null then return new; end if;
+  p := public.cfx_modulo_precio_neg(new.producto, public.cfx_negocio_cuenta(new.cuenta));
+  new.lanz := case when jsonb_typeof(p -> 'lanzamiento') = 'object' or (p #>> '{conserva,precio}')::int = (p ->> 'base')::int then (p ->> 'base')::int else 0 end;
+  return new;
+exception when others then perform public.cfx_error_sql('cfx_modulos_lanz_t', sqlerrm, sqlstate); return new;
+end $$;
+drop trigger if exists cfx_modulos_lanz_t on public.cfx_pagos;
+create trigger cfx_modulos_lanz_t before insert on public.cfx_pagos for each row execute function public.cfx_modulos_lanz_t();
+drop trigger if exists cfx_modulos_lanz_t on public.cfx_mp_subs;
+create trigger cfx_modulos_lanz_t before insert on public.cfx_mp_subs for each row execute function public.cfx_modulos_lanz_t();
+create or replace function public.cfx_modulos_lanz_pago_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.estado <> 'aprobado' or old.estado = 'aprobado' or coalesce(new.lanz, 0) <= 0 or coalesce(new.dias, 0) <= 0 or new.producto is null or coalesce(new.regalo, false) then return new; end if;
+  update public.cfx_modulos_negocio set precio_lanz = least(precio_lanz, new.lanz)  -- si ya conserva uno menor, sigue con ese
+  where negocio = public.cfx_negocio_cuenta(new.cuenta) and modulo = new.producto and hasta > now();
+  return new;
+exception when others then perform public.cfx_error_sql('cfx_modulos_lanz_pago_t', sqlerrm, sqlstate); return new;
+end $$;
+drop trigger if exists cfx_modulos_lanz_pago_t on public.cfx_pagos;
+create trigger cfx_modulos_lanz_pago_t after update of estado on public.cfx_pagos for each row execute function public.cfx_modulos_lanz_pago_t();
+revoke all on function public.cfx_modulo_conserva(text, uuid), public.cfx_modulos_lanz_t(), public.cfx_modulos_lanz_pago_t() from public, anon, authenticated;
 
 -- 🔁 Renovación automática (G108) viva → precio congelado y gracia en sus derechos; al quitarla vuelve a precio vigente (regla 4).
 create or replace function public.cfx_modulos_sub_t() returns trigger
@@ -7902,6 +7981,8 @@ begin
     'categorias', public.cfx_modulos_categorias(),  -- G207 🗂️
     'apagado_respeta', true,  -- G229: apagar respeta a quien ya pagó (el CM lo dice al apagar)
     'fichas', coalesce((select jsonb_agg(to_jsonb(r) || jsonb_build_object('lista', public.cfx_modulo_lista(r.clave), 'gratis', public.cfx_modulo_gratis(r.clave), 'cat', public.cfx_modulo_categoria_de(r.clave, r.categoria),
+        'lanzable', r.oculto is not true and (r.estado = 'espera' or not public.cfx_modulo(r.clave)),  -- G230 🚀 lo que sale en Lanzar
+        'lanz', public.cfx_modulo_lanzamiento(r.clave),  -- G230: el precio de lanzamiento que rige hoy (o null)
         'nota', public.cfx_modulo_nota(r.clave), 'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
         'origenes', (select coalesce(jsonb_object_agg(origen, c), '{}') from (select m.origen, count(*) c from public.cfx_modulos_negocio m
                      where m.modulo = r.clave and m.hasta > now() group by m.origen) x)) order by r.orden, r.clave) from public.cfx_modulos_registro r), '[]'),
@@ -7913,6 +7994,7 @@ begin
       'lanzados', (select count(*) from public.cfx_modulos_registro where lanzado_at is not null),
       'gancho', to_regprocedure('public.cfx_modulos_plan_app()') is not null,
       'aviso', to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null,  -- pop-up (parte 3)
+      'con', true,  -- G230: esta base tiene cfx_modulo_lanzar_con (el CM muestra 🚀 Lanzar en 3 pasos)
       'notas', public.cfx_modulos_plan_notas(),  -- G210 parte 4: notas de fábrica por ficha (ej. Billetera: "calza poco con cobranza")
       'metricas', public.cfx_modulos_lz_metricas(),  -- G210 parte 5: 📊 por lanzamiento + aviso a los 7 días (lanzamientos.sql)
       'respaldo', (select jsonb_build_object('id', b.id, 'creado', b.creado, 'cambios', b.cambios, 'quien', b.quien)
@@ -8005,7 +8087,7 @@ begin
   if length(b) < 3 then raise exception 'Escribe al menos 3 letras del correo'; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('negocio', x.n, 'email', x.email, 'premium', public.cfx_negocio_premium(x.n),
       'derechos', (select coalesce(jsonb_agg(jsonb_build_object('modulo', m.modulo, 'nombre', coalesce(g.nombre, m.modulo), 'origen', m.origen, 'hasta', m.hasta,
-          'vigente', m.hasta > now(), 'renovacion', m.renovacion_auto, 'congelado', m.precio_congelado, 'nota', m.nota) order by m.hasta desc), '[]')
+          'vigente', m.hasta > now(), 'renovacion', m.renovacion_auto, 'congelado', m.precio_congelado, 'conserva', public.cfx_modulo_conserva(m.modulo, m.negocio), 'nota', m.nota) order by m.hasta desc), '[]')
         from public.cfx_modulos_negocio m left join public.cfx_modulos_registro g on g.clave = m.modulo where m.negocio = x.n),
       'historial', (select coalesce(jsonb_agg(jsonb_build_object('modulo', h.modulo, 'accion', h.accion, 'origen', h.origen, 'hasta', h.hasta, 'antes', h.antes,
           'quien', h.quien, 'motivo', h.motivo, 'creado', h.creado) order by h.creado desc), '[]')
@@ -8318,9 +8400,11 @@ end $$;
 create or replace function public.cfx_modulo_lanzar_ya(p_clave text, p_quien text default '') returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
-  update public.cfx_modulos_registro set prendido = true, estado = 'activo', lanzado_at = now(), lanzar_el = null, editado = now()
-  where clave = p_clave and (estado = 'espera' or not prendido) and oculto is not true;  -- G216 🙈 lo oculto no se lanza
+  update public.cfx_modulos_registro set prendido = true, estado = 'activo', lanzado_at = now(), lanzar_el = null, lanzamiento = lanzamiento - 'antes', editado = now()
+  where clave = p_clave and (estado = 'espera' or not public.cfx_modulo(p_clave)) and oculto is not true;  -- G216 🙈 lo oculto no se lanza
   if not found then return false; end if;
+  -- G230: un precio de lanzamiento viejo (vencido, o que ya no es menor que el normal) no revive al relanzar
+  update public.cfx_modulos_registro set lanzamiento = null where clave = p_clave and lanzamiento is not null and public.cfx_modulo_lanzamiento(p_clave) is null;
   insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(p_clave, true))
   on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
   if to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null then
@@ -8338,6 +8422,54 @@ begin
   if not public.cfx_modulo_lanzar_ya(p_clave) then raise exception 'Ese módulo ya está lanzado'; end if;
   return public.cfx_modulos_cm();
 end $$;
+-- G230 🚀 LANZAR EN UN PASO: p = {"precio", "hasta" AAAA-MM-DD, "cuando" ISO (vacío = ahora), "categoria" (vacía = la que tiene)}. Solo apagados o en espera.
+-- Guarda el precio de lanzamiento en la ficha y lanza ya, o lo deja en espera y programado (lo lanza el cron con ese mismo precio). Parte de cero:
+-- pisa el lanzamiento anterior. lanzamiento.antes = estado que tenía al programarlo (al ✕ cancelar vuelve a ese estado y sin precio).
+create or replace function public.cfx_modulo_lanzar_con(p_clave text, p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare r public.cfx_modulos_registro; pr int; ha date; cu timestamptz; dia date; normal int; cat text; la jsonb;
+begin
+  perform privado.solo_admin();
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Datos no válidos'; end if;
+  select * into r from public.cfx_modulos_registro where clave = p_clave for update;
+  if r.clave is null then raise exception 'Módulo no encontrado'; end if;
+  if r.oculto then raise exception 'Está oculto en esta app: primero tócale 👁️ Mostrar'; end if;
+  if r.estado <> 'espera' and public.cfx_modulo(p_clave) then raise exception 'Ese módulo ya está lanzado'; end if;
+  if public.cfx_modulo_gratis(p_clave) then raise exception 'Está 🎁 gratis para todos: quítale eso para lanzarlo con precio'; end if;
+  begin
+    cu := nullif(trim(coalesce(p ->> 'cuando', '')), '')::timestamptz;
+    ha := nullif(trim(coalesce(p ->> 'hasta', '')), '')::date;
+  exception when others then raise exception 'Fecha no válida'; end;
+  if cu is not null and (p ->> 'cuando') !~* ':\d{2}(\.\d+)?(z|[+-]\d{2}(:?\d{2})?)$' then cu := trim(p ->> 'cuando')::timestamp at time zone 'America/Santiago'; end if;  -- sin zona = hora de Chile
+  if cu < now() - interval '1 minute' then raise exception 'Elige una fecha y hora desde ahora en adelante'; end if;
+  if cu <= now() then cu := null; end if;
+  if cu is not null and not isfinite(cu) then raise exception 'Fecha no válida'; end if;
+  dia := (coalesce(cu, now()) at time zone 'America/Santiago')::date;
+  if ha is null or not isfinite(ha) then raise exception 'Pon hasta qué fecha dura el precio de lanzamiento'; end if;
+  if ha < dia then raise exception 'El precio de lanzamiento tiene que durar al menos hasta el día en que se lanza'; end if;
+  -- el normal de ESE día (puede haber un 📅 precio programado entre medio)
+  normal := case when r.precio_prox is not null and r.precio_desde <= dia then r.precio_prox else public.cfx_modulo_lista(p_clave) end;
+  if normal < 2 then raise exception 'Primero ponle su precio normal en 💲 Precios'; end if;
+  if coalesce(p ->> 'precio', '') !~ '^\d{1,7}$' then raise exception 'Escribe el precio de lanzamiento'; end if;
+  pr := (p ->> 'precio')::int;
+  if pr not between 1 and normal - 1 then raise exception 'El precio de lanzamiento va de $1 a $% (menos que el normal)', normal - 1; end if;
+  cat := nullif(trim(coalesce(p ->> 'categoria', '')), '');
+  if cat is not null and not exists (select 1 from jsonb_array_elements(public.cfx_modulos_categorias()) c where c ->> 'k' = cat) then raise exception 'Categoría no válida'; end if;
+  la := jsonb_build_object('precio', pr, 'hasta', to_char(ha, 'YYYY-MM-DD'));
+  if cu is not null then la := la || jsonb_build_object('antes', coalesce(r.lanzamiento ->> 'antes', r.estado)); end if;
+  update public.cfx_modulos_registro set lanzamiento = la, editado = now(),
+    categoria = case when cat is null then categoria when cat = public.cfx_modulo_categoria(p_clave) then null else cat end,
+    estado = case when cu is null then estado else 'espera' end, lanzar_el = cu, lanzado_at = case when cu is null then lanzado_at end
+  where clave = p_clave;
+  if cu is null then
+    if not public.cfx_modulo_lanzar_ya(p_clave, '$' || pr || ' hasta ' || to_char(ha, 'DD-MM-YYYY')) then raise exception 'No se pudo lanzar'; end if;
+  else
+    perform public.cfx_anotar('módulo', '📅 ' || p_clave || ' se lanza el ' || to_char(cu at time zone 'America/Santiago', 'DD-MM-YYYY HH24:MI') || ' a $' || pr || ' hasta ' || to_char(ha, 'DD-MM-YYYY'));
+  end if;
+  return public.cfx_modulos_cm();
+end $$;
+revoke all on function public.cfx_modulo_lanzar_con(text, jsonb) from public, anon;
+grant execute on function public.cfx_modulo_lanzar_con(text, jsonb) to authenticated;
 -- Cron (parte 3): lanza lo programado que ya llegó. Devuelve cuántos.
 create or replace function public.cfx_modulos_lanzar_programados() returns int
 language plpgsql security definer set search_path = '' as $$
@@ -8355,7 +8487,13 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
   if p_cuando is not null and p_cuando < now() - interval '1 minute' then raise exception 'Elige una fecha y hora desde ahora en adelante'; end if;
-  update public.cfx_modulos_registro set lanzar_el = p_cuando, editado = now() where clave = p_clave and estado = 'espera';
+  if p_cuando is not null and exists (select 1 from public.cfx_modulos_registro where clave = p_clave and nullif(lanzamiento ->> 'hasta', '')::date < (p_cuando at time zone 'America/Santiago')::date) then
+    raise exception 'Ese día ya terminó su precio de lanzamiento: cambia la fecha del precio'; end if;  -- G230
+  update public.cfx_modulos_registro set lanzar_el = p_cuando, editado = now(),
+    -- G230 ✕ cancelar lo programado con precio: vuelve a como estaba (apagado o en espera) y sin ese precio
+    lanzamiento = case when p_cuando is null and lanzamiento ? 'antes' then null else lanzamiento end,
+    estado = case when p_cuando is null and lanzamiento ->> 'antes' = 'activo' then 'activo' else estado end
+  where clave = p_clave and estado = 'espera';
   if not found then raise exception 'Solo se programa lo que está en espera'; end if;
   perform public.cfx_anotar('módulo', case when p_cuando is null then '✕ programación cancelada ' || p_clave
     else '📅 ' || p_clave || ' se lanza el ' || to_char(p_cuando at time zone 'America/Santiago', 'DD-MM-YYYY HH24:MI') end);
@@ -8380,7 +8518,9 @@ create or replace function public.cfx_modulo_ocultar(p_clave text, p_oculto bool
 language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
-  update public.cfx_modulos_registro set oculto = coalesce(p_oculto, true), lanzar_el = case when coalesce(p_oculto, true) then null else lanzar_el end
+  update public.cfx_modulos_registro set oculto = coalesce(p_oculto, true), lanzar_el = case when coalesce(p_oculto, true) then null else lanzar_el end,
+    lanzamiento = case when coalesce(p_oculto, true) and lanzamiento ? 'antes' then null else lanzamiento end,
+    estado = case when coalesce(p_oculto, true) and lanzamiento ->> 'antes' = 'activo' then 'activo' else estado end  -- G230: igual que ✕ cancelar
   where clave = p_clave;
   if not found then raise exception 'Módulo no encontrado'; end if;
   perform public.cfx_anotar('módulo', case when coalesce(p_oculto, true) then '🙈 oculto ' else '👁️ a la vista ' end || p_clave);
@@ -15206,7 +15346,7 @@ end $$;
 
 -- ═══════════ G210 🚀 POP-UP DE LANZAMIENTO (parte 3) ═══════════
 -- Cuando Josué lanza un módulo (CM → Control → 🧩 Módulos → 🚀 Lanzamientos, o programado), los dueños y su equipo de ESTA app lo ven
--- en un pop-up al abrir la app (núcleo ayuda.js): máx. 3 veces en días distintos, 1 por apertura (el más nuevo), y deja de salir con
+-- en un pop-up al abrir la app (núcleo ayuda.js): G230 los 7 primeros días, hasta 2 al día con 4 horas entre uno y otro (el más nuevo), y deja de salir con
 -- "Ver módulo" o "No mostrar más". Se cuenta por lanzamiento (si vuelve a espera y se relanza, parte de cero). Clientes: nunca.
 create table if not exists public.cfx_lanzamientos (  -- historial: cada vez que se lanzó algo (para las métricas de la parte 5)
   id         bigserial primary key,
@@ -15219,13 +15359,15 @@ create table if not exists public.cfx_lanzamiento_vistos (
   lanzado_at timestamptz not null,        -- a qué lanzamiento corresponde (cfx_modulos_registro.lanzado_at)
   cuenta     uuid not null,
   negocio    uuid,
-  veces      int not null default 0,      -- cuántos días distintos lo vio (máx. 3)
+  veces      int not null default 0,      -- cuántas veces lo vio (hasta G230: días distintos, máx. 3)
   ultimo_dia date,
   clic       timestamptz,                 -- tocó "Ver módulo"
   no_mas     timestamptz,                 -- tocó "No mostrar más"
   primera    timestamptz not null default now(),
   primary key (modulo, lanzado_at, cuenta)
 );
+alter table public.cfx_lanzamiento_vistos add column if not exists veces_dia int not null default 0;  -- G230: cuántas de ellas en ultimo_dia (máx. 2)
+alter table public.cfx_lanzamiento_vistos add column if not exists ultima timestamptz;                -- G230: la última vez que salió (4 horas entre una y otra)
 alter table public.cfx_lanzamientos enable row level security;
 alter table public.cfx_lanzamiento_vistos enable row level security;
 revoke all on public.cfx_lanzamientos, public.cfx_lanzamiento_vistos from anon, authenticated;
@@ -15243,34 +15385,46 @@ end $$;
 revoke all on function public.cfx_lanzamiento_aviso(text) from public, anon, authenticated;
 
 -- El pop-up que le toca a esta cuenta ahora (o null): solo dueños/equipo de un negocio de ESTA app (cfx_negocio_cuenta), solo lo lanzado
--- hace ≤ 30 días que sigue activo y prendido, < 3 veces, nunca 2 veces el mismo día, sin "Ver"/"No mostrar más". El más nuevo primero.
+-- hace ≤ 7 días que sigue activo y prendido, sin "Ver"/"No mostrar más". Primero el menos visto y, si empatan, el más nuevo.
+-- G230 'precio' {precio, lista, lanzamiento, hasta} = lo que paga ESTE negocio (hasta = fin del precio de lanzamiento, o null). Null si ya lo usa, es gratis o no se vende.
 create or replace function public.cfx_lanzamientos_para_mi() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb;
+declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb; k text; p jsonb;
 begin
   if u is null then return null; end if;
   n := public.cfx_negocio_cuenta(u);
   if n is null then return null; end if;
+  -- Entre TODOS los lanzamientos: máx. 2 al día y 4 horas desde el último (dos módulos lanzados juntos no salen uno tras otro: se turnan).
+  if exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u
+             having max(w.ultima) > now() - interval '4 hours' or sum(w.veces_dia) filter (where w.ultimo_dia = hoy) >= 2) then return null; end if;
   select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, c.nombre, g.clave), 'detalle', coalesce(g.detalle, c.detalle, ''),
       'icono', g.icono, 'lanzado_at', g.lanzado_at, 'veces', coalesce(v.veces, 0), 'tiene', public.cfx_modulo_de(g.clave, n))
     into r
   from public.cfx_modulos_registro g
   left join public.cfx_modulos_catalogo() c on c.clave = g.clave
   left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
-  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '30 days'
+  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '7 days'
     and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
     and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
     and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)  -- G229: a quien ya lo tiene no se le promociona
-    and coalesce(v.veces, 0) < 3 and v.clic is null and v.no_mas is null and (v.ultimo_dia is null or v.ultimo_dia < hoy)
-  order by g.lanzado_at desc
+    and v.clic is null and v.no_mas is null
+  order by coalesce(v.veces, 0), g.lanzado_at desc
   limit 1;
+  k := r ->> 'clave';
+  if k is not null and not (r ->> 'tiene')::boolean and public.cfx_venta_activa(k) and public.cfx_modulo_nota(k) is null
+     and not public.cfx_campana_puede(k, n) and public.cfx_modulo_oferta_meses(k, n) is null then
+    p := public.cfx_modulo_precio_neg(k, n, null);
+    if (p ->> 'precio')::int > 0 then
+      r := r || jsonb_build_object('precio', jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', '')));
+    end if;
+  end if;
   return r;
 end $$;
 
--- Lo que hizo con el pop-up: 'vista' (cuenta 1 vez por día) · 'clic' (Ver módulo) · 'no_mas' (No mostrar más) · 'ahora_no' (solo la vista).
+-- Lo que hizo con el pop-up: 'vista' (cuenta 1 vez cada 4 horas) · 'clic' (Ver módulo) · 'no_mas' (No mostrar más) · 'ahora_no' (solo la vista).
 create or replace function public.cfx_lanzamiento_marcar(p_clave text, p_que text) returns boolean
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; t timestamptz; hoy date := public.cfx_modulos_hoy();
+declare u uuid := auth.uid(); n uuid; t timestamptz; hoy date := public.cfx_modulos_hoy(); x int;
 begin
   if u is null then raise exception 'Inicia sesión'; end if;
   if p_que not in ('vista', 'clic', 'no_mas', 'ahora_no') then raise exception 'Acción no válida'; end if;
@@ -15278,11 +15432,12 @@ begin
   if n is null then return false; end if;
   select lanzado_at into t from public.cfx_modulos_registro where clave = p_clave and estado = 'activo' and lanzado_at is not null;
   if t is null then return false; end if;
-  insert into public.cfx_lanzamiento_vistos as v (modulo, lanzado_at, cuenta, negocio, veces, ultimo_dia, clic, no_mas)
-  values (p_clave, t, u, n, 1, hoy, case when p_que = 'clic' then now() end, case when p_que = 'no_mas' then now() end)
+  x := (p_que = 'vista' and not exists (select 1 from public.cfx_lanzamiento_vistos w where w.modulo = p_clave and w.lanzado_at = t and w.cuenta = u and w.ultima > now() - interval '4 hours'))::int;
+  insert into public.cfx_lanzamiento_vistos as v (modulo, lanzado_at, cuenta, negocio, veces, veces_dia, ultimo_dia, ultima, clic, no_mas)
+  values (p_clave, t, u, n, 1, 1, hoy, now(), case when p_que = 'clic' then now() end, case when p_que = 'no_mas' then now() end)
   on conflict (modulo, lanzado_at, cuenta) do update set
-    veces = case when v.ultimo_dia is distinct from hoy then least(v.veces + 1, 3) else v.veces end,
-    ultimo_dia = hoy,
+    veces = v.veces + x, ultima = case when x = 1 then now() else v.ultima end, ultimo_dia = case when x = 1 then hoy else v.ultimo_dia end,
+    veces_dia = case when x = 0 then v.veces_dia when v.ultimo_dia is distinct from hoy then 1 else v.veces_dia + 1 end,
     clic = coalesce(v.clic, excluded.clic),
     no_mas = coalesce(v.no_mas, excluded.no_mas);
   return true;
