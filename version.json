@@ -1,6 +1,6 @@
 {
-  "version": "1.21.209",
-  "bd": 116,
+  "version": "1.21.210",
+  "bd": 117,
   "funcion": "1.4.4",
   "notas": "📏 La Guía de tallas vuelve a abrir bien. · 🎨 Todo cuadradito: montos enteros, nombres que se leen y tarjetas a todo el ancho en pantallas chicas. · 🚀 Más velocidad: tus cuentas aparecen más rápido al abrir. · 🔎 Revisión completa: abre sin internet con lo guardado, el balance se ve completo aunque tengas muchos movimientos, y las cuotas del día 31 caen bien. · 🎯 Ajuste fino: ya puedes crear una categoría mientras anotas un ingreso, sin perder el monto."
 }

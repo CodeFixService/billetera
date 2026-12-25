@@ -66,7 +66,7 @@
     S.mod = await rpc('mis_modulos').catch(() => ({})) || {};
     if (mod('gastos_fijos') && esDueno()) { const n = await rpc('gastos_fijos_aplicar').catch(() => 0); if (n > 0) toast('🔁 ' + n + (n === 1 ? ' gasto fijo anotado' : ' gastos fijos anotados') + ' en tu caja'); }
   }
-  // G215 🔒: en el ☰ Más, el módulo sin encender va con candado a la pestaña "Apagados"; al encenderlo vuelve solo a su categoría.
+  // G215 🔒: en el ☰ Más, el módulo sin encender no sale (G229): si se vende está en 🛒 Adquirir módulos; al encenderlo aparece solo en su categoría.
   const enc = (k) => (mod(k) ? { dato: '' } : { dato: '🔒', apagado: true });
   // Pantalla de un módulo que no está activo: qué hace + botón a la tienda (demo y comprar).
   function sinModulo(k, tit) {
@@ -363,7 +363,7 @@
         d && a('#ajustes', 'Ajustes del negocio', 'Nombre, WhatsApp, mensajes y cobros', 'ajustes', 'banco transferencia whatsapp'),
         a('#cuenta', 'Mi cuenta', 'Verificar, PIN, instalar y reparar', 'usuario', 'clave pin'),
         d && a('#plan', 'Mi plan', 'Free o Pro', 'estrella', 'premium pro pagar'),
-        d && a('#modulos', 'Módulos', '', 'apps'),
+        d && a('#modulos', 'Adquirir módulos', '', 'carro'),
         a('#ayuda', 'Ayuda', 'Preguntas frecuentes', 'ayuda'),
         a('#soporte', 'Soporte CodeFix', 'Escríbenos', 'chat')
       ].filter(Boolean),
@@ -632,7 +632,7 @@
         el('a', { class: 'btn verde', href: '#anotar/' + c.id + '/abono' }, el('span', { class: 'ico' }, '－'), 'Abono'),
         el('button', { class: 'btn wsp', type: 'button', onclick: () => cobrar(c.id) }, el('span', { class: 'ico' }, '💬'), 'Cobrar'),
         el('button', { class: 'btn', type: 'button', onclick: () => compartirLink(c.id) }, el('span', { class: 'ico' }, '🔗'), 'Link'),
-        esDueno() && c.saldo > 0 ? el('button', { class: 'btn', type: 'button', onclick: () => acuerdo(c) }, el('span', { class: 'ico' }, '📝'), 'Acuerdo') : null),
+        esDueno() && c.saldo > 0 && mod('acuerdo') ? el('button', { class: 'btn', type: 'button', onclick: () => acuerdo(c) }, el('span', { class: 'ico' }, '📝'), 'Acuerdo') : null),
       el('div', { class: 'chips' }, [['movimientos', 'Movimientos'], ['cuotas', 'Cuotas'], ['datos', 'Datos']].map(([v, t]) =>
         el('a', { class: 'chip' + (pestana === v ? ' activo' : ''), href: '#cliente/' + c.id + '/' + v, style: 'text-decoration:none' }, t))),
       cuerpo);
@@ -1271,10 +1271,10 @@
       d && window.CodeFixVitrina && CodeFixVitrina.redes && { k: 'misredes', ico: '📱', t: 'Mis redes', d: 'Instagram, TikTok… con ícono para tus clientes', grupo: g, ir: '#misredes' },  // G141 a (núcleo)
       d && { k: 'estudio', ico: '🎬', t: 'Estudio de contenido', d: 'Ideas para tus redes listas para copiar', ...enc('estudio'), grupo: g, ir: '#estudio' },  // G112 d (núcleo)
       d && { k: 'recurrentes', ico: '🔁', t: 'Cobros recurrentes', d: 'Lo que tu cliente paga fijo: se avisa y se cobra solo', ...enc('suscripciones'), grupo: g, ir: '#recurrentes' },  // G162 (núcleo)
-      d && { k: 'modulos', ico: '🧩', t: 'Módulos', d: 'Acuerdos, cuentas por pagar, cierre de caja…', grupo: 'Tu plan', ir: '#modulos' },
+      d && { k: 'modulos', ico: '🛒', t: 'Adquirir módulos', d: 'Combos y módulos sueltos', grupo: 'Tu plan', ir: '#modulos' },
       cola().length && { k: 'pendientes', ico: icoH('reloj', 20), t: 'Por subir', dato: cola().length, grupo: g, ir: '#pendientes' },
-      d && { k: 'premium', ico: icoH('estrella', 20), t: pagar ? (pl.estado === 'pro' ? 'Pagar mi Pro' : 'Pasar a Pro') : 'Mi plan', d: (pl.pago_pendiente ? '⏳ Pago en revisión · ' : '') + sub.replace(/^[^\wÁÉÍÓÚáéíóú¡¿]+/, '') + (uso ? ' · ' + uso : ''),
-        dato: planTxt(), grupo: 'Tu plan', accion: pagar ? () => pasarPro() : () => { location.hash = 'plan'; } },
+      d && { k: 'premium', ico: icoH('estrella', 20), t: pagar && pl.estado === 'pro' ? 'Pagar mi Pro' : 'Mi plan', d: (pl.pago_pendiente ? '⏳ Pago en revisión · ' : '') + sub.replace(/^[^\wÁÉÍÓÚáéíóú¡¿]+/, '') + (uso ? ' · ' + uso : ''),
+        dato: planTxt(), grupo: 'Tu plan', accion: pagar && pl.estado === 'pro' ? () => pasarPro() : () => { location.hash = 'plan'; } },
       d && cfg.dias_referido > 0 && { k: 'invitar', ico: icoH('regalo', 20), t: 'Invita y gana', d: cfg.dias_referido + ' días de Pro por cada negocio', grupo: 'Tu plan', ir: '#invita' },
       d && { k: 'ajustes', ico: icoH('ajustes', 20), t: 'Ajustes del negocio', d: 'Nombre, WhatsApp, mensajes y cobros', grupo: 'Configuración', abrir: enHoja(vAjustes), alCerrar: fueraHoja },
       { k: 'cuenta', ico: icoH('usuario', 20), t: 'Mi cuenta', d: 'Verificar, PIN, instalar y reparar', grupo: 'Configuración', abrir: enHoja(vCuenta), alCerrar: fueraHoja },
@@ -1283,7 +1283,7 @@
       { k: 'ayuda', ico: icoH('ayuda', 20), t: 'Ayuda', d: 'Preguntas frecuentes', grupo: 'Configuración', abrir: enHoja(vAyuda), alCerrar: fueraHoja },
       S.st.es_admin && { k: 'panel', ico: icoH('escudo', 20), t: 'Administración', grupo: 'Tu plan', ir: '../admin/socio/' }
     ];
-    window.CFX_MENU.montar(caja, items, { categorias: true });  // G207 🗂️ categorías universales (núcleo CFX_CATEGORIAS)
+    window.CFX_MENU.montar(caja, items, { categorias: true });  // G229 🗂️ 3 categorías universales (núcleo CFX_CATEGORIAS)
   }
 
   // ================= COMPROBANTES =================
@@ -1628,7 +1628,7 @@
       ['Cobrar a todos de una', '🔒', '✓'], ['Recibos con imagen', '🔒', '✓'], ['Reportes avanzados y Excel', '🔒', '✓'], ['Metas y presupuesto', '🔒', '✓'],
       ['Tonos y mensaje propio', '🔒', '✓'], ['Historial completo y PDF', '6 meses', '✓'],
       ['Billeteras conectadas', '🔒', (cfg.conexiones_incluidas || 10) + ' (+ más)']];
-    // G198 ⭐ Mi plan universal (núcleo premium.js → CFX_PLAN): igual en las 6 apps; abajo 🧩 Módulos (packs + sueltos).
+    // G198 ⭐ Mi plan universal (núcleo premium.js → CFX_PLAN): igual en las 6 apps (los módulos van en 🛒 Adquirir módulos).
     const pf = LC.plan(cfg, 'free'), pp = LC.plan(cfg, 'pro'), z = el('div');
     const freeBen = pf.beneficios.length ? pf.beneficios : ['Ventas, gastos y fiado', 'Link del cliente con PIN y comprobantes', 'Cobro por WhatsApp (tono amable)',
       'Hasta ' + ln.clientes + ' clientes activos', ln.movimientos + ' fiados y abonos al mes', ln.caja + ' ingresos y gastos al mes', 'Historial de 6 meses'];
@@ -1638,14 +1638,13 @@
       cfg.dias_referido > 0 ? el('a', { class: 'btn texto', href: '#invita' }, '🎁 O gana Pro gratis invitando a otros negocios') : null);
     pintar(el('h2', null, 'Mi plan'), z);
     CFX_PLAN.pintar(z, { rpc, plan: pl.estado === 'pro' ? 'premium' : pl.estado === 'prueba' ? 'prueba' : 'free', nombre: pp.nombre || 'Pro', nota: sub, pendiente: pend,
-      hasta: pl.estado === 'prueba' ? pl.prueba_hasta : pl.hasta, dueno: esDueno(), pagar: pasarPro,
+      hasta: pl.estado === 'prueba' ? pl.prueba_hasta : pl.hasta, dueno: esDueno(), pagar: pasarPro, combos: () => { location.hash = 'modulos'; },  // G229: Pro se compra como combo; los módulos, en su hoja
       uso: pl.estado === 'free' ? [{ t: 'Clientes activos', n: u.clientes, de: ln.clientes }, { t: 'Fiados y abonos', n: u.movimientos, de: ln.movimientos }, { t: 'Ingresos y gastos', n: u.caja, de: ln.caja },
         { t: 'Ventas en cuotas activas', n: u.cuotas, de: ln.cuotas }, { t: 'Comprobantes recibidos', n: u.comprobantes, de: ln.comprobantes }] : [],
       free: { nombre: pf.nombre, descripcion: pf.descripcion, beneficios: freeBen },
       premium: { nombre: pp.nombre, descripcion: pp.descripcion, beneficios: pp.beneficios, mensual: pn.mensual || null, anual: pn.anual || null },
       comparar: comp.map((r) => [r[0], r[1] == null ? '' : r[1], r[2]]), extra,
-      pie: 'Te avisamos antes de que venza cada mensualidad. Si no pagas, vuelves a Free: tu billetera sigue funcionando y no se borra nada.',
-      modulos: esDueno() && { alCambiar: () => setTimeout(() => location.reload(), 1500) } });
+      pie: 'Te avisamos antes de que venza cada mensualidad. Si no pagas, vuelves a Free: tu billetera sigue funcionando y no se borra nada.' });
   }
   const quieroPro = () => { if (window.CFX_AYUDA) window.CFX_AYUDA.chat(); };
   const ahorroAnual = () => { const n = precios(); return n.anual && n.mensual ? Math.round(100 - n.anual * 100 / (n.mensual * 12)) : 0; };
@@ -1987,7 +1986,7 @@
       el('div', { class: 'grid2 mb' },
         el('a', { class: 'btn verde', href: '#anotar/ingreso' }, '＋ Ingreso'), el('a', { class: 'btn rojo', href: '#anotar/gasto' }, '－ Gasto')),
       // G156: el cierre de caja también directo aquí (antes solo desde Más).
-      esMesActual ? el('a', { class: 'btn ancho mb', href: '#cierre', style: 'text-decoration:none' }, '💵 Cierre de caja' + (mod('cierre_caja') ? '' : ' 🧩')) : null,
+      esMesActual && mod('cierre_caja') ? el('a', { class: 'btn ancho mb', href: '#cierre', style: 'text-decoration:none' }, '💵 Cierre de caja') : null,
       tarjetaMetas(rc),
       listaDias,
       el('div', { class: 'dos-col' },
@@ -2039,7 +2038,7 @@
           el('div', null, el('div', { class: 'nom' }, '🔒 Caja cerrada este día'), el('div', { class: 'sub sutil' }, 'Contaste ' + pesos(c.contado) + ' en efectivo' + (c.retiro ? ' · sacaste ' + pesos(c.retiro) : ''))),
           el('span', { class: 'tag ' + (c.diferencia === 0 ? 'verde' : 'rojo') }, c.diferencia === 0 ? '✓ Cuadra' : (c.diferencia > 0 ? 'Sobran ' : 'Faltan ') + pesos(Math.abs(c.diferencia)))),
         el('a', { class: 'btn ancho mt', href: '#cierre', style: 'text-decoration:none' }, '💵 Ver la caja'))
-      : esHoy ? el('a', { class: 'btn primario ancho mb', id: 'cjCerrar', href: '#cierre', style: 'text-decoration:none' }, '💵 Abrir o cerrar caja' + (mod('cierre_caja') ? '' : ' 🧩')) : null;
+      : esHoy && mod('cierre_caja') ? el('a', { class: 'btn primario ancho mb', id: 'cjCerrar', href: '#cierre', style: 'text-decoration:none' }, '💵 Abrir o cerrar caja') : null;
     pintar(
       chipsModoCaja('dia', d),
       el('div', { class: 'fila entre mb' },
@@ -2519,7 +2518,7 @@
   // ================= G94 · 🧩 MÓDULOS =================
   function vModulos() {
     if (soloDueno()) return;
-    const z = el('div'); pintar(el('h2', null, '🧩 Módulos'), el('p', { class: 'sutil' }, 'Suma solo lo que te sirve. Con Pro pagas menos.'), z);
+    const z = el('div'); pintar(el('h2', null, '🛒 Adquirir módulos'), el('p', { class: 'sutil' }, 'Elige un combo o suma solo lo que te sirve.'), z);
     if (window.CFX_MODULOS_TIENDA) CFX_MODULOS_TIENDA.montar(z, { rpc, alCambiar: () => setTimeout(() => location.reload(), 1500) }).cargar();
   }
   // 📝 Acuerdo de pago firmado por link
