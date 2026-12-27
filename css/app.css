@@ -280,62 +280,6 @@ table.comparar th:last-child, table.comparar td:last-child { color: var(--marca)
 .dias-semana i { width: 70%; min-height: 3px; background: var(--marca); border-radius: 4px 4px 0 0; }
 .dias-semana span { font-size: .72em; color: var(--texto-2); font-weight: 700; }
 
-/* ---------- Portada (landing) ---------- */
-.lp { max-width: 1040px; margin: 0 auto; padding: 0 16px 40px; overflow-x: hidden; }
-.lp-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 8px; padding: 10px 16px; margin: 0 -16px; background: var(--fondo); background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(8px); }
-.lp-top .marca { font-weight: 800; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lp-hero { display: grid; gap: 28px; align-items: center; padding: 30px 0 10px; }
-@media (min-width: 860px) { .lp-hero { grid-template-columns: 1.05fr .95fr; padding-top: 56px; } }
-.lp-hero h1 { font-size: clamp(2em, 6.5vw, 3.3em); letter-spacing: -1px; line-height: 1.05; margin: 10px 0 14px; }
-.lp-hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--marca), #0ea5e9); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.lp-hero .bajada { font-size: 1.12em; color: var(--texto-2); max-width: 30em; }
-.lp-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-.lp-cta .btn { min-height: 52px; padding: 0 22px; font-size: 1.05em; }
-.lp-sellos { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 14px; font-size: .85em; color: var(--texto-2); font-weight: 600; }
-.lp-tel { position: relative; margin: 0 auto; width: min(320px, 86vw); aspect-ratio: 9 / 17; border-radius: 36px; background: var(--tarjeta); border: 8px solid #10201a; box-shadow: 0 30px 60px -20px rgba(0,0,0,.35); padding: 18px 12px; display: flex; flex-direction: column; gap: 10px; }
-.lp-tel .kpi.hero .grande { font-size: 1.8em; }
-.lp-burbuja { position: absolute; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 8px 12px; font-size: .82em; font-weight: 700; box-shadow: var(--sombra), 0 10px 24px -10px rgba(0,0,0,.3); white-space: nowrap; }
-.lp-burbuja.b1 { top: 18%; left: -14%; } .lp-burbuja.b2 { top: 52%; right: -16%; } .lp-burbuja.b3 { bottom: 8%; left: -10%; }
-.lp-titulo { text-align: center; margin: 56px 0 18px; }
-.lp-titulo h2 { font-size: clamp(1.5em, 4.5vw, 2.1em); letter-spacing: -.5px; margin: 0; }
-.lp-titulo p { color: var(--texto-2); margin: 6px 0 0; }
-.lp-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); }
-@media (min-width: 760px) { .lp-grid { grid-template-columns: repeat(4, 1fr); } }
-.lp-card { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; padding: 18px 14px; text-align: center; }
-.lp-card .ico { font-size: 2.2em; display: block; margin-bottom: 6px; }
-.lp-card strong { display: block; }
-.lp-card small { display: block; margin-top: 4px; }
-.lp-pasos { display: grid; gap: 12px; }
-@media (min-width: 760px) { .lp-pasos { grid-template-columns: repeat(3, 1fr); } }
-.lp-paso { display: flex; gap: 12px; align-items: center; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; padding: 16px; }
-.lp-paso b { flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--marca); color: #fff; display: grid; place-items: center; font-size: 1.15em; }
-.lp-planes { display: grid; gap: 14px; }
-@media (min-width: 760px) { .lp-planes { grid-template-columns: 1fr 1fr; } }
-.lp-plan { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 22px; padding: 22px; }
-.lp-plan.pro { border: 2px solid var(--marca); box-shadow: 0 20px 40px -24px var(--marca); }
-.lp-plan .precio { font-size: 2em; font-weight: 800; letter-spacing: -.5px; }
-.lp-plan ul { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 7px; }
-.lp-plan li::before { content: "✓ "; color: var(--marca); font-weight: 800; }
-.lp-faq details { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px; margin-bottom: 8px; }
-.lp-faq summary { font-weight: 700; cursor: pointer; }
-.lp-final { text-align: center; margin: 56px 0 10px; padding: 34px 18px; border-radius: 26px; background: linear-gradient(135deg, var(--marca), #0ea5e9); color: #fff; }
-.lp-final h2 { font-size: clamp(1.5em, 5vw, 2.2em); margin: 0 0 14px; }
-.lp-final .btn { background: #fff; color: var(--marca); border-color: #fff; min-height: 52px; padding: 0 26px; }
-/* Animaciones suaves (se apagan si el celular pide menos movimiento) */
-.aparece { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
-.aparece.visto { opacity: 1; transform: none; }
-@keyframes flotar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@keyframes entrar { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
-.lp-burbuja { animation: flotar 4s ease-in-out infinite; }
-.lp-burbuja.b2 { animation-delay: -1.3s; } .lp-burbuja.b3 { animation-delay: -2.6s; }
-.lp-hero > div:first-child > * { animation: entrar .7s ease both; }
-.lp-hero > div:first-child > *:nth-child(2) { animation-delay: .08s; } .lp-hero > div:first-child > *:nth-child(3) { animation-delay: .16s; }
-.lp-hero > div:first-child > *:nth-child(4) { animation-delay: .24s; } .lp-hero > div:first-child > *:nth-child(5) { animation-delay: .32s; }
-.lp-tel { animation: entrar .9s .2s ease both; }
-@media (prefers-reduced-motion: reduce) { .aparece { opacity: 1; transform: none; transition: none; } .lp-burbuja, .lp-tel, .lp-hero > div:first-child > * { animation: none; } }
-@media (max-width: 420px) { .lp-burbuja.b1 { left: -4%; } .lp-burbuja.b2 { right: -4%; } .lp-burbuja.b3 { left: 0; } }
-.lp-top .btn { white-space: nowrap; padding: 0 12px; }
-@media (max-width: 380px) { .lp-top .marca { display: none; } .lp-top .btn { padding: 0 9px; font-size: .8em; } }
 input.malo, textarea.malo, select.malo { border-color: var(--deuda) !important; box-shadow: 0 0 0 3px var(--deuda-suave); }
 .codigo-conexion { font: 800 1.9em/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 4px; text-align: center; padding: 14px; border: 2px dashed var(--marca); border-radius: 14px; background: var(--marca-suave); color: var(--texto); }
 .avatar.emoji { background: var(--marca-suave); font-size: 1.3em; }
@@ -398,11 +342,10 @@ table.uso td.r { text-align: right; font-variant-numeric: tabular-nums; }
 /* ===== G228 📐 Todo cuadradito (medido con centromando/pruebas/alineado.js). Solo aspecto. ===== */
 /* Letra de color: legible en claro y oscuro (variables de tema.css). El verde de los botones no cambia. */
 :root { --cfx-marca-osc: 78%; }
-a:not([class]), .btn.texto, .tag.marca, .ic-caja, .banda.info, table.comparar :is(th, td):last-child, .lp-plan li::before { color: var(--cfx-marca-tx, color-mix(in srgb, var(--marca) 72%, var(--texto))); }
+a:not([class]), .btn.texto, .tag.marca, .ic-caja, .banda.info, table.comparar :is(th, td):last-child { color: var(--cfx-marca-tx, color-mix(in srgb, var(--marca) 72%, var(--texto))); }
 .rojo:not(.btn, .tile, .avatar, .ic-caja, .ic-e, .barra), .btn.peligro, .banda.error, .campo .error { color: var(--cfx-mal-tx, var(--deuda)); }
 .verde:not(.btn, .tile, .avatar, .ic-e, .barra) { color: var(--cfx-ok-tx, var(--ok)); }
 .naranjo:not(.btn, .tile, .avatar, .ic-e, .barra), .banda.aviso { color: var(--cfx-aviso-tx, var(--aviso)); }
-.lp-final .btn { color: color-mix(in srgb, var(--marca) 78%, #000); }
 /* Lo apagado (Pro, anulado) sigue apagado pero se lee. */
 .bloq-pro { opacity: .7; --texto-2: var(--texto); }
 .burbuja.anulado, .copiar-fila[style*="opacity"] { opacity: .88 !important; --texto-2: var(--texto); }
@@ -471,15 +414,6 @@ label:not(.check) > input[type=checkbox] { vertical-align: -4px; }
 .ayuda { font-size: .8em; color: var(--texto-2); }
 .btn + p.sutil { margin-top: 8px; }
 @media (min-width: 900px) { .dos-col.mt { align-items: stretch; } }
-/* Portada: los globos se quedan junto al teléfono (se cortaban en el borde de la página) y no tapan montos ni botones. */
-:has(> .lp-tel) { position: relative; width: min(320px, 86vw); margin-inline: auto; }
-.lp-tel .item.item.item { flex-wrap: nowrap; }
-.lp-burbuja.b1 { top: -3%; }
-.lp-burbuja.b2 { top: auto; bottom: 20%; }
-@media (max-width: 420px) {
-  .lp-burbuja.b2 { bottom: -2%; }
-  .lp-burbuja.b3 { left: auto; right: -4%; bottom: auto; top: 8%; }
-}
 /* Link del cliente: guía de tallas, garantías y ofertas separadas entre sí. */
 #portal > div:not([class]) > div:not([class]):not(:empty) ~ div:not([class]):not(:empty) { margin-top: 12px; }
 /* ☰ Más a 320 px: "Billeteras conectadas" sin partir. */

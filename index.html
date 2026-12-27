@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <link rel="preconnect" href="https://zbgfvxsqajtixjzxoxeu.supabase.co" crossorigin>
   <title>Billetera · Tu billetera de negocio en el celular</title>
-  <meta name="description" content="Ventas, gastos y fiado en tu celular. Tu cliente ve lo que debe con un link y te paga por transferencia. Partes con 30 días de Pro y después eliges Free o Pro.">
+  <meta name="description" content="Ventas, gastos y fiado en tu celular. Tu cliente ve lo que debe con un link y te paga por transferencia. Parte gratis y prueba Pro cuando quieras.">
   <meta name="theme-color" content="#059669">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
@@ -25,100 +25,177 @@
 <script defer fetchpriority="high" src="js/tarde.js" data-falta="pagos vitrina respaldo modulos"></script>
 </head>
 <body>
-  <div class="lp" id="portada">
-    <header class="lp-top">
-      <div class="logo-mini app-logo" aria-hidden="true"></div><span class="marca">Billetera</span>
-      <button class="btn chico texto" id="bInstalarTop" type="button" aria-label="Instalar la app">📲</button>
-      <span id="topSinSesion" class="fila">
-        <button class="btn chico" type="button" data-ir="ingresar">Ya tengo cuenta</button>
-        <button class="btn chico primario" type="button" data-ir="crear">Crear cuenta</button>
-      </span>
-      <span id="topConSesion" class="fila oculto">
-        <button class="btn chico" type="button" id="bSalirTop">🚪 Cerrar sesión</button>
-        <button class="btn chico primario" type="button" data-ir="app">Abrir</button>
-      </span>
-    </header>
-
-    <div class="banda info oculto" id="bandaRef" style="margin:8px 16px 0">🎁 Te invitó otro negocio: crea tu cuenta gratis y parte con días de Pro de regalo.</div>
-    <section class="lp-hero">
-      <div>
-        <span class="tag marca">Para almacenes, ferias y emprendedores 🇨🇱</span>
-        <h1>Tu negocio en el bolsillo. <em>Cobra sin vergüenza.</em></h1>
-        <p class="bajada">Ventas, gastos y fiado en 3 segundos. Tu cliente ve lo que debe con un link y te paga por transferencia.</p>
-        <div class="lp-cta">
-          <button class="btn primario" type="button" data-ir="crear">Empezar gratis</button>
-          <button class="btn" type="button" data-ir="ingresar">Ya tengo cuenta</button>
-        </div>
-        <div class="lp-sellos"><span>🎁 <span id="txtPrueba">Prueba Pro gratis cuando quieras</span></span><span>💳 Sin tarjeta</span><span>📶 Funciona sin internet</span></div>
-      </div>
-      <div style="position:relative">
-        <div class="lp-tel" aria-hidden="true">
-          <div class="kpi hero"><div class="t">Te deben en total</div><div class="grande" id="contador">$0</div></div>
-          <div class="grid2"><div class="kpi"><div class="t">Entró</div><div class="v verde">$412.000</div></div><div class="kpi"><div class="t">Salió</div><div class="v rojo">$158.500</div></div></div>
-          <div class="lista">
-            <div class="item"><div class="avatar" style="background:#2563eb">JP</div><div class="crece"><div class="nom">Juan Pérez</div><div class="sub">Vence hoy</div></div><div class="monto rojo">$12.500</div></div>
-            <div class="item"><div class="avatar" style="background:#db2777">MS</div><div class="crece"><div class="nom">María Soto</div><div class="sub">Cuota 2 de 3</div></div><div class="monto rojo">$33.333</div></div>
-          </div>
-          <div class="btn wsp ancho">💬 Cobrar por WhatsApp</div>
-        </div>
-        <div class="lp-burbuja b1" aria-hidden="true">✅ María pagó $20.000</div>
-        <div class="lp-burbuja b2" aria-hidden="true">🧾 Comprobante recibido</div>
-        <div class="lp-burbuja b3" aria-hidden="true">📈 +18% este mes</div>
-      </div>
-    </section>
-
-    <div class="lp-titulo aparece"><h2>Todo lo que necesitas, nada que sobre</h2></div>
-    <div class="lp-grid">
-      <div class="lp-card aparece"><span class="ico">⚡</span><strong>Anota en 3 segundos</strong><small class="sutil">Teclado grande y sin internet</small></div>
-      <div class="lp-card aparece"><span class="ico">💰</span><strong>Tu caja al día</strong><small class="sutil">Cuánto entró y en qué se fue</small></div>
-      <div class="lp-card aparece"><span class="ico">🔗</span><strong>Link para tu cliente</strong><small class="sutil">Ve su deuda y te paga</small></div>
-      <div class="lp-card aparece"><span class="ico">⚖️</span><strong>Cobra dentro de la ley</strong><small class="sutil">Horarios y mensajes correctos</small></div>
-      <div class="lp-card aparece"><span class="ico">📆</span><strong>Ventas en cuotas</strong><small class="sutil">El calendario se arma solo</small></div>
-      <div class="lp-card aparece"><span class="ico">📣</span><strong>Cobra a todos de una</strong><small class="sutil">Un toque por cliente</small></div>
-      <div class="lp-card aparece"><span class="ico">🧾</span><strong>Recibos con imagen</strong><small class="sutil">Directo a WhatsApp</small></div>
-      <div class="lp-card aparece"><span class="ico">🎨</span><strong>A tu estilo</strong><small class="sutil">Tu color a tu gusto</small></div>
-    </div>
-
-    <div class="lp-titulo aparece"><h2>Así de fácil</h2></div>
-    <div class="lp-pasos">
-      <div class="lp-paso aparece"><b>1</b><div><strong>Crea tu cuenta</strong><div class="sutil">Con tu correo, en 1 minuto.</div></div></div>
-      <div class="lp-paso aparece"><b>2</b><div><strong>Anota lo del día</strong><div class="sutil">Ventas, gastos y quién te debe.</div></div></div>
-      <div class="lp-paso aparece"><b>3</b><div><strong>Cobra con un link</strong><div class="sutil">Tu cliente ve y paga por transferencia.</div></div></div>
-    </div>
-
-    <div class="lp-titulo aparece" id="precios"><h2>Partes gratis. Prueba Pro cuando quieras.</h2><p>Free para siempre. Con un botón pruebas Pro gratis (una vez<span hidden id="diasPrueba"></span>); después sigues en Free o te quedas en Pro.</p></div>
-    <div class="lp-planes">
-      <div class="lp-plan aparece">
-        <h3>Free</h3><div class="precio">$0</div><p class="sutil">Para siempre</p>
-        <ul id="listaNormal"><li>Ventas, gastos y fiado</li><li>Link del cliente con PIN</li><li>Cobro por WhatsApp</li></ul>
-      </div>
-      <div class="lp-plan pro aparece">
-        <h3>Pro ⭐</h3><div class="precio" id="precioPremium">$4.990/mes</div><p class="sutil" id="precioAnual">o $49.900 al año</p><p class="sutil" id="precioActivacion">Activación $10.000 (una vez)</p>
-        <ul id="listaPro"><li>Todo sin límites</li><li>Cobrar a todos de una</li><li>Recibos con imagen</li><li>Reportes avanzados y metas</li><li>Excel, PDF e historial completo</li><li>🤝 Billeteras conectadas con familia y amigos</li></ul>
-      </div>
-    </div>
-
-    <div class="lp-titulo aparece"><h2>Preguntas</h2></div>
-    <div class="lp-faq">
-      <details class="aparece"><summary>¿Mis clientes tienen que descargar algo?</summary><p class="sutil mt">No. Les llega un link por WhatsApp y entran con un PIN.</p></details>
-      <details class="aparece"><summary>¿Cobran comisión?</summary><p class="sutil mt">No. Te transfieren directo a tu cuenta.</p></details>
-      <details class="aparece"><summary>¿Qué pasa después de los días de Pro?</summary><p class="sutil mt">Sigues gratis en Free. Lo Pro queda en pausa y no se borra nada.</p></details>
-      <details class="aparece"><summary>¿Quién ve mis datos?</summary><p class="sutil mt">Solo tú. Cada billetera es personal y privada. Tu cliente ve solo su propia cuenta con su link y PIN. Si conectas tu billetera con otra persona (Pro), ella ve únicamente lo que anotan entre ustedes dos: nunca tus clientes, tu caja ni tus gastos.</p></details>
-      <details class="aparece"><summary>¿Puedo pagar Pro por año?</summary><p class="sutil mt">Sí. Eliges mensual o anual al pasar a Pro; el anual sale más barato. Pagas con link o transferencia y subes la foto del comprobante.</p></details>
-      <details class="aparece solo-ref"><summary>¿Gano algo si recomiendo la app?</summary><p class="sutil mt">Sí: <strong class="dias-ref">15</strong> días de Pro gratis por cada negocio que se una con tu link y empiece a usar su billetera (Más → Invita y gana).</p></details>
-    </div>
-
-    <section class="lp-final aparece">
-      <h2>Empieza hoy, es gratis</h2>
-      <button class="btn" type="button" data-ir="crear">Crear mi cuenta</button>
-    </section>
-
-    <footer class="pie">
-      <a href="legal/#terminos">Términos</a> · <a href="legal/#privacidad">Privacidad</a> · <a href="legal/#uso">Uso aceptable</a><br>
-      © CodeFix · v<span id="ver"></span>
-    </footer>
-  </div>
-
+<!-- >>> CFX portada (no editar aquí: nucleo/portada.py con sincronizar.py) -->
+<style>
+.cfxp{display:none}
+.cfxp-on .cfxp{display:block}
+.cfxp-on body{padding:0!important}
+.cfxp-on body>main,.cfxp-on body>header,.cfxp-on body>.ayuda{display:none!important}
+.cfxp{--p:var(--cp);--t:var(--cp);--suave:color-mix(in srgb,var(--cp) 11%,var(--cfx-tarjeta));max-width:1080px;margin:0 auto;padding:0 18px 32px;color:var(--cfx-texto);font-family:var(--cfx-letra);font-size:16px;line-height:1.5;text-align:left}
+.cfxp *{box-sizing:border-box}
+.cfxp :is(h1,h2,h3,p,ul,ol){margin:0;padding:0;color:inherit}
+.cfxp svg{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cfxp .oculto,.cfxp [hidden]{display:none!important}
+.cfxp .cb{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;min-height:52px;margin:0;padding:0 22px;border:1px solid var(--cfx-borde);border-radius:14px;background:var(--cfx-tarjeta);color:var(--cfx-texto);font:600 16px/1.2 var(--cfx-letra);text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none;transition:transform .15s,box-shadow .15s}
+.cfxp .cb:active{transform:scale(.97)}
+.cfxp .cb:focus-visible,.cfxp summary:focus-visible{outline:3px solid color-mix(in srgb,var(--cp) 50%,transparent);outline-offset:2px}
+.cfxp .cb.p{border-color:transparent;background:var(--cp);color:#fff;box-shadow:0 12px 24px -12px var(--cp)}
+.cfxp .cb.ch{min-height:42px;padding:0 14px;font-size:14.5px;border-radius:12px}
+.cfxp .cb.ic{width:42px;padding:0}
+.cfxp .ct{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;margin:0 -18px;padding:10px 18px;background:color-mix(in srgb,var(--cfx-fondo) 86%,transparent);box-shadow:0 0 0 100vmax color-mix(in srgb,var(--cfx-fondo) 86%,transparent);clip-path:inset(0 -100vmax)}
+.cfxp .ct img{width:36px;height:36px;border-radius:11px;flex:none}
+.cfxp .ct>b{flex:1;min-width:0;font-size:17px;font-weight:700;white-space:nowrap}
+.cfxp .cs{display:flex;gap:8px}
+.cfxp .ref{display:flex;gap:10px;align-items:center;margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--suave);font-size:14.5px;font-weight:600}
+.cfxp .ch1{display:grid;gap:30px;padding:26px 0 0}
+.cfxp .ch1>div{min-width:0}
+.cfxp .para{display:block;font-size:14px;font-weight:600;color:var(--t)}
+.cfxp h1{margin:8px 0 12px;font-size:clamp(33px,9.6vw,58px);font-weight:750;line-height:1.05;letter-spacing:-.035em;text-align:left;text-wrap:balance}
+.cfxp h1 em{font-style:normal;color:var(--t)}
+.cfxp .baj{max-width:33em;font-size:17px;color:var(--cfx-texto-2);text-wrap:pretty}
+.cfxp .cc{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.cfxp .cc .cb{flex:1 1 auto}
+.cfxp .sel{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:14px;font-weight:500;color:var(--cfx-texto-2)}
+.cfxp .sel span{display:inline-flex;align-items:center;gap:6px}
+.cfxp .sel svg{color:var(--t)}
+.cfxp .tel{position:relative;width:100%;max-width:330px;margin:0 auto;padding:22px 0 26px}
+.cfxp .tel .pan{display:grid;gap:10px;padding:34px 12px 62px;border:9px solid var(--marco,#111a22);border-radius:42px;background:var(--cfx-fondo);box-shadow:0 40px 70px -34px color-mix(in srgb,var(--cp) 60%,#000)}
+.cfxp .tel .gr{padding:16px;border-radius:18px;background:linear-gradient(140deg,var(--cp),color-mix(in srgb,var(--cp) 72%,#000));color:#fff;font-size:14px;font-weight:500}
+.cfxp .tel .gr b{display:block;font-size:31px;font-weight:750;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.cfxp .tel .dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cfxp .tel .dos div,.cfxp .tel .fil{border:1px solid var(--cfx-borde);border-radius:15px;background:var(--cfx-tarjeta)}
+.cfxp .tel .dos div{padding:10px 12px;font-size:13px;color:var(--cfx-texto-2)}
+.cfxp .tel .dos b{display:block;font-size:18px;font-weight:700;color:var(--cfx-texto);white-space:nowrap}
+.cfxp .tel .fil>div{display:flex;align-items:center;gap:10px;padding:11px 12px}
+.cfxp .tel .fil>div+div{border-top:1px solid var(--cfx-borde)}
+.cfxp .tel .fil i{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--suave);color:var(--t);font:700 13px/1 var(--cfx-letra)}
+.cfxp .tel .fil span{flex:1;min-width:0;font-size:12.5px;line-height:1.3;color:var(--cfx-texto-2)}
+.cfxp .tel .fil span b{display:block;font-size:14.5px;font-weight:600;color:var(--cfx-texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cfxp .tel .fil u{text-decoration:none;font-size:13.5px;font-weight:700;color:var(--cfx-texto);white-space:nowrap}
+.cfxp .tel .fil u.v{color:var(--t)}
+.cfxp .tel .bt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:14px;background:var(--cp);color:#fff;font-size:14.5px;font-weight:600}
+.cfxp .glo{position:absolute;display:flex;align-items:center;gap:7px;padding:9px 13px;border:1px solid var(--cfx-borde);border-radius:14px;background:var(--cfx-tarjeta);font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 14px 28px -14px rgba(0,0,0,.45)}
+.cfxp .glo svg{color:var(--t)}
+.cfxp .g1{top:2px;left:0}.cfxp .g2{right:0;bottom:4px}.cfxp .g3{left:0;bottom:50px}
+.cfxp section{margin-top:64px}
+.cfxp h2{display:block;margin:0 0 20px;font-size:clamp(25px,6.6vw,36px);font-weight:720;line-height:1.15;letter-spacing:-.028em;text-align:left;text-wrap:balance}
+.cfxp h2+p{margin:-10px 0 20px;max-width:36em;color:var(--cfx-texto-2)}
+.cfxp .cam{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:40px;padding:18px 20px;border-radius:20px;background:var(--suave)}
+.cfxp .cam p{flex:1 1 250px;font-size:15px;color:var(--cfx-texto-2)}
+.cfxp .cam p b{display:block;font-size:17px;color:var(--cfx-texto)}
+.cfxp .ben{display:grid;gap:26px}
+.cfxp .ben>div{display:grid;grid-template-columns:auto 1fr;gap:4px 16px}
+.cfxp .ben i{grid-row:span 2;display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--cp);color:#fff;font-size:20px}
+.cfxp .ben h3{display:block;font-size:19px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+.cfxp .ben p{font-size:15.5px;color:var(--cfx-texto-2)}
+.cfxp details{margin:0;padding:0;border:0;border-bottom:1px solid var(--cfx-borde);border-radius:0;background:none}
+.cfxp summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:8px 0;font-size:16.5px;font-weight:600;list-style:none;cursor:pointer}
+.cfxp summary::-webkit-details-marker{display:none}
+.cfxp summary::after{content:"";flex:none;width:9px;height:9px;margin-right:4px;border:solid var(--t);border-width:0 2.4px 2.4px 0;transform:rotate(45deg);transition:transform .2s}
+.cfxp details[open]>summary::after{transform:rotate(225deg)}
+.cfxp details>p,.cfxp details>ul{padding:0 0 18px;max-width:42em;font-size:15.5px;color:var(--cfx-texto-2)}
+.cfxp ul{list-style:none;display:grid;gap:9px}
+.cfxp li{position:relative;padding-left:26px}
+.cfxp li::before{content:"";position:absolute;left:4px;top:.36em;width:6px;height:11px;border:solid var(--t);border-width:0 2.4px 2.4px 0;transform:rotate(42deg)}
+.cfxp .mast{margin-top:22px;border-top:1px solid var(--cfx-borde)}
+.cfxp .pla{display:grid;gap:14px}
+.cfxp .pla>div{padding:22px;border:1px solid var(--cfx-borde);border-radius:22px;background:var(--cfx-tarjeta)}
+.cfxp .pla>.pro{border:2px solid var(--cp)}
+.cfxp .pla h3{display:block;font-size:17px;font-weight:700}
+.cfxp .pla .pre{font-size:34px;font-weight:750;line-height:1.2;letter-spacing:-.03em}
+.cfxp .pla small{display:block;font-size:14.5px;color:var(--cfx-texto-2)}
+.cfxp .pla ul{margin-top:16px;font-size:15.5px}
+.cfxp .fin{padding:38px 22px;border-radius:28px;background:linear-gradient(140deg,var(--cp),color-mix(in srgb,var(--cp) 66%,#000));color:#fff;text-align:center}
+.cfxp .fin h2{text-align:center}
+.cfxp .fin .cb{border-color:#fff;background:#fff;color:color-mix(in srgb,var(--cp) 82%,#000)}
+.cfxp .pf{margin-top:28px;font-size:14px;line-height:2.2;text-align:center;color:var(--cfx-texto-2)}
+.cfxp .pf a{display:inline-block;padding:4px 6px;color:inherit;text-decoration:underline}
+.cfxp .fijo{position:fixed;left:0;right:0;bottom:0;z-index:25;padding:10px 18px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--cfx-fondo) 90%,transparent);backdrop-filter:blur(10px);transform:translateY(110%);visibility:hidden;transition:transform .25s,visibility .25s}
+.cfxp .fijo.ver{transform:none;visibility:visible}
+.cfxp .fijo .cb{width:100%}
+@media (min-width:640px){.cfxp .cc .cb{flex:none}.cfxp .pla{grid-template-columns:1fr 1fr}}
+@media (min-width:860px){
+.cfxp .ch1{grid-template-columns:1.12fr .88fr;align-items:center;gap:56px;padding-top:44px}
+.cfxp .baj{font-size:19px}
+.cfxp .g1{left:-46px}.cfxp .g2{right:-34px}.cfxp .g3{left:-64px}
+.cfxp section{margin-top:96px}
+.cfxp .ben{grid-template-columns:repeat(3,1fr);gap:36px}
+.cfxp .ben>div{display:block}.cfxp .ben h3{margin:16px 0 6px}
+.cfxp .preg{display:grid;grid-template-columns:.7fr 1.3fr;gap:48px}
+.cfxp .fin{padding:60px 22px}
+.cfxp .fijo{display:none}}
+@media (max-width:379px){.cfxp .ct>b{font-size:15.5px}.cfxp .cb.ch{padding:0 11px;font-size:14px}.cfxp .cc .cb{padding:0 16px}}
+@media (max-width:519px){.cfxp #topSinSesion .p{display:none}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not(.claro):not(.light) .cfxp{--marco:#34424f;--t:color-mix(in srgb,var(--cp) 52%,#fff);--suave:color-mix(in srgb,var(--cp) 24%,var(--cfx-tarjeta))}}
+:is(:root[data-theme="dark"],html.dark,html.oscuro) .cfxp{--marco:#34424f;--t:color-mix(in srgb,var(--cp) 52%,#fff);--suave:color-mix(in srgb,var(--cp) 24%,var(--cfx-tarjeta))}
+@media (prefers-reduced-motion:no-preference){
+.cfxp .glo{animation:cfxp-flota 5s ease-in-out infinite}.cfxp .g2{animation-delay:-1.7s}.cfxp .g3{animation-delay:-3.3s}
+@keyframes cfxp-flota{50%{transform:translateY(-6px)}}}
+</style>
+<div class="cfxp" id="portada" style="--cp:#047857">
+<div class="ct"><img src="icons/icon-192.png" alt="" width="36" height="36"><b>Billetera</b><button class="cb ch ic" id="bInstalarTop" type="button" aria-label="Instalar la app"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg></button><span class="cs" id="topSinSesion"><button class="cb ch" type="button" data-ir="ingresar">Entrar</button><button class="cb ch p" type="button" data-ir="crear">Crear cuenta</button></span><span class="cs oculto" id="topConSesion"><button class="cb ch" type="button" id="bSalirTop">Cerrar sesión</button><button class="cb ch p" type="button" data-ir="app">Abrir</button></span></div>
+<div class="ref oculto" id="bandaRef"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8C10 4 6.5 4 6.5 6.5S10 8 12 8zM12 8c2-4 5.5-4 5.5-1.5S14 8 12 8z"/></svg>Te invitó otro negocio: crea tu cuenta gratis y parte con días de Pro de regalo.</div>
+<div class="ch1"><div><span class="para">Para almacenes, ferias y emprendedores</span><h1>Tu negocio en el bolsillo. <em>Cobra sin vergüenza.</em></h1><p class="baj">Ventas, gastos y fiado en 3 segundos. Tu cliente ve lo que debe con un link y te paga por transferencia.</p>
+<div class="cc"><button class="cb p" type="button" data-ir="crear">Empezar gratis</button><button class="cb" type="button" data-ir="ingresar">Ya tengo cuenta</button></div>
+<div class="sel"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8C10 4 6.5 4 6.5 6.5S10 8 12 8zM12 8c2-4 5.5-4 5.5-1.5S14 8 12 8z"/></svg><span id="txtPrueba">Prueba Pro gratis cuando quieras</span></span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6 15h4"/></svg>Sin tarjeta</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-3M10 20v-7M15 20V9M20 20V4"/></svg>Funciona sin internet</span></div></div>
+<div class="tel" role="img" aria-label="Ejemplo de la app en un teléfono"><div class="pan"><div class="gr">Te deben en total<b data-cfxp-n="184300">$184.300</b></div>
+<div class="dos"><div>Entró<b>$412.000</b></div><div>Salió<b>$158.500</b></div></div>
+<div class="fil"><div><i>JP</i><span><b>Juan Pérez</b>Vence hoy</span><u>$12.500</u></div><div><i>MS</i><span><b>María Soto</b>Cuota 2 de 3</span><u>$33.333</u></div></div>
+<div class="bt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.7A8 8 0 1 1 21 12z"/></svg>Cobrar por WhatsApp</div></div>
+<div class="glo g1"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.5 9.5"/></svg>María pagó $20.000</div><div class="glo g2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Comprobante recibido</div><div class="glo g3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>+18% este mes</div></div></div>
+<section><h2>Deja el cuaderno. Y deja de perseguir.</h2><div class="ben"><div><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></i><h3>Anota en 3 segundos</h3><p>Teclado grande y listo. Si no hay señal, se guarda igual y sube después.</p></div><div><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></i><h3>El link cobra por ti</h3><p>Tu cliente ve su deuda con un PIN, te transfiere y sube su comprobante.</p></div><div><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 15h2M7 6V4.5A1.5 1.5 0 0 1 8.5 3H17"/></svg></i><h3>Tu caja siempre al día</h3><p>Cuánto entró, en qué se fue y quién te debe, sin sacar cuentas.</p></div></div>
+<div class="mast"><details><summary>Todo lo demás que trae</summary><ul><li>Ventas en cuotas: el calendario se arma solo</li><li>Cobra a todos de una, un toque por cliente</li><li>Recibos con imagen, directo a WhatsApp</li><li>Cobra dentro de la ley: horarios y mensajes correctos</li><li>El color de la app, a tu gusto</li></ul></details><details><summary>¿Cómo parto?</summary><p>Crea tu cuenta con tu correo, en 1 minuto. Anota las ventas, los gastos y quién te debe. Después manda el link: tu cliente ve su cuenta y te paga por transferencia.</p></details></div></section>
+<section id="precios"><h2>Partes gratis. Pagas solo si creces.</h2><p>Free para siempre. Con un botón pruebas Pro gratis, una vez<span hidden id="diasPrueba"></span>.</p>
+<div class="pla"><div><h3>Free</h3><div class="pre">$0</div><small>Para siempre</small><ul id="listaNormal"><li>Ventas, gastos y fiado</li><li>Link del cliente con PIN</li><li>Cobro por WhatsApp</li></ul></div>
+<div class="pro"><h3>Pro</h3><div class="pre" data-cfxp="mes" id="precioPremium">$2.990/mes</div><small data-cfxp="ano" id="precioAnual">o $29.900 al año</small><small data-cfxp="ini" id="precioActivacion"></small><ul id="listaPro"><li>Todo con más espacio</li><li>Cobrar a todos de una</li><li>Recibos con imagen</li><li>Reportes avanzados y metas</li><li>Excel, PDF e historial completo</li><li>Billeteras conectadas con familia y amigos</li></ul></div></div></section>
+<section class="preg"><h2>Preguntas</h2><div><details><summary>¿Mis clientes tienen que descargar algo?</summary><p>No. Les llega un link por WhatsApp y entran con un PIN.</p></details><details><summary>¿Cobran comisión?</summary><p>No. Te transfieren directo a tu cuenta.</p></details><details><summary>¿Qué pasa después de los días de Pro?</summary><p>Sigues gratis en Free. Lo Pro queda en pausa y no se borra nada.</p></details><details><summary>¿Quién ve mis datos?</summary><p>Solo tú. Cada billetera es personal y privada. Tu cliente ve solo su propia cuenta con su link y PIN. Si conectas tu billetera con otra persona (Pro), ella ve únicamente lo que anotan entre ustedes dos: nunca tus clientes, tu caja ni tus gastos.</p></details><details><summary>¿Puedo pagar Pro por año?</summary><p>Sí. Eliges mensual o anual al pasar a Pro; el anual sale más barato. Pagas con link o transferencia y subes la foto del comprobante.</p></details><details class="solo-ref"><summary>¿Gano algo si recomiendo la app?</summary><p>Sí: <b class="dias-ref">7</b> días de Pro gratis por cada negocio que se una con tu link y empiece a usar su billetera (Más, Invita y gana).</p></details></div></section>
+<section class="fin"><h2>Hoy cobras lo que te deben</h2><button class="cb" type="button" data-ir="crear">Crear mi cuenta gratis</button></section>
+<p class="pf"><a href="legal/#terminos">Términos</a> <a href="legal/#privacidad">Privacidad</a> <a href="legal/#uso">Uso aceptable</a><br>© CodeFix, Chile · v<span id="ver"></span></p>
+<div class="fijo"><button class="cb p" type="button" data-ir="crear">Empezar gratis</button></div>
+</div>
+<script data-cfxp>
+(function (C) {
+  var h = document.documentElement, host = location.hostname.toLowerCase();
+  function leer(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var sesion = leer(C.sesion), conocido = leer('cfxp-conocido');
+  if (sesion && !conocido) { try { localStorage.setItem('cfxp-conocido', '1'); } catch (e) { /* lleno */ } }
+  var limpio = Array.from(new URLSearchParams(location.search).keys()).every(function (k) { return /^(ref|utm_\w+|fbclid|gclid)$/.test(k); });
+  var propio = /(^|\.)(workers\.dev|pages\.dev|github\.io|codefix\.cl|localhost|local)$|^[\d.]+$|^\[/.test(host) || C.subs.indexOf(host.split('.')[0]) >= 0;
+  var toca = propio && limpio && !sesion && !conocido && !(C.recuerdo && leer(C.recuerdo));
+  var pend = [], abierta = false;
+  function poner(v) {
+    abierta = v; h.classList.toggle('cfxp-on', v);
+    if (!v) pend.splice(0).forEach(function (f) { f(); });
+  }
+  window.CFX_PORTADA = { toca: toca, conocido: !!(sesion || conocido), abierta: function () { return abierta; }, poner: poner, alEntrar: function (f) { if (abierta) pend.push(f); else f(); } };
+  poner(toca && location.hash.length < 2);
+  if (!C.propia) addEventListener('hashchange', function () {
+    if (abierta && location.hash.length > 1) { poner(false); scrollTo(0, 0); } else if (toca && !leer(C.sesion) && location.hash.length < 2) { poner(true); scrollTo(0, 0); }
+  });
+  document.addEventListener('DOMContentLoaded', function () {
+    var n = document.querySelector('.cfxp'), q = function (s) { return n.querySelector(s); };
+    if (location.search && limpio) n.querySelectorAll('a[data-cfxp="crear"]').forEach(function (a) { var u = a.getAttribute('href').split('#'); a.setAttribute('href', u[0] + location.search + (u[1] ? '#' + u[1] : '')); });
+    var c = q('[data-cfxp-n]'), fin = c && +c.dataset.cfxpN, t0 = 0;
+    var plata = function (x) { return '$' + String(Math.round(x)).replace(/\B(?=(\d{3})+$)/g, '.'); };
+    if (c && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(function paso(t) {
+      t0 = t0 || t; var k = Math.min(1, (t - t0) / 1100), x = fin * (1 - Math.pow(1 - k, 3));
+      c.textContent = c.dataset.cfxpT ? Math.round(x) + c.dataset.cfxpT : plata(x); if (k < 1) requestAnimationFrame(paso);
+    });
+    if ('IntersectionObserver' in window) {
+      var vis = { a: true, b: false }, o = new IntersectionObserver(function (l) {
+        l.forEach(function (x) { vis[x.target === q('.fin') ? 'b' : 'a'] = x.isIntersecting; }); q('.fijo').classList.toggle('ver', !vis.a && !vis.b);
+      }); o.observe(q('.cc')); o.observe(q('.fin'));
+    }
+    if (C.url && abierta) fetch(C.url + '/rest/v1/rpc/cfx_precios', { method: 'POST', headers: { apikey: C.anon, 'Content-Type': 'application/json' }, body: '{}' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+      var p = x && x.negocio; if (!p || !p.mensual) return;
+      q('[data-cfxp="mes"]').textContent = plata(p.mensual) + '/mes';
+      q('[data-cfxp="ano"]').textContent = p.anual ? 'o ' + plata(p.anual) + ' al año' : '';
+      q('[data-cfxp="ini"]').textContent = p.exigir_inicio ? 'Primer pago ' + plata(p.inicio) + ': ' + (p.inicio_dias || 30) + ' días de ' + C.plan : '';
+    }).catch(function () { /* sin internet: queda el precio escrito */ });
+  });
+})({"sesion": "lc-auth", "recuerdo": "", "subs": ["billetera", "emprendedor"], "plan": "Pro", "propia": true, "url": "", "anon": ""});
+</script>
+<!-- <<< CFX portada -->
   <main class="app oculto" id="cuenta" style="max-width:480px;padding-top:24px"></main>
 
   <script defer fetchpriority="high" src="vendor/supabase.js"></script>

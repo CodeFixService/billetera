@@ -27,8 +27,8 @@
     else document.querySelectorAll('.dias-ref').forEach((n) => { n.textContent = c.dias_referido; });
     $('#precioActivacion').textContent = c.precio_activacion > 0 ? 'Activación ' + LC.pesos(c.precio_activacion) + ' (una vez)' : 'Sin costo de activación';
     // Textos y beneficios editables desde Administración → Ajustes
-    if (c.textos && c.textos.landing_titulo) document.querySelector('.lp-hero h1').textContent = c.textos.landing_titulo;
-    if (c.textos && c.textos.landing_bajada) document.querySelector('.lp-hero .bajada').textContent = c.textos.landing_bajada;
+    if (c.textos && c.textos.landing_titulo) document.querySelector('.cfxp h1').textContent = c.textos.landing_titulo;
+    if (c.textos && c.textos.landing_bajada) document.querySelector('.cfxp .baj').textContent = c.textos.landing_bajada;
     if (c.planes && c.planes.pro && Array.isArray(c.planes.pro.beneficios) && c.planes.pro.beneficios.length) {
       const ul = vaciar($('#listaPro')); c.planes.pro.beneficios.forEach((t) => ul.append(el('li', null, String(t).replace(/^\S+\s/, (m) => /[A-Za-zÁÉÍÓÚáéíóúÑñ0-9]/.test(m) ? m : ''))));
     }
@@ -52,26 +52,14 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-ir]'); if (b) location.hash = b.dataset.ir; });
   $('#bInstalarTop').onclick = () => LC.instalar();
   $('#bSalirTop').onclick = () => salir();
-  // Animación al aparecer en pantalla y contador del celular de ejemplo
-  if ('IntersectionObserver' in window) {
-    const obs = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('visto'); obs.unobserve(x.target); } }), { threshold: 0.12 });
-    document.querySelectorAll('.aparece').forEach((n) => obs.observe(n));
-  } else document.querySelectorAll('.aparece').forEach((n) => n.classList.add('visto'));
-  (function contar() {
-    const n = $('#contador'); if (!n) return;
-    const fin = 184300, t0 = performance.now(), dur = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1400;
-    const paso = (t) => { const k = Math.min(1, (t - t0) / dur); n.textContent = LC.pesos(Math.round(fin * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(paso); };
-    requestAnimationFrame(paso);
-  })();
-
   function campo(etq, input, ayuda) { return el('div', { class: 'campo' }, el('label', { for: input.id }, etq), input, ayuda ? el('div', { class: 'ayuda' }, ayuda) : null); }
   function mostrar(...nodos) {
-    portada.classList.add('oculto'); cuenta.classList.remove('oculto'); vaciar(cuenta);
+    portada.classList.add('oculto'); CFX_PORTADA.poner(false); cuenta.classList.remove('oculto'); vaciar(cuenta);
     cuenta.append(el('div', { class: 'fila mb' }, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Volver', onclick: () => { location.hash = ''; } }, '←'),
       el('div', { class: 'logo-mini app-logo', 'aria-hidden': 'true' }), el('strong', null, 'Billetera')), ...nodos);
     window.scrollTo(0, 0);
   }
-  function verPortada() { cuenta.classList.add('oculto'); portada.classList.remove('oculto'); }
+  function verPortada() { cuenta.classList.add('oculto'); portada.classList.remove('oculto'); CFX_PORTADA.poner(true); }
   function cabeceraSesion(conSesion) { $('#topSinSesion').classList.toggle('oculto', conSesion); $('#topConSesion').classList.toggle('oculto', !conSesion); }
   const errorEn = (form, msg) => { const e = form.querySelector('.error.general'); e.textContent = msg; };
 
@@ -192,7 +180,7 @@
   // ---------- Después de entrar: ¿a dónde va? ----------
   async function despuesDeEntrar() {
     let st;
-    try { st = await conCarga(() => rpc('mi_estado')); } catch (e) { error(e); return; }
+    try { st = await conCarga(() => rpc('mi_estado')); } catch (e) { if (cuenta.classList.contains('oculto')) verPortada(); error(e); return; }
     const pend = local.get('lc-pendiente', null);
     const inv = (location.hash.match(/invitacion=([A-Za-z0-9]+)/) || [])[1] || (pend && pend.tipo === 'ayudante' && pend.codigo);
     if (st.negocio) { local.del('lc-pendiente'); location.replace('app/'); return; }
@@ -272,7 +260,7 @@
   async function salir() { await LC.cerrarSesion(); local.del('lc-pendiente'); cabeceraSesion(false); location.hash = ''; verPortada(); toast('Sesión cerrada'); }
 
   // ---------- Rutas ----------
-  let recuperando = false;
+  let recuperando = false, primera = true;
   sb.auth.onAuthStateChange((ev) => { if (ev === 'PASSWORD_RECOVERY') { recuperando = true; pantallaNuevaClave(); } });
   async function ruta() {
     if (recuperando) return;
@@ -284,9 +272,10 @@
     if (h === 'ingresar') return data.session ? despuesDeEntrar() : pantallaIngresar();
     if (h === 'crear') return data.session ? despuesDeEntrar() : pantallaCrear();
     if (h === 'recuperar') return pantallaRecuperar();
-    if (data.session && (LC.instalada() || h === 'app')) return despuesDeEntrar();
     cabeceraSesion(!!data.session);
-    if (data.session) portada.querySelectorAll('.lp-cta [data-ir="ingresar"]').forEach((b) => { b.textContent = 'Abrir mi billetera'; });
+    if (data.session) return despuesDeEntrar();  // con sesión, directo a la app (si no hay red, queda la portada con "Abrir")
+    if (primera && CFX_PORTADA.conocido && !h) { primera = false; location.replace('#ingresar'); return; }  // ya entró antes en este aparato: directo al ingreso
+    primera = false;
     verPortada();
   }
   window.addEventListener('hashchange', ruta);
