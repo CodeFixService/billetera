@@ -1,3 +1,4 @@
 # Google debe poder revisar todo el sitio (también para Safe Browsing). Las pantallas privadas llevan <meta name="robots" content="noindex">.
 User-agent: *
 Allow: /
+Sitemap: https://billetera.codefixservice.workers.dev/sitemap.xml
