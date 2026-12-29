@@ -1,2 +1,2 @@
 // Billetera · función "enviar" en una línea (carga index.ts de un commit fijo de GitHub).
-import 'https://raw.githubusercontent.com/CodeFixService/billetera/3f70322ea4797d8f1bc74394fc7e72342ae5e6e0/supabase/functions/enviar/index.ts';
+import 'https://raw.githubusercontent.com/CodeFixService/billetera/f28173518f148c3e229b38c081126643a687d77e/supabase/functions/enviar/index.ts';
