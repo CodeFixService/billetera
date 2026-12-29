@@ -2743,6 +2743,17 @@ end $$;
 create or replace function public.srv_es_admin(p_uid uuid) returns boolean language sql stable security definer set search_path = public, pg_temp as
   $$ select p_uid is not null and p_uid = privado.admin_id() $$;
 
+-- G234: el socio (CM → Control → 🤝 Socios) crea negocios (máx. 30 al día); queda guardado quién lo creó (negocios.socio_id).
+alter table public.negocios add column if not exists socio_id uuid;
+create or replace function public.srv_socio_puede(p_uid uuid) returns boolean language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin  -- plpgsql: cfx_socio_uid (núcleo) se crea más abajo en este archivo
+  return public.cfx_socio_uid(p_uid) and (select count(*) from public.negocios n join auth.users u on u.id = n.dueno where n.socio_id = p_uid and u.created_at > now() - interval '1 day') < 30;
+end $$;
+create or replace function public.srv_socio_anotar(p_uid uuid, p_socio uuid) returns void language sql security definer set search_path = public, pg_temp as
+  $$ update public.negocios set socio_id = p_socio where dueno = p_uid $$;
+revoke all on function public.srv_socio_puede(uuid), public.srv_socio_anotar(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.srv_socio_puede(uuid), public.srv_socio_anotar(uuid, uuid) to service_role;
+
 create or replace function public.srv_crear_negocio(p_uid uuid, p_nombre text, p_rubro text, p_pro_dias int) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare r jsonb;

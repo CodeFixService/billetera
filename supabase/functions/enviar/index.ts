@@ -171,12 +171,14 @@ async function crearUsuario(req: Request, b: { email?: string; clave?: string; n
   const { data: who } = await sb.auth.getUser(jwt);
   if (!who?.user) return { ok: false, error: 'Tu sesión terminó. Ingresa de nuevo.' };
   const { data: esAdmin } = await sb.rpc('srv_es_admin', { p_uid: who.user.id });
-  if (!esAdmin) return { ok: false, error: 'Solo el administrador puede crear cuentas.' };
+  // G234: el socio también crea negocios, sin regalar Pro, y queda anotado que los creó él.
+  const { data: esSocio } = esAdmin ? { data: false } : await sb.rpc('srv_socio_puede', { p_uid: who.user.id });
+  if (!esAdmin && !esSocio) return { ok: false, error: 'Solo el administrador o un socio (máximo 30 al día) puede crear cuentas.' };
   const email = String(b.email || '').trim().toLowerCase();
   const clave = String(b.clave || '');
   const nombre = String(b.nombre || '').trim().replace(/\s+/g, ' ');
   const rubro = RUBROS.includes(String(b.rubro)) ? String(b.rubro) : 'otro';
-  const dias = Math.max(0, Math.min(3660, Math.round(Number(b.dias_pro) || 0)));
+  const dias = esSocio ? 0 : Math.max(0, Math.min(3660, Math.round(Number(b.dias_pro) || 0)));
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { ok: false, error: 'Correo inválido' };
   if (clave.length < 8 || !/[a-zA-Z]/.test(clave) || !/\d/.test(clave)) return { ok: false, error: 'La contraseña debe tener 8 caracteres o más, con letras y números' };
   if (nombre.length < 2 || nombre.length > 50) return { ok: false, error: 'El nombre del negocio debe tener entre 2 y 50 letras' };
@@ -187,6 +189,7 @@ async function crearUsuario(req: Request, b: { email?: string; clave?: string; n
   }
   const { error: e2 } = await sb.rpc('srv_crear_negocio', { p_uid: nu.user.id, p_nombre: nombre, p_rubro: rubro, p_pro_dias: dias });
   if (e2) { await sb.auth.admin.deleteUser(nu.user.id); return { ok: false, error: e2.message }; }
+  if (esSocio) await sb.rpc('srv_socio_anotar', { p_uid: nu.user.id, p_socio: who.user.id });
   return { ok: true };
 }
 
