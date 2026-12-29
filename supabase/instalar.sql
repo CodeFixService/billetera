@@ -17,7 +17,7 @@ grant usage on schema privado to authenticated;
 -- ---------- Configuración interna ----------
 create table if not exists privado.config (clave text primary key, valor text not null);
 insert into privado.config values
-  ('version_bd', '120'),
+  ('version_bd', '121'),
   ('admin_email', 'juanjosuecastilloloyola@gmail.com'),
   ('url_proyecto', 'https://zbgfvxsqajtixjzxoxeu.supabase.co'),
   ('zona', 'America/Santiago'),
@@ -3415,6 +3415,11 @@ alter table public.cfx_pagos add constraint cfx_pagos_medio_check check (medio i
 alter table public.cfx_pagos add column if not exists mp_desde timestamptz;
 alter table public.cfx_pagos add column if not exists mp_pago text;
 alter table public.cfx_pagos add column if not exists lanz int;  -- G230 🔒 precio de lanzamiento (al mes, sin descuentos) con que se pidió este pago; 0 = precio normal. Lo pone cfx_modulos_lanz_t
+-- G235 🎉 precio de temporada con que se PIDIÓ (cfx_modulos_temporada.id y al mes, sin cargo; null = normal). Lo pone cfx_temporada_pedir_t. devuelto = se reembolsó: no cuenta entre los 3.
+alter table public.cfx_pagos add column if not exists temp bigint;
+alter table public.cfx_pagos add column if not exists temp_precio int;
+alter table public.cfx_pagos add column if not exists devuelto timestamptz;
+create index if not exists cfx_pagos_temp_idx on public.cfx_pagos (temp) where temp is not null;
 -- G87 K: hasta cuándo quedó activo · 🎁 regalo (en vez de activarse, crea una key de 1 uso) · key_regalo = la key (solo la ve quien pagó y el admin).
 alter table public.cfx_pagos add column if not exists hasta timestamptz;
 alter table public.cfx_pagos add column if not exists regalo boolean not null default false;
@@ -3499,6 +3504,7 @@ begin
   if coalesce(p_monto, 0) < 1 then raise exception 'Escribe el monto que pagaste'; end if;
   if coalesce(length(p_comprobante), 0) < 200 then raise exception 'Sube la foto del comprobante'; end if;
   if cup is not null and p_producto is not null then perform public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup);  -- G195: cupón de módulos
+    if p_periodo = 'mensual' and jsonb_typeof(public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup) -> 'temporada') = 'object' then cup := null; end if;  -- G235: ganó la temporada, no se gasta el cupón
   elsif cup is not null then perform public.cfx_cupon_ver(cup); end if;
   perform pg_advisory_xact_lock(hashtextextended('cfx-pago:' || (y ->> 'id'), 0));  -- G226 2/6: dos toques a la vez dejaban 2 pagos
   if exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio not in ('mp', 'flow')) then raise exception 'Ya tienes un pago en revisión. Te avisamos apenas se apruebe.'; end if;
@@ -3580,7 +3586,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
   return (select coalesce(jsonb_agg(x order by x.creado desc), '[]') from (
-    select id, cuenta, email, nombre, rol, periodo, meses, producto, monto, medio, mp_pago, nota, estado, dias, motivo, creado, resuelto, comprobante is not null as con_comprobante, hasta, regalo, key_regalo, boleta, cupon,
+    select id, cuenta, email, nombre, rol, periodo, meses, producto, monto, medio, mp_pago, nota, estado, dias, motivo, creado, resuelto, comprobante is not null as con_comprobante, temp_precio, devuelto, hasta, regalo, key_regalo, boleta, cupon,
       estado = 'pendiente' and public.cfx_cupon_fuera(g) is not null as cupon_no, public.cfx_dias_sugeridos(g) as sugeridos,
       (select count(*) from public.cfx_pagos z where z.cuenta = g.cuenta and z.estado = 'aprobado') as aprobados
     from public.cfx_pagos g where p_estado = 'todos' or estado = p_estado order by creado desc limit 200) x);
@@ -3829,7 +3835,8 @@ revoke all on function public.cfx_mp_aviso(text) from public, anon, authenticate
 grant execute on function public.cfx_mp_aviso(text) to service_role;
 
 -- Lo que cuesta el plan (igual que lo muestra la app): precio (− cupón, o − descuento Premium en módulos) + cargo por pago online.
-create or replace function public.cfx_mp_monto(p_periodo text, p_meses int, p_producto text, p_cupon text) returns int
+drop function if exists public.cfx_mp_monto(text, int, text, text);
+create or replace function public.cfx_mp_monto(p_periodo text, p_meses int, p_producto text, p_cupon text, p_regalo boolean default false) returns int
 language plpgsql stable security definer set search_path = '' as $$
 declare c jsonb := (select valor from public.cfx_config where clave = 'pagos'); y jsonb := public.cfx_yo(); g jsonb; v jsonb; b numeric; d int := 0;
 begin
@@ -3837,7 +3844,9 @@ begin
     v := public.cfx_venta();
     -- G195: el mismo precio que ve el negocio en 🧩 Módulos (lanzamiento, Premium, oferta o cantidad, cupón de módulos).
     if public.cfx_equipos_n(p_producto) is null and to_regprocedure('public.cfx_modulo_precio_neg(text,uuid,text)') is not null then
-      b := (public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), p_cupon) ->> 'precio')::numeric;
+      -- G235: el año y los 🎁 regalos no llevan precio de temporada.
+      b := (case when coalesce(p_regalo, false) then public.cfx_modulo_precio_normal(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), p_cupon)
+                 else public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), p_cupon) end ->> case when p_periodo = 'anual' and not coalesce(p_regalo, false) then 'anual' else 'precio' end)::numeric;
     else
       if public.cfx_negocio_premium(public.cfx_negocio_cuenta((y ->> 'id')::uuid)) then d := greatest(0, least(90, coalesce((v ->> 'descuento_premium')::int, 0))); end if;
       b := round(public.cfx_venta_precio(p_producto) * (100 - d) / 100.0);
@@ -3921,7 +3930,9 @@ begin
     raise exception 'El cupón % es para tu primera compra y no sirve para regalos. Quítalo para seguir.', cup; end if;
   if exists (select 1 from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio not in ('mp', 'flow')) then raise exception 'Ya tienes un pago en revisión. Te avisamos apenas se apruebe.'; end if;
   if (select count(*) from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and medio in ('mp', 'flow') and creado > now() - interval '1 day') >= 10 then raise exception 'Demasiados intentos hoy. Escribe a soporte.'; end if;
-  monto := public.cfx_mp_monto(p_periodo, p_meses, p_producto, cup);
+  monto := public.cfx_mp_monto(p_periodo, p_meses, p_producto, cup, p_regalo);
+  if cup is not null and p_producto is not null and p_periodo = 'mensual' and jsonb_typeof(public.cfx_modulo_precio_neg(p_producto, public.cfx_negocio_cuenta((y ->> 'id')::uuid), cup) -> 'temporada') = 'object' then
+    cup := null; end if;  -- G235 🎉 ganó la temporada: el cupón no se gasta
   if monto < 1 then raise exception 'Este plan aún no tiene precio'; end if;
   -- Un intento anterior sin pagar: se revisa (por si sí pagó) y se cierra; nunca se borra.
   for x in select id from public.cfx_pagos where cuenta = (y ->> 'id')::uuid and estado = 'pendiente' and medio in ('mp', 'flow') loop
@@ -4037,7 +4048,7 @@ begin
   return public.cfx_mp_confirmar(p_id);
 end $$;
 
-revoke all on function public.cfx_mp_api(text, text, text, jsonb), public.cfx_mp_monto(text, int, text, text), public.cfx_mp_confirmar(uuid), public.cfx_mp_revisar_pendientes() from public, anon, authenticated;
+revoke all on function public.cfx_mp_api(text, text, text, jsonb), public.cfx_mp_monto(text, int, text, text, boolean), public.cfx_mp_confirmar(uuid), public.cfx_mp_revisar_pendientes() from public, anon, authenticated;
 revoke all on function public.cfx_mp_pagar(text, int, text, text, text, boolean), public.cfx_mp_revisar(), public.cfx_mp_cancelar(), public.cfx_mp_estado(), public.cfx_mp_guardar(text, boolean), public.cfx_mp_revisar_admin(uuid) from public, anon;
 revoke all on function public.cfx_flow_pagar(text, int, text, text, text, boolean) from public, anon;
 grant execute on function public.cfx_flow_pagar(text, int, text, text, text, boolean) to authenticated;
@@ -4344,6 +4355,12 @@ create table if not exists public.cfx_mp_subs (
   updated_at  timestamptz not null default now()
 );
 alter table public.cfx_mp_subs add column if not exists lanz int;  -- G230 🔒 igual que cfx_pagos.lanz: cada cobro automático lo lleva
+alter table public.cfx_mp_subs add column if not exists temp bigint;          -- G235 🎉 igual que cfx_pagos.temp y temp_precio
+alter table public.cfx_mp_subs add column if not exists temp_precio int;
+alter table public.cfx_mp_subs add column if not exists baja text check (baja in ('persona', 'falla'));  -- quién la apagó: falló NO es desactivó
+alter table public.cfx_mp_subs add column if not exists falla_hasta timestamptz;  -- pausada o cancelada por falla: hasta cuándo conserva módulo y precio
+alter table public.cfx_mp_subs add column if not exists neto int;             -- al mes, sin el cargo por pago online
+alter table public.cfx_mp_subs add column if not exists caro_avisado int;     -- ya se avisó que quedó sobre este precio normal
 create index if not exists cfx_mp_subs_cuenta on public.cfx_mp_subs (cuenta, created_at desc);
 alter table public.cfx_mp_subs drop constraint if exists cfx_mp_subs_producto_check;  -- G164 b: 'equipos_N' lleva números
 alter table public.cfx_mp_subs add constraint cfx_mp_subs_producto_check check (producto is null or producto ~ '^[a-z0-9_]{2,30}$');
@@ -4386,9 +4403,18 @@ begin
   end if;
   if m !~ '^[^@\s"<>]+@[^@\s"<>]+\.[a-z]{2,}$' or length(m) > 120 then raise exception 'Escribe el correo de tu cuenta de Mercado Pago'; end if;
   if v !~ '^https://[^\s"<>]+$' then raise exception 'Falta la dirección de regreso'; end if;
-  if exists (select 1 from public.cfx_mp_subs where cuenta = u and producto is not distinct from pr and estado in ('activa', 'pausada')) then
+  if exists (select 1 from public.cfx_mp_subs where cuenta = u and producto is not distinct from pr and estado = 'activa') then
     raise exception 'Ya se renueva solo'; end if;
   if (select count(*) from public.cfx_mp_subs where cuenta = u and created_at > now() - interval '1 day') >= 10 then raise exception 'Demasiados intentos hoy. Escribe a soporte.'; end if;
+  -- G235: la pausada por un cobro que falló se cambia por esta (se apaga en Mercado Pago primero, para que no cobren las dos) y conserva su precio.
+  for s in select * from public.cfx_mp_subs where cuenta = u and producto is not distinct from pr and estado = 'pausada' for update loop
+    if s.preapproval is not null then
+      r := public.cfx_mp_api(tk, 'PUT', '/preapproval/' || s.preapproval, jsonb_build_object('status', 'cancelled'));
+      if coalesce((r ->> 'status')::int, 0) not in (200, 201) and coalesce(r #>> '{body,status}', '') <> 'cancelled' then
+        return jsonb_build_object('ok', false, 'error', 'Mercado Pago no respondió. Intenta de nuevo en un rato.'); end if;
+    end if;
+    update public.cfx_mp_subs set estado = 'cancelada', baja = 'falla', updated_at = now() where id = s.id;
+  end loop;
   monto := public.cfx_mp_monto(p_periodo, null, pr, null);
   if monto < 1 then raise exception 'Este plan aún no tiene precio'; end if;
   -- Si lo que pagó sigue activo, el 1.er cobro es 1 día antes de que venza (no paga 2 veces lo mismo).
@@ -4422,8 +4448,8 @@ begin
   insert into public.cfx_mp_sub_cobros (id, sub) values (left(p_cobro, 40), s.id) on conflict do nothing;
   if not found then return false; end if;
   mot := '🔁 Renovación automática · Mercado Pago n° ' || left(coalesce(p_pago, p_cobro), 40);
-  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, lanz, mp_desde, mp_pago)
-  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, coalesce(s.lanz, 0), now(),
+  insert into public.cfx_pagos (cuenta, email, nombre, rol, periodo, monto, medio, nota, producto, lanz, temp, temp_precio, mp_desde, mp_pago)
+  values (s.cuenta, s.email, s.nombre, s.rol, s.periodo, s.monto, 'mp', '🔁 Renovación automática', s.producto, coalesce(s.lanz, 0), s.temp, s.temp_precio, now(),
           case when p_pago is not null and not exists (select 1 from public.cfx_pagos where mp_pago = left(p_pago, 40)) then left(p_pago, 40) end)
   returning id into i;
   update public.cfx_mp_sub_cobros set pago = i where id = left(p_cobro, 40);
@@ -4444,7 +4470,7 @@ end $$;
 -- Pregunta a MP por UNA suscripción: estado + cobros nuevos. Devuelve cuántos cobros nuevos encontró.
 create or replace function public.cfx_mp_sub_revisar(p_id uuid) returns int
 language plpgsql security definer set search_path = '' as $$
-declare s public.cfx_mp_subs; tk text := public.cfx_secreto((select valor ->> 'token' from public.cfx_config where clave = 'mp')); r jsonb; e jsonb; nuevo text; n int := 0;
+declare s public.cfx_mp_subs; tk text := public.cfx_secreto((select valor ->> 'token' from public.cfx_config where clave = 'mp')); r jsonb; e jsonb; c jsonb; nuevo text; n int := 0; falla boolean; h timestamptz;
 begin
   select * into s from public.cfx_mp_subs where id = p_id for update skip locked;
   if s.id is null or s.preapproval is null or s.estado = 'cancelada' or coalesce(tk, '') = '' then return 0; end if;
@@ -4453,17 +4479,30 @@ begin
   if coalesce((r ->> 'status')::int, 0) = 200 then
     nuevo := case r #>> '{body,status}' when 'authorized' then 'activa' when 'paused' then 'pausada' when 'cancelled' then 'cancelada' else s.estado end;
     if nuevo <> s.estado then
-      update public.cfx_mp_subs set estado = nuevo, updated_at = now() where id = s.id;
+      if nuevo in ('pausada', 'cancelada') and s.estado <> 'pendiente' then
+        -- G235 ¿Falló o la apagó la persona? Falló = el último cobro no pasó, Mercado Pago lo marca en rojo o ya se venció sin cobrar. Una pausa siempre se trata como falla.
+        c := public.cfx_mp_api(tk, 'GET', '/authorized_payments/search?preapproval_id=' || s.preapproval);
+        select max(m.hasta) into h from public.cfx_modulos_negocio m where s.producto is not null and m.negocio = public.cfx_negocio_cuenta(s.cuenta) and m.modulo = any(public.cfx_venta_modulos(s.producto));
+        falla := nuevo = 'pausada' or s.estado = 'pausada' or coalesce(r #>> '{body,summarized,semaphore}', '') in ('red', 'yellow') or coalesce(h < now(), false)
+          or coalesce((select x ->> 'status' = 'recycling' or coalesce(x #>> '{payment,status}', '') in ('rejected', 'cancelled') from jsonb_array_elements(coalesce(c #> '{body,results}', '[]'::jsonb)) x
+                       where coalesce(x ->> 'status', '') <> 'scheduled' order by coalesce(x ->> 'debit_date', x ->> 'date_created') desc nulls last limit 1), false);
+      end if;
+      update public.cfx_mp_subs set estado = nuevo, baja = case when nuevo in ('pausada', 'cancelada') and s.estado <> 'pendiente' then case when falla then 'falla' else 'persona' end end, updated_at = now()
+      where id = s.id returning falla_hasta into h;
       begin
         if nuevo = 'activa' and s.estado = 'pendiente' then
           perform public.cfx_avisar(s.cuenta, '🔁 Renovación automática activa', coalesce('🧩 ' || s.producto, '⭐ Premium') || ': se paga solo ' ||
             case s.periodo when 'anual' then 'cada año' else 'cada mes' end || ' ($' || s.monto || '). 1.er cobro el ' || to_char(s.inicio at time zone 'America/Santiago', 'DD/MM/YYYY') || '.');
           perform public.cfx_al_cm('🔁 Renovación automática nueva', coalesce(nullif(s.nombre, ''), s.email) || ' · ' || coalesce('🧩 ' || s.producto, '⭐ Premium') || ' · $' || s.monto || ' (' || s.periodo || ')', 'pago');
+        elsif falla and h > now() and s.falla_hasta is null then
+          perform public.cfx_avisar(s.cuenta, '⚠️ No pudimos cobrar tu renovación', '🧩 ' || s.producto || ': conservas el módulo y tu precio hasta el ' || to_char(h at time zone 'America/Santiago', 'DD/MM') ||
+            '. Entra a 🧩 Módulos → Renovar y vuelve a activar el pago automático o paga este mes.');
+          update public.cfx_modulos_negocio set aviso_falla = now() where negocio = public.cfx_negocio_cuenta(s.cuenta) and modulo = any(public.cfx_venta_modulos(s.producto)) and auto_falla;
         elsif nuevo = 'cancelada' and s.estado <> 'pendiente' then
           perform public.cfx_avisar(s.cuenta, '🔁 Renovación automática apagada', coalesce('🧩 ' || s.producto, '⭐ Premium') || ' ya no se paga solo. Lo que pagaste sigue activo hasta que venza.');
         end if;
       exception when others then null; end;
-      if nuevo = 'cancelada' then return n; end if;
+      if nuevo = 'cancelada' and s.estado = 'pendiente' then return n; end if;  -- G235: antes de cerrarla se recoge un último cobro que sí pasó
     end if;
   end if;
   r := public.cfx_mp_api(tk, 'GET', '/authorized_payments/search?preapproval_id=' || s.preapproval);
@@ -4491,7 +4530,7 @@ begin
       r := public.cfx_mp_api(tk, 'PUT', '/preapproval/' || s.preapproval, jsonb_build_object('status', 'cancelled'));
       if coalesce((r ->> 'status')::int, 0) not in (200, 201) and coalesce(r #>> '{body,status}', '') <> 'cancelled' then todo := false; continue; end if;
     end if;
-    update public.cfx_mp_subs set estado = 'cancelada', updated_at = now() where id = s.id;
+    update public.cfx_mp_subs set estado = 'cancelada', baja = case when s.estado <> 'pendiente' then 'persona' end, updated_at = now() where id = s.id;
   end loop;
   if not todo then return jsonb_build_object('ok', false, 'error', 'Mercado Pago no respondió. Intenta de nuevo en un rato.'); end if;
   return jsonb_build_object('ok', true);
@@ -4530,8 +4569,9 @@ begin
   perform privado.solo_admin();
   return jsonb_build_object('activas', (select count(*) from public.cfx_mp_subs where estado = 'activa'),
     'items', (select coalesce(jsonb_agg(jsonb_build_object('email', email, 'nombre', nombre, 'producto', producto, 'periodo', periodo, 'monto', monto,
-      'estado', estado, 'cobros', cobros, 'ultimo', ultimo_at, 'inicio', inicio) order by created_at desc), '[]')
-      from (select * from public.cfx_mp_subs where estado <> 'cancelada' order by created_at desc limit 100) x));
+      'estado', estado, 'cobros', cobros, 'ultimo', ultimo_at, 'inicio', inicio, 'temporada', temp is not null, 'falla', baja = 'falla',
+      'normal', x.nor, 'cara', x.estado = 'activa' and x.monto > x.nor) order by created_at desc), '[]')  -- G235: cara = bajaste el precio y esta sigue cobrando el de antes
+      from (select z.*, public.cfx_mp_sub_normal(z) nor from public.cfx_mp_subs z where z.estado <> 'cancelada' order by z.created_at desc limit 100) x));
 end $$;
 
 revoke all on function public.cfx_mp_subs_de(uuid), public.cfx_mp_sub_cobro(uuid, text, text), public.cfx_mp_sub_revisar(uuid),
@@ -4677,12 +4717,14 @@ drop function if exists public.cfx_avisar_version(text, text, text);
 create or replace function public.cfx_avisar_version(p_version text, p_notas text default '', p_app text default '', p_detalle text default '') returns int
 language plpgsql security definer set search_path = '' as $$
 declare u uuid; n int := 0; v text := trim(coalesce(p_version, '')); cat text := public.cfx_version_categorias(p_notas);
-  det text := left(trim(coalesce(nullif(trim(coalesce(p_detalle, '')), ''), p_notas, '')), 400);
+  det text := left(trim(coalesce(nullif(trim(coalesce(p_detalle, '')), ''), p_notas, '')), 400); ya uuid[];
 begin
   perform privado.solo_admin();
   if v !~ '^[0-9]+(\.[0-9]+){0,3}$' then raise exception 'Versión no válida'; end if;
   if exists (select 1 from public.cfx_versiones where version = v) then return 0; end if;
-  for u in select * from public.cfx_destinatarios('todos') loop
+  -- G235: a quien le saldrá la tarjeta ✨ de las funcionalidades de esta versión no se le avisa además la versión (avisos.sql): nunca dos por lo mismo.
+  ya := public.cfx_novedades_liberar(v);
+  for u in select d from public.cfx_destinatarios('todos') d where not (d = any (ya)) loop
     perform public.cfx_avisar(u, '🔄 Nueva versión', left(coalesce(nullif(trim(p_app), '') || ' ', '') || 'v' || v || case when cat <> '' then ': ' || cat else '' end || '. Se actualiza sola al abrirla.', 240));
     n := n + 1;
   end loop;
@@ -6023,7 +6065,7 @@ grant execute on function public.cfx_es_socio(), public.cfx_socios_lista(), publ
 --   Nada se borra solo: las vacías se borran con un toque; las que tienen datos piden descargar el respaldo y escribir "sí".
 --   cfx_tablas() = las tablas que crea este archivo (la revisa pruebas/inventario.py --verificar).
 -- ---------------------------------------------------------------------
-create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_crece_vistos', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_ia_frases', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pendientes', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
+create or replace function public.cfx_tablas() returns text[] language sql immutable as $$ select array['privado.archivos_por_borrar', 'privado.config', 'privado.fotos_pendientes', 'privado.limites', 'privado.pruebas_usadas', 'privado.secretos', 'privado.tareas_hechas', 'public.acuerdos', 'public.ajustes', 'public.auditoria', 'public.caja', 'public.categorias', 'public.cfx_analisis', 'public.cfx_anuncio_vistos', 'public.cfx_anuncios', 'public.cfx_arr_conf', 'public.cfx_arr_items', 'public.cfx_arriendos', 'public.cfx_avisos_prefs', 'public.cfx_avisos_prueba', 'public.cfx_avisos_push', 'public.cfx_avisos_vistos', 'public.cfx_bloqueos', 'public.cfx_boleta_cuentas', 'public.cfx_boletas', 'public.cfx_brechas', 'public.cfx_caja_turnos', 'public.cfx_calificaciones', 'public.cfx_cargas', 'public.cfx_carritos', 'public.cfx_catalogo_propio', 'public.cfx_chat', 'public.cfx_clave_temporal', 'public.cfx_claves', 'public.cfx_config', 'public.cfx_consent', 'public.cfx_consent_hist', 'public.cfx_contador', 'public.cfx_crece_vistos', 'public.cfx_cupones', 'public.cfx_derechos', 'public.cfx_descuentos', 'public.cfx_dominios', 'public.cfx_encargos', 'public.cfx_equipos', 'public.cfx_errores', 'public.cfx_estudio', 'public.cfx_exentos', 'public.cfx_fallas', 'public.cfx_fechas_camp', 'public.cfx_fechas_gratis', 'public.cfx_fichas', 'public.cfx_fichas_cfg', 'public.cfx_flow_negocio', 'public.cfx_garantias', 'public.cfx_giftcard_usos', 'public.cfx_giftcards', 'public.cfx_hilos', 'public.cfx_ia_frases', 'public.cfx_keys', 'public.cfx_lanzamiento_vistos', 'public.cfx_lanzamientos', 'public.cfx_legal', 'public.cfx_login_fallos', 'public.cfx_login_qr', 'public.cfx_mensajes', 'public.cfx_modulos_avisame', 'public.cfx_modulos_bajas', 'public.cfx_modulos_cupones', 'public.cfx_modulos_historial', 'public.cfx_modulos_negocio', 'public.cfx_modulos_ofertas', 'public.cfx_modulos_pendientes', 'public.cfx_modulos_plan_respaldo', 'public.cfx_modulos_pruebas', 'public.cfx_modulos_registro', 'public.cfx_modulos_temporada', 'public.cfx_mp_avisos', 'public.cfx_mp_neg_cobros', 'public.cfx_mp_neg_sub_pagos', 'public.cfx_mp_neg_subs', 'public.cfx_mp_negocio', 'public.cfx_mp_sub_cobros', 'public.cfx_mp_subs', 'public.cfx_notas', 'public.cfx_novedades', 'public.cfx_ofertas', 'public.cfx_ops', 'public.cfx_opt_historial', 'public.cfx_pagos', 'public.cfx_personal', 'public.cfx_pin', 'public.cfx_promo_silencio', 'public.cfx_pruebas_usadas', 'public.cfx_push_entrega', 'public.cfx_recurrente_cobros', 'public.cfx_recurrentes', 'public.cfx_redes', 'public.cfx_redes_persona', 'public.cfx_ref_codigos', 'public.cfx_referidos', 'public.cfx_registro', 'public.cfx_reportes', 'public.cfx_resenas', 'public.cfx_salud', 'public.cfx_secretos', 'public.cfx_sellos', 'public.cfx_sellos_cfg', 'public.cfx_socios', 'public.cfx_tallas_cfg', 'public.cfx_temporadas', 'public.cfx_tunel', 'public.cfx_verificaciones', 'public.cfx_versiones', 'public.cierres_caja', 'public.clientes', 'public.cola_push', 'public.comprobantes', 'public.conexion_movs', 'public.conexiones', 'public.cuentas_pagar', 'public.cuotas', 'public.cupones', 'public.feriados', 'public.gastos_fijos', 'public.invitaciones', 'public.keys', 'public.miembros', 'public.movimientos', 'public.negocios', 'public.notificaciones', 'public.perfiles', 'public.productos', 'public.push_subs', 'public.recordatorios', 'public.sesiones_cliente', 'public.solicitudes_pago', 'public.soporte', 'public.uso_mensual', 'public.ventas_cuotas'] $$;
 create or replace function public.cfx_inventario() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r record; n bigint; out jsonb := '[]'::jsonb;
@@ -6687,6 +6729,8 @@ alter table public.cfx_modulos_registro add column if not exists orden_lanzamien
 alter table public.cfx_modulos_registro add column if not exists lanzar_el timestamptz;
 alter table public.cfx_modulos_registro add column if not exists lanzado_at timestamptz;
 alter table public.cfx_modulos_registro add column if not exists clasificacion text;
+-- G235 🔜 lo que ya se ANUNCIÓ como "Próximamente" (avisos.sql): {at, precio, hasta, retirado}. No puede salir más caro que eso.
+alter table public.cfx_modulos_registro add column if not exists anuncio jsonb;
 do $$ begin
   alter table public.cfx_modulos_registro add constraint cfx_modulos_registro_estado_ck check (estado in ('activo', 'espera'));
 exception when duplicate_object then null; end $$;
@@ -6735,7 +6779,7 @@ language sql immutable as $$
     when p_clave in ('cierre_caja', 'acuerdo', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'aviso_vence', 'tarifas', 'descuentos', 'productos', 'stock',
                      'proveedores', 'presupuesto', 'mercadolibre', 'courier', 'certificadas', 'tradein', 'encargos', 'tallas', 'ofertas') then 'ventas'
     when p_clave in ('chat', 'calificaciones', 'carrito', 'sellos', 'puntos', 'cupones', 'giftcards', 'membresia', 'suscripciones', 'plan_mant', 'frecuentes', 'recordatorios',
-                     'garantias', 'pasaporte', 'aviso_lista', 'mantencion', 'promos', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'clientes'
+                     'garantias', 'pasaporte', 'aviso_lista', 'mantencion', 'promos', 'fechas', 'campanas', 'redes', 'agenda_redes', 'estudio', 'resenas', 'portafolio', 'destacar', 'medicion') then 'clientes'
     else 'negocio' end
 $$;
 -- La que manda: la que puso Josué en la ficha (si existe esa categoría) o la de fábrica.
@@ -6857,6 +6901,8 @@ begin
       from public.cfx_modulos_registro r left join public.cfx_modulos_negocio m on m.negocio = n and m.modulo = r.clave) x
       where x.desde > now() - interval '7 days' and public.cfx_modulo_de(x.clave, n) having count(*) > 0), '{}');
   end if;
+  -- G235 🎉 "_fechas": al dueño, si puede usar Campañas de temporada ('si') o le queda su campaña gratis ('gratis'). El ☰ Más la suma sola.
+  if n is not null then oc := oc || coalesce(public.cfx_fechas_menu(n), '{}'); end if;
   if n is not null and (coalesce((public.cfx_venta() ->> 'activo')::boolean, false)
       or exists (select 1 from public.cfx_modulos_registro where estado = 'espera' or oculto)) then return public.cfx_modulos_de(n) || oc; end if;  -- G210 🚀
   return coalesce((select jsonb_object_agg(k, public.cfx_modulo(k)) from unnest(public.cfx_modulos_de_app()) k), '{}') || oc;
@@ -6916,7 +6962,7 @@ create table if not exists public.cfx_modulos_pruebas (
 );
 -- G195 🧾 DERECHOS: cada módulo de cada negocio con su ORIGEN y su fecha (hasta = 'infinity' → para siempre, solo regalo).
 -- Al vencer un regalo, oferta o prueba el módulo se apaga solo (los datos quedan). Con 🔁 renovación automática: precio_congelado y
--- 3 días de gracia si el cobro falla. Cada alta, cambio o quita queda en cfx_modulos_historial (quién, cuándo, por qué).
+-- días de gracia si el cobro falla. Cada alta, cambio o quita queda en cfx_modulos_historial (quién, cuándo, por qué).
 alter table public.cfx_modulos_negocio drop constraint if exists cfx_modulos_negocio_origen_check;
 alter table public.cfx_modulos_negocio add constraint cfx_modulos_negocio_origen_check
   check (origen in ('prueba', 'pago', 'regalo', 'campana', 'cupon', 'transicion', 'referido'));
@@ -6925,6 +6971,52 @@ alter table public.cfx_modulos_negocio add column if not exists renovacion_auto 
 alter table public.cfx_modulos_negocio add column if not exists nota text;
 alter table public.cfx_modulos_negocio add column if not exists quien text;
 alter table public.cfx_modulos_negocio add column if not exists aviso_falla timestamptz;
+-- G235 💳 El automático falló (Mercado Pago lo pausó o lo canceló sin que la persona lo pidiera): conserva el módulo los días de gracia.
+alter table public.cfx_modulos_negocio add column if not exists auto_falla boolean not null default false;
+-- G235 🎉 Temporadas de venta (la parte 5 suma el calendario, los textos y el OK): pct = descuento (tope 30), items null = todos los módulos sueltos.
+create table if not exists public.cfx_temporadas (
+  id     bigserial primary key,
+  clave  text not null,
+  nombre text not null,
+  desde  date not null,
+  hasta  date not null,
+  pct    int check (pct between 1 and 30),
+  items  text[],
+  activa boolean not null default false,
+  creado timestamptz not null default now(),
+  check (hasta >= desde)
+);
+-- Parte 5: calendario y textos (null = los de fábrica, cfx_temporadas_catalogo). Nada sale con activa = false. descartada = "Este año no" · avisada = ya se preguntó al CM.
+alter table public.cfx_temporadas add column if not exists tipo text not null default 'temporada';
+alter table public.cfx_temporadas drop constraint if exists cfx_temporadas_tipo_check;
+alter table public.cfx_temporadas add constraint cfx_temporadas_tipo_check check (tipo in ('temporada', 'feriado'));
+alter table public.cfx_temporadas add column if not exists anio int;
+alter table public.cfx_temporadas add column if not exists publico text not null default 'duenos';
+alter table public.cfx_temporadas drop constraint if exists cfx_temporadas_publico_check;
+alter table public.cfx_temporadas add constraint cfx_temporadas_publico_check check (publico in ('duenos', 'clientes', 'ambos'));
+alter table public.cfx_temporadas add column if not exists titulo text;
+alter table public.cfx_temporadas add column if not exists texto text;
+alter table public.cfx_temporadas add column if not exists texto_cliente text;
+alter table public.cfx_temporadas add column if not exists ico text;
+alter table public.cfx_temporadas add column if not exists color text;
+alter table public.cfx_temporadas add column if not exists descartada boolean not null default false;
+alter table public.cfx_temporadas add column if not exists avisada timestamptz;
+create unique index if not exists cfx_temporadas_anio on public.cfx_temporadas (clave, anio);
+-- El precio de temporada que pidió cada negocio. Los pagos se cuentan en cfx_pagos.temp (aprobados y no devueltos): 0 = solo lo pidió. fin = lo perdió.
+create table if not exists public.cfx_modulos_temporada (
+  id        bigserial primary key,
+  negocio   uuid not null,
+  modulo    text not null,
+  temporada bigint not null,
+  nombre    text not null default '',
+  precio    int not null check (precio > 0),
+  fin       timestamptz,
+  creado    timestamptz not null default now(),
+  unique (negocio, modulo, temporada)
+);
+alter table public.cfx_temporadas enable row level security;
+alter table public.cfx_modulos_temporada enable row level security;
+revoke all on public.cfx_temporadas, public.cfx_modulos_temporada from anon, authenticated;
 create table if not exists public.cfx_modulos_historial (
   id      bigserial primary key,
   negocio uuid not null,
@@ -6970,9 +7062,9 @@ language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then new.obtenido := coalesce(new.obtenido, now());
   elsif new.hasta > now() and ((old.origen = 'prueba' and new.origen = 'pago')
-      or old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))))) then new.obtenido := now();
+      or old.hasta < now() - make_interval(days => public.cfx_gracia())) then new.obtenido := now();
   end if;
-  if tg_op = 'UPDATE' and old.hasta < now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))) then
+  if tg_op = 'UPDATE' and old.hasta < now() - make_interval(days => public.cfx_gracia()) then
     new.precio_lanz := null;  -- G230 🔒 venció sin pagar a tiempo: vuelve al precio normal
   end if;
   return new;
@@ -7076,6 +7168,7 @@ language sql immutable as $$
          -- G96 b: 🏬 sucursales (Despega) y 📣 promos en la app de tus clientes (Despega, Barbería, BiciTaller).
          ('sucursales', '🏬 Sucursales y bodegas', 'Stock separado por local o bodega: vendes en la Caja desde cada sucursal y mueves mercadería entre ellas.'),
          ('promos', '📣 Promo destacada', 'Al abrir la app, tus clientes ven tu oferta en una tarjeta con foto y botón (además de tus ofertas de siempre). Ves cuántos la vieron y la tocaron.'),
+         ('fechas', '🎉 Campañas de temporada', 'Día de la Madre, 18, Navidad o tu aniversario: eliges la fecha, tu descuento y a qué clientes avisar. El diseño viene listo, les llega al teléfono y ves cuánto vendiste.'),
          -- G101: 🛒 Mercado Libre (Despega).
          ('mercadolibre', '🛒 Mercado Libre', 'Une tus productos con tus publicaciones de Mercado Libre: vendes allá y se descuenta aquí; cambias el stock aquí y se actualiza allá.'),
          -- G102: 🚚 Courier Chilexpress (Despega).
@@ -7116,6 +7209,11 @@ create or replace function public.cfx_venta() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select coalesce((select valor from public.cfx_config where clave = 'modulos_venta'), '{}'::jsonb)
 $$;
+-- 💳 Días para arreglar un cobro que falló (módulo y precio). G235: 7 para todos; quien tenía menos sube UNA vez (gracia_v), después manda lo que ponga el CM.
+create or replace function public.cfx_gracia() returns int
+language sql stable security definer set search_path = '' as $$ select greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 7))) $$;
+revoke all on function public.cfx_gracia() from public, anon, authenticated;
+update public.cfx_config set valor = valor || jsonb_build_object('gracia_v', 7, 'gracia_dias', greatest(7, coalesce((valor ->> 'gracia_dias')::int, 7))) where clave = 'modulos_venta' and not valor ? 'gracia_v';
 -- G195: precio de LISTA al mes de un módulo (sin descuentos): 📅 programado ya vigente > el suyo > el general. Base sin registro: como antes.
 create or replace function public.cfx_modulo_lista(p_modulo text) returns int
 language plpgsql stable security definer set search_path = '' as $$
@@ -7250,11 +7348,11 @@ end $$;
 
 -- G195 · UNA sola regla de acceso: prendido y (venta apagada = como antes · 🎁 gratis para todos vigente · ⭐ incluido en Premium y el
 -- negocio es Premium · derecho vigente: pago, prueba, regalo, campaña, cupón, transición o referido; con 🔁 renovación automática,
--- 3 días de gracia si el cobro falló).
+-- días de gracia si el cobro falló).
 create or replace function public.cfx_modulo_derecho(p_modulo text, p_negocio uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo
-    and (m.hasta > now() or (m.renovacion_auto and m.hasta > now() - make_interval(days => greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)))))))
+    and (m.hasta > now() or ((m.renovacion_auto or m.auto_falla) and m.hasta > now() - make_interval(days => public.cfx_gracia()))))
 $$;
 -- G210 🚀 (parte 4) ¿Hay filas de este negocio en esta tabla? Barato (exists) y nunca lanza error: sin la tabla o la columna → false.
 -- Lo usan cfx_modulo_usado_nucleo y el gancho cfx_modulo_usado_app(clave, negocio) de cada app. p_col puede ser uuid o text (se compara como texto).
@@ -7291,6 +7389,7 @@ language sql stable security definer set search_path = '' as $$
     when 'cupones'       then public._cfx_usado_tabla('cfx_descuentos', 'owner_id', p_negocio)
     when 'sellos'        then public._cfx_usado_tabla('cfx_sellos_cfg', 'owner_id', p_negocio)
     when 'promos'        then public._cfx_usado_tabla('cfx_anuncios', 'negocio', p_negocio)
+    when 'fechas'        then public._cfx_usado_tabla('cfx_fechas_camp', 'negocio', p_negocio)
     when 'resenas'       then public._cfx_usado_tabla('cfx_resenas', 'negocio', p_negocio)
     when 'dominio'       then public._cfx_usado_tabla('cfx_dominios', 'negocio', p_negocio)
   end, false)
@@ -7375,7 +7474,7 @@ begin
         hasta = case when p_dias >= 36500 then 'infinity'::timestamptz else greatest(x.hasta, now()) + make_interval(days => p_dias) end;
       continue;
     end if;
-    -- G195: 🔁 si tiene renovación automática viva de este producto, queda marcada (precio congelado + 3 días de gracia).
+    -- G195: 🔁 si tiene renovación automática viva de este producto, queda marcada (precio congelado + días de gracia).
     insert into public.cfx_modulos_negocio as m (negocio, modulo, hasta, origen, renovacion_auto, precio_congelado)
     select p_negocio, k, case when p_dias >= 36500 then 'infinity'::timestamptz else now() + make_interval(days => p_dias) end, p_origen,
            s.id is not null, s.monto
@@ -7384,6 +7483,7 @@ begin
         and k = any(public.cfx_venta_modulos(x.producto)) order by x.created_at desc limit 1) s on true
     on conflict (negocio, modulo) do update set hasta = case when p_dias >= 36500 then 'infinity'::timestamptz else greatest(m.hasta, now()) + make_interval(days => p_dias) end,
       origen = case when excluded.origen = 'prueba' then m.origen else excluded.origen end, avisado = null, aviso_falla = null,
+      auto_falla = case when excluded.origen = 'pago' then false else m.auto_falla end,
       renovacion_auto = case when excluded.origen = 'pago' then excluded.renovacion_auto else m.renovacion_auto end,
       precio_congelado = case when excluded.origen = 'pago' then excluded.precio_congelado else m.precio_congelado end
     returning hasta into h;
@@ -7438,7 +7538,7 @@ begin
       from public.cfx_modulos_ofertas o where o.activo and public.cfx_modulos_hoy() between o.desde and o.hasta and public.cfx_modulo_segmento_ok(o.segmento, o.nuevos_dias, o.negocios, n)), '[]'),
     'modulos', coalesce((select jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(r.nombre, c.nombre, k), 'detalle', coalesce(r.detalle, c.detalle, ''), 'icono', r.icono,
         'precio', (q.pn ->> 'precio')::int, 'lista', (q.pn ->> 'lista')::int, 'base', (q.pn ->> 'base')::int, 'oferta', q.pn -> 'oferta', 'cantidad_pct', q.pn -> 'cantidad',
-        'lanzamiento', q.pn -> 'lanzamiento', 'conserva', q.pn -> 'conserva',  -- G230 🔒 {precio, normal, hasta, limite}: su precio de lanzamiento (null = no conserva)
+        'lanzamiento', q.pn -> 'lanzamiento', 'conserva', q.pn -> 'conserva', 'precio_anual', (q.pn ->> 'anual')::int, 'temporada', q.pn -> 'temporada', 'falla', q.pn -> 'falla',  -- G235 🎉 (al mes, si paga el año) · G230 🔒 {precio, normal, hasta, limite}: su precio de lanzamiento (null = no conserva)
         'vende', q.vende, 'apagado', not public.cfx_modulo(k), 'activo', q.activo, 'plan', q.plan, 'con_premium', coalesce(r.premium, false),
         'hasta', m.hasta, 'siempre', m.hasta = 'infinity'::timestamptz, 'origen', m.origen, 'renovacion', coalesce(m.renovacion_auto, false), 'congelado', m.precio_congelado,
         'por_que', m.nota, 'gracia', m.hasta <= now() and q.derecho,
@@ -7462,9 +7562,10 @@ begin
       cross join lateral (select public.cfx_modulo_precio_neg(k, n, null) pn, public.cfx_venta_activa(k) vende, public.cfx_modulo_de(k, n) activo,
                                  public.cfx_modulo_plan(k, n) plan, public.cfx_modulo_derecho(k, n) derecho, public.cfx_modulo_oferta_meses(k, n) om) q
       where q.activo or (public.cfx_modulo(k) and public.cfx_modulo_ve(k, n))), '[]'),  -- G229: apagado → solo quien lo pagó · G210 🚀 en espera: solo quien lo tiene o lo usó
+    'proximos', public.cfx_proximos_tienda(n, auth.uid()),  -- G235 🔜 lo que sale en los próximos días (avisos.sql)
     'packs', coalesce((select jsonb_agg(jsonb_build_object('clave', p.key, 'nombre', p.value ->> 'nombre', 'detalle', coalesce(p.value ->> 'detalle', ''),
         'destacado', coalesce((p.value ->> 'destacado')::boolean, false), 'modulos', to_jsonb(q.ms),
-        'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
+        'precio', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'precio')::int, 'precio_anual', (public.cfx_modulo_precio_neg(p.key, n, null) ->> 'anual')::int, 'lista', coalesce((p.value ->> 'precio')::int, 0), 'oferta', public.cfx_modulo_precio_neg(p.key, n, null) -> 'oferta',
         'suelto', (select coalesce(sum(public.cfx_venta_precio(x)), 0) from unnest(q.ms) x),
         'links', v #> array['links', p.key], 'nota', public.cfx_modulo_pronto(p.key), 'premium', public.cfx_pack_premium(p.key),  -- G198 #6 💎 trae ⭐ Premium
         'pronto', (select coalesce(jsonb_agg(x), '[]') from unnest(q.ms) x where public.cfx_modulo_nota(x) is not null)) order by coalesce((p.value ->> 'precio')::int, 0))
@@ -7535,15 +7636,16 @@ begin
 end $$;
 
 -- G195 🔔 Avisos (cron diario): vence en 3 días (pago/prueba) o 7 días (regalo, campaña, cupón, transición, referido) · 💳 cobro automático
--- falló (3 días de gracia antes de apagarse) · 📅 precio programado: avisa N días antes a quien paga a mano y lo aplica el día que parte.
+-- falló (cfx_gracia días antes de apagarse) · 📅 precio programado: avisa N días antes a quien paga a mano y lo aplica el día que parte.
 create or replace function public.cfx_modulos_avisar() returns int
 language plpgsql security definer set search_path = '' as $$
-declare r record; q record; c int := 0; g int := greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3)));
+declare r record; q record; c int := 0; g int := public.cfx_gracia();
         ad int := greatest(1, least(60, coalesce((public.cfx_venta() ->> 'aviso_precio_dias')::int, 7)));
 begin
   for r in select m.negocio, min(m.hasta) hasta, bool_and(m.origen in ('pago', 'prueba')) pagados,
                   string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres,
-                  min(m.hasta) filter (where l.c is not null) lanz_hasta  -- G230 🔒 conserva un precio de lanzamiento
+                  min(m.hasta) filter (where l.c is not null) lanz_hasta,  -- G230 🔒 conserva un precio de lanzamiento
+                  min(m.hasta) filter (where m.origen = 'pago' and public.cfx_temporada_viva(m.modulo, m.negocio) is not null) temp_hasta  -- G235 🎉
            from public.cfx_modulos_negocio m left join public.cfx_modulos_registro k on k.clave = m.modulo
            cross join lateral (select case when m.precio_lanz is not null then public.cfx_modulo_conserva(m.modulo, m.negocio) end c) l
            where m.avisado is null and not m.renovacion_auto and m.hasta <> 'infinity'::timestamptz and m.modulo <> 'equipos'
@@ -7553,7 +7655,8 @@ begin
     begin
       perform public.cfx_avisar(r.negocio, case when r.pagados then '🧩 Tus módulos vencen pronto' else '🎁 Tu regalo de módulos termina pronto' end, left(r.nombres, 120) || ' · ' ||
         case when r.pagados then 'vence el ' else 'termina el ' end || to_char(r.hasta at time zone 'America/Santiago', 'DD/MM') ||
-        '. Después se apaga (tus datos quedan). ' || case when r.lanz_hasta is null then 'Renuévalo en 🧩 Módulos y no pierdes nada.'
+        '. Después se apaga (tus datos quedan). ' || case when r.lanz_hasta is null and r.temp_hasta is not null then 'Renueva en 🧩 Módulos para no perder tu precio de temporada.'
+          when r.lanz_hasta is null then 'Renuévalo en 🧩 Módulos y no pierdes nada.'
           else 'Renueva antes del ' || to_char(r.lanz_hasta at time zone 'America/Santiago', 'DD/MM') || ' en 🧩 Módulos para no perder tu precio de lanzamiento.' end);
     exception when foreign_key_violation then null;  -- G197: cuenta borrada → sin aviso (antes caía la tarea entera y nadie recibía el suyo)
     end;
@@ -7563,14 +7666,14 @@ begin
   end loop;
   for r in select m.negocio, string_agg(coalesce(k.nombre, m.modulo), ', ' order by m.modulo) nombres
            from public.cfx_modulos_negocio m left join public.cfx_modulos_registro k on k.clave = m.modulo
-           where m.renovacion_auto and m.aviso_falla is null and m.hasta < now() and m.hasta > now() - make_interval(days => g)
+           where (m.renovacion_auto or m.auto_falla) and m.aviso_falla is null and m.hasta < now() and m.hasta > now() - make_interval(days => g)
            group by m.negocio limit 500 loop
     begin
       perform public.cfx_avisar(r.negocio, '⚠️ No pudimos cobrar tu renovación', left(r.nombres, 120) || ': revisa tu tarjeta en Mercado Pago. Tienes ' || g ||
         ' días antes de que se apague (tus datos quedan).');
     exception when foreign_key_violation then null;
     end;
-    update public.cfx_modulos_negocio set aviso_falla = now() where negocio = r.negocio and renovacion_auto and aviso_falla is null and hasta < now();
+    update public.cfx_modulos_negocio set aviso_falla = now() where negocio = r.negocio and (renovacion_auto or auto_falla) and aviso_falla is null and hasta < now();
     c := c + 1;
   end loop;
   for r in select g2.clave, g2.nombre, g2.precio_prox, g2.precio_desde from public.cfx_modulos_registro g2
@@ -7587,6 +7690,8 @@ begin
     c := c + 1;
   end loop;
   update public.cfx_modulos_negocio set precio_lanz = null where precio_lanz is not null and hasta < now() - make_interval(days => g);  -- G230 🔒 vencido
+  perform public.cfx_temporadas_tarea();   -- G235 📅 arma el calendario y pregunta "Viene X, ¿la activo?" 10 días antes
+  perform public.cfx_temporada_diario();  -- G235 🎉 cierra los precios perdidos, busca pagos devueltos y avisa las 🔁 que quedaron más caras
   update public.cfx_modulos_registro set precio = precio_prox, precio_prox = null, precio_desde = null, precio_avisado = null, editado = now()
   where precio_prox is not null and precio_desde <= public.cfx_modulos_hoy();
   return c;
@@ -7598,6 +7703,7 @@ language sql security definer set search_path = '' as $$
   delete from public.cfx_modulos_negocio where negocio = p_negocio;
   delete from public.cfx_modulos_pruebas where negocio = p_negocio;
   delete from public.cfx_modulos_pendientes where negocio = p_negocio;
+  delete from public.cfx_modulos_temporada where negocio = p_negocio;
 $$;
 
 -- ---------- Centro de Mando ----------
@@ -7651,7 +7757,7 @@ begin
     raise exception 'Descuento por cantidad: desde 2 módulos y hasta 90 %%'; end if;
   if coalesce((v ->> 'retener_meses')::numeric, 0) not between 0 and 3 or coalesce((v ->> 'referido_dias')::numeric, 30) not between 0 and 365
      or coalesce((v ->> 'transicion_meses')::numeric, 3) not between 0 and 12 or coalesce((v ->> 'aviso_precio_dias')::numeric, 7) not between 1 and 60
-     or coalesce((v ->> 'gracia_dias')::numeric, 3) not between 0 and 10 then
+     or coalesce((v ->> 'gracia_dias')::numeric, 7) not between 0 and 10 then
     raise exception 'Revisa: oferta para quedarse 0-3 meses, referidos 0-365 días, transición 0-12 meses, aviso de precio 1-60 días, gracia 0-10 días';
   end if;
   if coalesce((v ->> 'precio')::numeric, 990) < 1 then raise exception 'El precio general nunca es 0 (para regalar usa 🎁 Gratis para todos en la ficha)'; end if;
@@ -7833,21 +7939,22 @@ end $$;
 create or replace function public.cfx_modulo_conserva(p_modulo text, p_negocio uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('precio', m.precio_lanz, 'normal', public.cfx_modulo_lista(p_modulo), 'hasta', m.hasta, 'limite', m.hasta + make_interval(days => g.d))
-  from public.cfx_modulos_negocio m, (select greatest(0, least(10, coalesce((public.cfx_venta() ->> 'gracia_dias')::int, 3))) d) g
+  from public.cfx_modulos_negocio m, (select public.cfx_gracia() d) g
   where m.negocio = p_negocio and m.modulo = p_modulo and m.precio_lanz between 1 and public.cfx_modulo_lista(p_modulo) - 1
     and m.hasta >= now() - make_interval(days => g.d)
 $$;
 
--- 💲 Precio al mes de un módulo o pack PARA ESTE NEGOCIO (lo que ve y lo que paga, igual): lista → 🚀 lanzamiento, o 🔒 el que conserva si es menor → ⭐ Premium −% →
+-- 💲 El camino NORMAL (sin temporada) del precio al mes de un módulo o pack para este negocio: lista → 🚀 lanzamiento, o 🔒 el que conserva si es menor → ⭐ Premium −% →
 -- la mejor entre 📢 oferta y 🧺 cantidad → 🏷️ cupón (%). Nunca baja de $1 (gratis = derecho, no precio 0).
-create or replace function public.cfx_modulo_precio_neg(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
+create or replace function public.cfx_modulo_precio_normal(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare v jsonb := public.cfx_venta(); lista int := public.cfx_venta_precio(p_item); base numeric; la jsonb; co jsonb; pre int := 0; o jsonb; ca int; ex int; cu int := 0; por text; f numeric;
+declare v jsonb := public.cfx_venta(); lista int := public.cfx_venta_precio(p_item); base numeric; la jsonb; co jsonb; tp int; pre int := 0; o jsonb; ca int; ex int; cu int := 0; por text; f numeric;
 begin
   base := lista;
   if (v #> array['packs', p_item]) is null then la := public.cfx_modulo_lanzamiento(p_item); co := public.cfx_modulo_conserva(p_item, p_negocio); end if;
   if la is not null then base := (la ->> 'precio')::int; end if;
   if co is not null and (co ->> 'precio')::int < base then base := (co ->> 'precio')::int; la := null; end if;  -- G230 🔒 los descuentos van sobre este precio, una sola vez
+  if (v #> array['packs', p_item]) is null then tp := public.cfx_modulo_tope(p_item); if tp < base then base := tp; end if; end if;  -- G235 🔜 nunca más caro que lo anunciado
   if public.cfx_negocio_premium(p_negocio) then pre := greatest(0, least(90, coalesce((v ->> 'descuento_premium')::int, 0))); end if;
   o := public.cfx_modulo_oferta_pct(p_item, p_negocio);
   ca := public.cfx_modulo_cantidad_pct(p_item, p_negocio);
@@ -7860,6 +7967,29 @@ begin
   f := base * (100 - pre) / 100.0 * (100 - ex) / 100.0 * (100 - cu) / 100.0;
   return jsonb_build_object('lista', lista, 'base', base::int, 'precio', greatest(case when lista > 0 then 1 else 0 end, round(f))::int, 'premium', pre, 'extra', ex, 'por', por,
     'oferta', case when por = 'oferta' then o end, 'cantidad', case when por = 'cantidad' then ca end, 'lanzamiento', la, 'conserva', co, 'cupon', nullif(cu, 0));
+end $$;
+revoke all on function public.cfx_modulo_precio_normal(text, uuid, text) from public, anon, authenticated;
+-- 💲 LO QUE PAGA (y ve) ESTE NEGOCIO: el más bajo entre el camino normal y, sin sumarse, 🎉 temporada (solo módulo suelto al mes) o el precio de su 🔁 que falló.
+-- 'precio' = al mes · 'anual' = al mes si paga el año · 'normal' = sin temporada · 'temporada' / 'falla' = cuál ganó (null = el normal). ÚNICO lugar que lo decide:
+-- lo usan la tienda, la ventana de pago (cfx_modulo_cotizar) y el cobro (cfx_mp_monto). Si algo de temporada falla, se cobra como siempre y queda anotado.
+create or replace function public.cfx_modulo_precio_neg(p_item text, p_negocio uuid, p_cupon text default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare j jsonb := public.cfx_modulo_precio_normal(p_item, p_negocio, p_cupon); nor int := (j ->> 'precio')::int; pre int := nor; an int := nor; t jsonb; f jsonb;
+begin
+  begin
+    f := public.cfx_auto_falla(p_item, p_negocio);
+    if f ->> 'periodo' = 'anual' and (f ->> 'precio')::int < an then an := (f ->> 'precio')::int;
+    elsif f ->> 'periodo' = 'mensual' and (f ->> 'precio')::int < pre then pre := (f ->> 'precio')::int;
+    else f := null; end if;
+    t := public.cfx_temporada_precio(p_item, p_negocio, j);
+    if (t ->> 'precio')::int <= pre and (t ->> 'precio')::int < (j ->> 'lista')::int then
+      pre := (t ->> 'precio')::int; if f ->> 'periodo' = 'mensual' then f := null; end if;
+      t := t || jsonb_build_object('total', public.cfx_con_cargo(pre), 'normal', nor, 'normal_total', public.cfx_con_cargo(nor), 'puede_auto', public.cfx_mp_on());
+    else t := null; end if;
+  exception when others then
+    perform public.cfx_error_sql('cfx_modulo_precio_neg · temporada', sqlerrm, sqlstate); pre := nor; an := nor; t := null; f := null;
+  end;
+  return j || jsonb_build_object('precio', pre, 'anual', an, 'normal', nor, 'temporada', t, 'falla', f);
 end $$;
 
 -- Lo que el negocio ve al escribir un cupón: { codigo, tipo, valor } (pct = −%; meses = se activa en 🧩 Módulos).
@@ -7937,7 +8067,7 @@ language plpgsql security definer set search_path = '' as $$
 declare p jsonb;
 begin
   if new.lanz is not null or new.producto is null or public.cfx_equipos_n(new.producto) is not null then return new; end if;
-  p := public.cfx_modulo_precio_neg(new.producto, public.cfx_negocio_cuenta(new.cuenta));
+  p := public.cfx_modulo_precio_normal(new.producto, public.cfx_negocio_cuenta(new.cuenta));
   new.lanz := case when jsonb_typeof(p -> 'lanzamiento') = 'object' or (p #>> '{conserva,precio}')::int = (p ->> 'base')::int then (p ->> 'base')::int else 0 end;
   return new;
 exception when others then perform public.cfx_error_sql('cfx_modulos_lanz_t', sqlerrm, sqlstate); return new;
@@ -7964,7 +8094,9 @@ create or replace function public.cfx_modulos_sub_t() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if new.producto is null or public.cfx_equipos_n(new.producto) is not null then return new; end if;
-  update public.cfx_modulos_negocio set renovacion_auto = new.estado = 'activa',
+  -- G235: pedir una nueva (o abandonarla) no toca la gracia de la que falló.
+  if new.estado = 'pendiente' or (tg_op = 'UPDATE' and old.estado = 'pendiente' and new.estado = 'cancelada') then return new; end if;
+  update public.cfx_modulos_negocio set renovacion_auto = new.estado = 'activa', auto_falla = new.falla_hasta is not null and new.estado <> 'activa',
     precio_congelado = case when new.estado = 'activa' then case when new.periodo = 'anual' then round(new.monto / greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))))::int else new.monto end end
   where negocio = public.cfx_negocio_cuenta(new.cuenta) and modulo = any(public.cfx_venta_modulos(new.producto)) and origen = 'pago';
   return new;
@@ -8048,6 +8180,7 @@ begin
     'apagado_respeta', true,  -- G229: apagar respeta a quien ya pagó (el CM lo dice al apagar)
     'fichas', coalesce((select jsonb_agg(to_jsonb(r) || jsonb_build_object('lista', public.cfx_modulo_lista(r.clave), 'gratis', public.cfx_modulo_gratis(r.clave), 'cat', public.cfx_modulo_categoria_de(r.clave, r.categoria),
         'lanzable', r.oculto is not true and (r.estado = 'espera' or not public.cfx_modulo(r.clave)),  -- G230 🚀 lo que sale en Lanzar
+        'avisame', (select count(*) from public.cfx_modulos_avisame s where s.modulo = r.clave and s.avisado is null),  -- G235 🔔 cuántos pidieron "Avísame cuando salga"
         'lanz', public.cfx_modulo_lanzamiento(r.clave),  -- G230: el precio de lanzamiento que rige hoy (o null)
         'nota', public.cfx_modulo_nota(r.clave), 'nuevo', r.creado > now() - interval '30 days' and r.creado > coalesce((select (g.valor ->> 'desde')::timestamptz from public.cfx_config g where g.clave = 'modulos_registro'), now()) + interval '1 minute',
         'origenes', (select coalesce(jsonb_object_agg(origen, c), '{}') from (select m.origen, count(*) c from public.cfx_modulos_negocio m
@@ -8115,6 +8248,7 @@ begin
     rubros = case when p ? 'rubros' and jsonb_typeof(p -> 'rubros') = 'array' then array(select lower(trim(x)) from jsonb_array_elements_text(p -> 'rubros') x where trim(x) <> '') else rubros end,
     editado = now()
   where clave = p_clave;
+  if p ?| array['precio', 'lanzamiento', 'precio_prox'] then perform public.cfx_modulo_anuncio_ok(p_clave); end if;  -- G235 🔒
   if p ? 'prendido' then  -- compatibilidad con el interruptor viejo
     insert into public.cfx_config (clave, valor) values ('modulos', jsonb_build_object(p_clave, coalesce((p ->> 'prendido')::boolean, true)))
     on conflict (clave) do update set valor = public.cfx_config.valor || excluded.valor;
@@ -8571,6 +8705,7 @@ begin
   if to_regprocedure('public.cfx_lanzamiento_aviso(text)') is not null then
     begin execute 'select public.cfx_lanzamiento_aviso($1)' using p_clave; exception when others then perform public.cfx_error_sql('cfx_lanzamiento_aviso', sqlerrm, sqlstate); end;
   end if;
+  begin perform public.cfx_modulo_avisame_enviar(p_clave); exception when others then perform public.cfx_error_sql('cfx_modulo_avisame_enviar', sqlerrm, sqlstate); end;  -- G235 🔔 "Avísame cuando salga"
   perform public.cfx_anotar('módulo', '🚀 lanzado ' || p_clave || coalesce(nullif(' (' || p_quien || ')', ' ()'), ''));
   return true;
 end $$;
@@ -8614,6 +8749,7 @@ begin
   if coalesce(p ->> 'precio', '') !~ '^\d{1,7}$' then raise exception 'Escribe el precio de lanzamiento'; end if;
   pr := (p ->> 'precio')::int;
   if pr not between 1 and normal - 1 then raise exception 'El precio de lanzamiento va de $1 a $% (menos que el normal)', normal - 1; end if;
+  perform public.cfx_modulo_demo_ok(p_clave);  -- G235
   cat := nullif(trim(coalesce(p ->> 'categoria', '')), '');
   if cat is not null and not exists (select 1 from jsonb_array_elements(public.cfx_modulos_categorias()) c where c ->> 'k' = cat) then raise exception 'Categoría no válida'; end if;
   la := jsonb_build_object('precio', pr, 'hasta', to_char(ha, 'YYYY-MM-DD'));
@@ -8622,6 +8758,7 @@ begin
     categoria = case when cat is null then categoria when cat = public.cfx_modulo_categoria(p_clave) then null else cat end,
     estado = case when cu is null then estado else 'espera' end, lanzar_el = cu, lanzado_at = case when cu is null then lanzado_at end
   where clave = p_clave;
+  perform public.cfx_modulo_anuncio_ok(p_clave);  -- G235 🔒 no más caro que lo anunciado
   if cu is null then
     if not public.cfx_modulo_lanzar_ya(p_clave, '$' || pr || ' hasta ' || to_char(ha, 'DD-MM-YYYY')) then raise exception 'No se pudo lanzar'; end if;
   else
@@ -8636,6 +8773,7 @@ create or replace function public.cfx_modulos_lanzar_programados() returns int
 language plpgsql security definer set search_path = '' as $$
 declare k text; n int := 0;
 begin
+  begin perform public.cfx_modulos_anunciar(); exception when others then perform public.cfx_error_sql('cfx_modulos_anunciar', sqlerrm, sqlstate); end;  -- G235 🔜
   for k in select clave from public.cfx_modulos_registro where estado = 'espera' and oculto is not true and lanzar_el is not null and lanzar_el <= now() order by lanzar_el, orden_lanzamiento loop
     if public.cfx_modulo_lanzar_ya(k, 'programado') then n := n + 1; end if;
   end loop;
@@ -8650,12 +8788,18 @@ begin
   if p_cuando is not null and p_cuando < now() - interval '1 minute' then raise exception 'Elige una fecha y hora desde ahora en adelante'; end if;
   if p_cuando is not null and exists (select 1 from public.cfx_modulos_registro where clave = p_clave and nullif(lanzamiento ->> 'hasta', '')::date < (p_cuando at time zone 'America/Santiago')::date) then
     raise exception 'Ese día ya terminó su precio de lanzamiento: cambia la fecha del precio'; end if;  -- G230
+  if p_cuando is not null then  -- G235: nunca con precio cero ni con la demo vacía
+    if not public.cfx_modulo_gratis(p_clave) and public.cfx_modulo_lista(p_clave) < 1 then raise exception 'Primero ponle su precio normal en 💲 Precios'; end if;
+    perform public.cfx_modulo_demo_ok(p_clave);
+  end if;
   update public.cfx_modulos_registro set lanzar_el = p_cuando, editado = now(),
     -- G230 ✕ cancelar lo programado con precio: vuelve a como estaba (apagado o en espera) y sin ese precio
     lanzamiento = case when p_cuando is null and lanzamiento ? 'antes' then null else lanzamiento end,
+    anuncio = case when p_cuando is null then anuncio || jsonb_build_object('retirado', now()) else anuncio end,  -- G235: el Próximamente se retira
     estado = case when p_cuando is null and lanzamiento ->> 'antes' = 'activo' then 'activo' else estado end
   where clave = p_clave and estado = 'espera';
   if not found then raise exception 'Solo se programa lo que está en espera'; end if;
+  if p_cuando is not null then perform public.cfx_modulo_anuncio_ok(p_clave); end if;
   perform public.cfx_anotar('módulo', case when p_cuando is null then '✕ programación cancelada ' || p_clave
     else '📅 ' || p_clave || ' se lanza el ' || to_char(p_cuando at time zone 'America/Santiago', 'DD-MM-YYYY HH24:MI') end);
   return public.cfx_modulos_cm();
@@ -8666,7 +8810,7 @@ create or replace function public.cfx_modulo_a_espera(p_clave text) returns json
 language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
-  update public.cfx_modulos_registro set estado = 'espera', lanzado_at = null, lanzar_el = null, clasificacion = 'espera', editado = now(),
+  update public.cfx_modulos_registro set estado = 'espera', lanzado_at = null, lanzar_el = null, clasificacion = 'espera', editado = now(), anuncio = anuncio || jsonb_build_object('retirado', now()),
     orden_lanzamiento = coalesce(orden_lanzamiento, (select coalesce(max(orden_lanzamiento), 0) + 1 from public.cfx_modulos_registro where estado = 'espera'))
   where clave = p_clave and estado <> 'espera';
   if not found then raise exception 'Ese módulo ya está en espera (o no existe)'; end if;
@@ -8680,6 +8824,7 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform privado.solo_admin();
   update public.cfx_modulos_registro set oculto = coalesce(p_oculto, true), lanzar_el = case when coalesce(p_oculto, true) then null else lanzar_el end,
+    anuncio = case when coalesce(p_oculto, true) and estado = 'espera' then anuncio || jsonb_build_object('retirado', now()) else anuncio end,
     lanzamiento = case when coalesce(p_oculto, true) and lanzamiento ? 'antes' then null else lanzamiento end,
     estado = case when coalesce(p_oculto, true) and lanzamiento ->> 'antes' = 'activo' then 'activo' else estado end  -- G230: igual que ✕ cancelar
   where clave = p_clave;
@@ -10577,7 +10722,7 @@ grant execute on function public.cfx_boleta_estado(), public.cfx_boleta_guardar(
 
 -- ---------------------------------------------------------------------
 -- CodeFix · 📣 Anuncios (G93 · G87 D). Solo promos PROPIAS (de CodeFix a quienes usan las apps), nunca publicidad de terceros.
---   CM → Control → 📣 Anuncios: Campaña → Conjuntos (a quién) → Anuncios (título, texto, imagen, botón). Se publican en cada app elegida.
+--   CM → Control → 🔔 Avisos → 📣 Anuncios: Campaña → Conjuntos (a quién) → Anuncios (título, texto, imagen, botón). Se publican en cada app elegida.
 --   En la app: tarjeta con ✕ (no vuelve a salir a esa persona) · cuenta vistas, clics y cierres (1 vez por persona).
 -- ---------------------------------------------------------------------
 create table if not exists public.cfx_anuncios (
@@ -10596,6 +10741,17 @@ create table if not exists public.cfx_anuncio_vistos (
 -- G96 b 📣 Promos del negocio a SUS clientes: misma tabla, con negocio (null = de CodeFix). Solo las ven sus clientes (gancho de la app).
 alter table public.cfx_anuncios add column if not exists negocio uuid;
 create index if not exists cfx_anuncios_negocio_idx on public.cfx_anuncios (negocio) where negocio is not null;
+-- G235 🎉 Campañas de temporada del negocio (módulo 'fechas'; funciones en fechas.sql): una promo con fecha, descuento, a quién y aviso al teléfono.
+create table if not exists public.cfx_fechas_camp (
+  anuncio uuid primary key references public.cfx_anuncios (id) on delete cascade, negocio uuid not null, clave text not null, pct int check (pct between 1 and 90),
+  a_quien text not null default 'todos' check (a_quien in ('todos', 'recientes', 'dormidos')), avisar boolean not null default true, gratis boolean not null default false, creado timestamptz not null default now());
+create index if not exists cfx_fechas_camp_negocio on public.cfx_fechas_camp (negocio);
+create table if not exists public.cfx_fechas_gratis (negocio uuid primary key, at timestamptz not null default now());  -- ya usó su campaña gratis (aunque la borre)
+create table if not exists public.cfx_promo_silencio (cuenta uuid not null, negocio uuid not null, at timestamptz not null default now(), primary key (cuenta, negocio));  -- 🔕 el cliente no quiere promos de ESE negocio
+alter table public.cfx_fechas_camp enable row level security;
+alter table public.cfx_fechas_gratis enable row level security;
+alter table public.cfx_promo_silencio enable row level security;
+revoke all on public.cfx_fechas_camp, public.cfx_fechas_gratis, public.cfx_promo_silencio from anon, authenticated;
 alter table public.cfx_anuncios enable row level security;
 alter table public.cfx_anuncio_vistos enable row level security;
 revoke all on public.cfx_anuncios, public.cfx_anuncio_vistos from anon, authenticated;
@@ -10677,7 +10833,7 @@ begin
     'vistas', (select count(*) from public.cfx_anuncio_vistos v where v.anuncio = a.id),
     'clics', (select count(*) from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.clic is not null),
     'cierres', (select count(*) from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.cerrado is not null)) order by a.creado desc)
-    from public.cfx_anuncios a where a.negocio = n), '[]'));
+    from public.cfx_anuncios a where a.negocio = n and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = a.id)), '[]'));
 end $$;
 create or replace function public.cfx_promo_guardar(p jsonb) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -10689,8 +10845,8 @@ begin
   if length(trim(coalesce(p ->> 'titulo', ''))) = 0 then raise exception 'Escribe el título de la promo'; end if;
   if lk <> '' and lk !~ '^https://' then raise exception 'El link debe partir con https://'; end if;
   if ha is not null and de is not null and ha < de then raise exception 'La fecha de término es antes del inicio'; end if;
-  if i is null and (select count(*) from public.cfx_anuncios where negocio = n) >= 10 then raise exception 'Máximo 10 promos guardadas: borra alguna'; end if;
-  if act and (select count(*) from public.cfx_anuncios where negocio = n and activo and id is distinct from i) >= 3 then raise exception 'Máximo 3 promos activas a la vez: pausa alguna'; end if;
+  if i is null and (select count(*) from public.cfx_anuncios a where a.negocio = n and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = a.id)) >= 10 then raise exception 'Máximo 10 promos guardadas: borra alguna'; end if;
+  if act and (select count(*) from public.cfx_anuncios a where a.negocio = n and a.activo and a.id is distinct from i and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = a.id)) >= 3 then raise exception 'Máximo 3 promos activas a la vez: pausa alguna'; end if;
   if i is null then
     insert into public.cfx_anuncios (id, campana, negocio, publico, titulo, texto, imagen, boton, link, desde, hasta, activo)
     values (gen_random_uuid(), gen_random_uuid(), n, 'clientes', left(trim(p ->> 'titulo'), 80), left(trim(coalesce(p ->> 'texto', '')), 240), trim(coalesce(p ->> 'imagen', '')),
@@ -10698,7 +10854,7 @@ begin
   else
     update public.cfx_anuncios set titulo = left(trim(p ->> 'titulo'), 80), texto = left(trim(coalesce(p ->> 'texto', '')), 240), imagen = trim(coalesce(p ->> 'imagen', '')),
       boton = case when lk = '' then '' else left(trim(coalesce(nullif(p ->> 'boton', ''), 'Ver')), 30) end, link = lk, desde = de, hasta = ha, activo = act
-    where id = i and negocio = n returning id into r;
+    where id = i and negocio = n and not exists (select 1 from public.cfx_fechas_camp f where f.anuncio = i) returning id into r;
     if r is null then raise exception 'Promo no encontrada'; end if;
   end if;
   return r;
@@ -10715,20 +10871,43 @@ revoke all on function public.cfx_promos_mias(), public.cfx_promo_guardar(jsonb)
 grant execute on function public.cfx_promos_mias(), public.cfx_promo_guardar(jsonb), public.cfx_promo_borrar(uuid) to authenticated;
 
 -- Lo que ve la persona: anuncios activos, vigentes, de su público y que no cerró (máx. 3). La app no los pide para admin/socio.
+-- G235: la lista completa la usan cfx_anuncios_ver y el turno único de avisos (avisos.sql).
+-- ¿Esta promo de un negocio le sale a esta persona? Silencio (de ese negocio o general de negocios) → no. Campaña de temporada: su módulo (o la gratis) y a quién va.
+create or replace function public.cfx_promo_para(a uuid, n uuid, u uuid) returns boolean
+language plpgsql stable security definer set search_path = '' as $$
+declare c public.cfx_fechas_camp; ul timestamptz;
+begin
+  if exists (select 1 from public.cfx_promo_silencio s where s.cuenta = u and s.negocio = n) or not public.cfx_acepta(u, 'negocios') then return false; end if;
+  select * into c from public.cfx_fechas_camp f where f.anuncio = a;
+  if c.anuncio is null then return public.cfx_promos_puede(n); end if;
+  if not c.gratis and not public.cfx_fechas_puede(n) then return false; end if;
+  if c.a_quien = 'todos' then return true; end if;
+  select max(x.ultima) into ul from public.cfx_promo_clientes(n) x where x.cuenta = u;
+  return coalesce(case c.a_quien when 'recientes' then ul > now() - interval '60 days' else ul <= now() - interval '60 days' end, false);
+exception when others then perform public.cfx_error_sql('cfx_promo_para', sqlerrm, sqlstate); return false;
+end $$;
+revoke all on function public.cfx_promo_para(uuid, uuid, uuid) from public, anon, authenticated;
+create or replace function public.cfx_anuncios_vivos(u uuid)
+returns table (id uuid, titulo text, texto text, imagen text, boton text, link text, de text, negocio uuid, hasta date, orden int, creado timestamptz)
+language sql stable security definer set search_path = '' as $$
+  -- G96 b: + 📣 promos de los negocios de los que es cliente (con el nombre del negocio en 'de'), después de las de CodeFix.
+  select a.id, a.titulo || coalesce((select ' · −' || f.pct || '%' from public.cfx_fechas_camp f where f.anuncio = a.id), ''), a.texto, a.imagen, a.boton, a.link, (select x ->> 'nombre' from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text limit 1),
+    a.negocio, a.hasta, a.orden, a.creado
+  from public.cfx_anuncios a, (select public.cfx_promo_negocios(u) ng) g
+  where a.activo and (a.desde is null or a.desde <= (now() at time zone 'America/Santiago')::date) and (a.hasta is null or a.hasta >= (now() at time zone 'America/Santiago')::date)
+    and not exists (select 1 from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.cuenta = u and v.cerrado is not null)
+    and (case when a.negocio is null then a.publico = 'todos' or u in (select d from public.cfx_destinatarios(a.publico) d)
+              else exists (select 1 from jsonb_array_elements(g.ng) x where x ->> 'n' = a.negocio::text) and public.cfx_promo_para(a.id, a.negocio, u) end)
+$$;
+revoke all on function public.cfx_anuncios_vivos(uuid) from public, anon, authenticated;
 create or replace function public.cfx_anuncios_ver() returns jsonb
 language plpgsql security definer set search_path = '' as $$
-declare u uuid := auth.uid(); hoy date := (now() at time zone 'America/Santiago')::date;
+declare u uuid := auth.uid();
 begin
   if u is null then return '[]'; end if;
-  -- G96 b: + 📣 promos de los negocios de los que es cliente (con el nombre del negocio en 'de'), después de las de CodeFix.
-  return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de) order by a.k, a.orden, a.creado)
-    from (select a.*, case when a.negocio is null then 0 else 1 end k, (select x ->> 'nombre' from jsonb_array_elements(ng) x where x ->> 'n' = a.negocio::text limit 1) de
-          from public.cfx_anuncios a, (select public.cfx_promo_negocios(u) ng) g
-          where a.activo and (a.desde is null or a.desde <= hoy) and (a.hasta is null or a.hasta >= hoy)
-            and not exists (select 1 from public.cfx_anuncio_vistos v where v.anuncio = a.id and v.cuenta = u and v.cerrado is not null)
-            and (case when a.negocio is null then a.publico = 'todos' or u in (select d from public.cfx_destinatarios(a.publico) d)
-                      else exists (select 1 from jsonb_array_elements(ng) x where x ->> 'n' = a.negocio::text) and public.cfx_promos_puede(a.negocio) end)
-          order by case when a.negocio is null then 0 else 1 end, a.orden, a.creado limit 3) a), '[]');
+  return coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de)
+      order by a.negocio is not null, a.orden, a.creado)
+    from (select * from public.cfx_anuncios_vivos(u) x order by x.negocio is not null, x.orden, x.creado limit 3) a), '[]');
 end $$;
 
 -- Marca vista / clic / cierre (una fila por persona y anuncio: no se infla contando de nuevo).
@@ -15550,9 +15729,38 @@ revoke all on function public.cfx_lanzamiento_aviso(text) from public, anon, aut
 -- El pop-up que le toca a esta cuenta ahora (o null): solo dueños/equipo de un negocio de ESTA app (cfx_negocio_cuenta), solo lo lanzado
 -- hace ≤ 7 días que sigue activo y prendido, sin "Ver"/"No mostrar más". Primero el menos visto y, si empatan, el más nuevo.
 -- G230 'precio' {precio, lista, lanzamiento, hasta} = lo que paga ESTE negocio (hasta = fin del precio de lanzamiento, o null). Null si ya lo usa, es gratis o no se vende.
+-- G235: la lista completa (sin topes de cuántas al día) sirve a este pop-up y al turno único de avisos (avisos.sql).
+create or replace function public.cfx_lanzamientos_vivos(u uuid, n uuid, p_desde timestamptz)
+returns table (clave text, lanzado_at timestamptz, rubros text[], veces int, datos jsonb)
+language sql stable security definer set search_path = '' as $$
+  select g.clave, g.lanzado_at, g.rubros, coalesce(v.veces, 0),
+    jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, c.nombre, g.clave), 'detalle', coalesce(g.detalle, c.detalle, ''),
+      'icono', g.icono, 'lanzado_at', g.lanzado_at, 'veces', coalesce(v.veces, 0), 'tiene', public.cfx_modulo_de(g.clave, n))
+  from public.cfx_modulos_registro g
+  left join public.cfx_modulos_catalogo() c on c.clave = g.clave
+  left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
+  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > p_desde
+    and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
+    and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
+    and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)  -- G229: a quien ya lo tiene no se le promociona
+    and v.clic is null and v.no_mas is null
+$$;
+-- Lo que paga ESTE negocio por el módulo (o null: ya lo usa, es gratis o no se vende).
+create or replace function public.cfx_lanzamiento_precio(k text, n uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p jsonb;
+begin
+  if public.cfx_modulo_de(k, n) or not public.cfx_venta_activa(k) or public.cfx_modulo_nota(k) is not null
+     or public.cfx_campana_puede(k, n) or public.cfx_modulo_oferta_meses(k, n) is not null then return null; end if;
+  p := public.cfx_modulo_precio_neg(k, n, null);
+  if coalesce((p ->> 'precio')::int, 0) <= 0 then return null; end if;
+  return jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', ''));
+end $$;
+revoke all on function public.cfx_lanzamientos_vivos(uuid, uuid, timestamptz), public.cfx_lanzamiento_precio(text, uuid) from public, anon, authenticated;
+
 create or replace function public.cfx_lanzamientos_para_mi() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb; k text; p jsonb;
+declare u uuid := auth.uid(); n uuid; hoy date := public.cfx_modulos_hoy(); r jsonb; p jsonb;
 begin
   if u is null then return null; end if;
   n := public.cfx_negocio_cuenta(u);
@@ -15560,27 +15768,9 @@ begin
   -- Entre TODOS los lanzamientos: máx. 2 al día y 4 horas desde el último (dos módulos lanzados juntos no salen uno tras otro: se turnan).
   if exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u
              having max(w.ultima) > now() - interval '4 hours' or sum(w.veces_dia) filter (where w.ultimo_dia = hoy) >= 2) then return null; end if;
-  select jsonb_build_object('clave', g.clave, 'nombre', coalesce(g.nombre, c.nombre, g.clave), 'detalle', coalesce(g.detalle, c.detalle, ''),
-      'icono', g.icono, 'lanzado_at', g.lanzado_at, 'veces', coalesce(v.veces, 0), 'tiene', public.cfx_modulo_de(g.clave, n))
-    into r
-  from public.cfx_modulos_registro g
-  left join public.cfx_modulos_catalogo() c on c.clave = g.clave
-  left join public.cfx_lanzamiento_vistos v on v.modulo = g.clave and v.lanzado_at = g.lanzado_at and v.cuenta = u
-  where g.estado = 'activo' and g.prendido and g.lanzado_at is not null and g.lanzado_at > now() - interval '7 days'
-    and g.clave = any (public.cfx_modulos_de_app()) and public.cfx_modulo(g.clave)
-    and (g.oculto is not true or public.cfx_modulo_ve(g.clave, n))  -- G216 🙈
-    and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)  -- G229: a quien ya lo tiene no se le promociona
-    and v.clic is null and v.no_mas is null
-  order by coalesce(v.veces, 0), g.lanzado_at desc
-  limit 1;
-  k := r ->> 'clave';
-  if k is not null and not (r ->> 'tiene')::boolean and public.cfx_venta_activa(k) and public.cfx_modulo_nota(k) is null
-     and not public.cfx_campana_puede(k, n) and public.cfx_modulo_oferta_meses(k, n) is null then
-    p := public.cfx_modulo_precio_neg(k, n, null);
-    if (p ->> 'precio')::int > 0 then
-      r := r || jsonb_build_object('precio', jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', '')));
-    end if;
-  end if;
+  select l.datos into r from public.cfx_lanzamientos_vivos(u, n, now() - interval '7 days') l order by l.veces, l.lanzado_at desc limit 1;
+  p := public.cfx_lanzamiento_precio(r ->> 'clave', n);
+  if r is not null and p is not null then r := r || jsonb_build_object('precio', p); end if;
   return r;
 end $$;
 
@@ -15688,15 +15878,14 @@ create table if not exists public.cfx_crece_vistos (
 alter table public.cfx_crece_vistos enable row level security;
 revoke all on public.cfx_crece_vistos from anon, authenticated;
 
-create or replace function public.cfx_crece_para_mi() returns jsonb
+-- G235: el consejo en sí (sin mirar cada cuánto) lo usan cfx_crece_para_mi y el turno único de avisos (avisos.sql).
+create or replace function public.cfx_crece_consejo(u uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
-declare u uuid := auth.uid(); n uuid; g jsonb; x jsonb; k text; p jsonb; m record; pct int; d int;
+declare n uuid; g jsonb; x jsonb; k text; p jsonb; m record; pct int; d int;
 begin
   if u is null or to_regprocedure('public.cfx_crece_app(uuid)') is null then return null; end if;
   n := public.cfx_negocio_cuenta(u);
   if n is null or public.cfx_negocio_dueno(n) is distinct from u or not public.cfx_venta_on() then return null; end if;
-  if exists (select 1 from public.cfx_crece_vistos v where v.cuenta = u and v.ultima > now() - interval '7 days')
-     or exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u and w.ultimo_dia = public.cfx_modulos_hoy()) then return null; end if;
   execute 'select public.cfx_crece_app($1)' into g using n;
   if jsonb_typeof(g) is distinct from 'object' then return null; end if;
   d := greatest(0, least(90, coalesce((public.cfx_venta() ->> 'descuento_premium')::int, 0)));
@@ -15721,8 +15910,15 @@ begin
       'precio', jsonb_build_object('precio', p -> 'precio', 'lista', p -> 'lista', 'lanzamiento', jsonb_typeof(p -> 'lanzamiento') = 'object', 'hasta', nullif(p #>> '{lanzamiento,hasta}', '')));
   end loop;
   return null;
-exception when others then perform public.cfx_error_sql('cfx_crece_para_mi', sqlerrm, sqlstate); return null;
+exception when others then perform public.cfx_error_sql('cfx_crece_consejo', sqlerrm, sqlstate); return null;
 end $$;
+revoke all on function public.cfx_crece_consejo(uuid) from public, anon, authenticated;
+create or replace function public.cfx_crece_para_mi() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select case when exists (select 1 from public.cfx_crece_vistos v where v.cuenta = auth.uid() and v.ultima > now() - interval '7 days')
+     or exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = auth.uid() and w.ultimo_dia = public.cfx_modulos_hoy()) then null
+    else public.cfx_crece_consejo(auth.uid()) end
+$$;
 
 create or replace function public.cfx_crece_marcar(p_clave text, p_que text) returns boolean
 language plpgsql security definer set search_path = '' as $$
@@ -15739,6 +15935,1377 @@ begin
 end $$;
 revoke all on function public.cfx_crece_para_mi(), public.cfx_crece_marcar(text, text) from public, anon;
 grant execute on function public.cfx_crece_para_mi(), public.cfx_crece_marcar(text, text) to authenticated;
+
+-- ═══════════ G235 🔔 MOTOR ÚNICO DE AVISOS (parte 1) ═══════════
+-- Un solo turno para todo lo que promociona o cuenta novedades: 🚀 lanzamientos, 📣 anuncios, 📈 "Tu negocio crece" y promos del negocio.
+-- cfx_avisos_para_mi() dice qué le toca a esta persona AHORA y cómo: 'popup' (el primero del día) o 'tarjeta' (los demás).
+-- Los avisos de PAGO no pasan por aquí (van por cfx_avisar): ni el máximo, ni la pausa, ni el silencio los frenan.
+-- Sumar un tipo nuevo: 1) su prioridad en cfx_avisos_prioridad · 2) su "union all" en cfx_avisos_candidatos · 3) su caso en cfx_aviso_marcar.
+-- La clave es 'tipo:id' o 'tipo:id:ciclo' (ciclo = si se relanza, parte de cero). Lo ya visto o apagado en las tablas viejas se respeta.
+create table if not exists public.cfx_avisos_vistos (
+  cuenta     uuid not null,
+  clave      text not null check (length(clave) <= 160),
+  negocio    uuid,
+  veces      int not null default 0,
+  veces_dia  int not null default 0,      -- cuántas de ellas en ultimo_dia
+  ultimo_dia date,
+  primera    timestamptz,
+  ultima     timestamptz,
+  despues    int not null default 0,      -- cuántas ✕ (a la segunda no sale más)
+  clic       timestamptz,
+  no_mas     timestamptz,
+  primary key (cuenta, clave)
+);
+alter table public.cfx_avisos_vistos add column if not exists demo timestamptz;  -- parte 3: tocó ▶️ Ver demo (no lo apaga)
+create index if not exists cfx_avisos_vistos_clave on public.cfx_avisos_vistos (clave);
+create table if not exists public.cfx_avisos_prefs (cuenta uuid primary key, promos boolean not null default true, cambiado timestamptz not null default now());
+alter table public.cfx_avisos_vistos enable row level security;
+alter table public.cfx_avisos_prefs enable row level security;
+revoke all on public.cfx_avisos_vistos, public.cfx_avisos_prefs from anon, authenticated;
+
+-- ---------- Configuración (cfx_config 'avisos'): general de ESTA app + excepciones por tipo y por aviso ----------
+-- {max_dia, horas, dias, desde, hasta, push_dia, pausa, tipos: {lanzamiento: {dias, horas, pausa}}, avisos: {"lanzamiento:sellos": {dias, horas, pausa}}}
+-- Siempre completa y dentro de rango, aunque lo guardado esté malo: nunca deja la app sin turno ni la llena de avisos.
+create or replace function public.cfx_avisos_num(v jsonb, k text, def int, mi int, ma int) returns int
+language sql immutable set search_path = '' as $$
+  select case when jsonb_typeof(v -> k) = 'number' then greatest(mi, least(ma, round(least(1000, greatest(-1000, (v ->> k)::numeric)))::int)) else def end
+$$;
+create or replace function public.cfx_avisos_norma(c jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_object(
+    'max_dia', public.cfx_avisos_num(c, 'max_dia', 3, 0, 10), 'horas', public.cfx_avisos_num(c, 'horas', 4, 0, 72), 'dias', public.cfx_avisos_num(c, 'dias', 7, 1, 60),
+    'desde', public.cfx_avisos_num(c, 'desde', 9, 0, 23), 'hasta', public.cfx_avisos_num(c, 'hasta', 21, 1, 24), 'push_dia', public.cfx_avisos_num(c, 'push_dia', 1, 0, 3),
+    'pausa', coalesce(c -> 'pausa' = 'true'::jsonb, false),
+    'tipos', case when jsonb_typeof(c -> 'tipos') = 'object' then c -> 'tipos' else '{}' end,
+    'avisos', case when jsonb_typeof(c -> 'avisos') = 'object' then c -> 'avisos' else '{}' end)
+$$;
+create or replace function public.cfx_avisos_cfg() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select public.cfx_avisos_norma(coalesce((select valor from public.cfx_config where clave = 'avisos'), '{}'))
+$$;
+-- La regla que rige para un aviso: la suya → la de su tipo → la general.
+create or replace function public.cfx_aviso_regla(c jsonb, p_clave text) returns jsonb
+language sql immutable set search_path = '' as $$
+  select jsonb_build_object('dias', public.cfx_avisos_num(a, 'dias', public.cfx_avisos_num(t, 'dias', (c ->> 'dias')::int, 1, 60), 1, 60),
+    'horas', public.cfx_avisos_num(a, 'horas', public.cfx_avisos_num(t, 'horas', (c ->> 'horas')::int, 0, 72), 0, 72),
+    'pausa', coalesce(t -> 'pausa' = 'true'::jsonb, false) or coalesce(a -> 'pausa' = 'true'::jsonb, false))
+  from (select c -> 'tipos' -> split_part(p_clave, ':', 1) t, c -> 'avisos' -> (split_part(p_clave, ':', 1) || ':' || split_part(p_clave, ':', 2)) a) x
+$$;
+-- Prioridad (menor = primero). Si chocan, sale primero el de menor número.
+create or replace function public.cfx_avisos_prioridad(p_tipo text) returns int
+language sql immutable set search_path = '' as $$
+  select case p_tipo when 'ultimo' then 10 when 'lanzamiento' then 20 when 'temporada' then 30 when 'proximo' then 40 when 'novedad' then 50
+    when 'anuncio' then 55 when 'crece' then 60 when 'promo' then 65 when 'feriado' then 70 else 99 end
+$$;
+create or replace function public.cfx_avisos_admin() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  return public.cfx_avisos_cfg() || jsonb_build_object('silenciados', (select count(*) from public.cfx_avisos_prefs where not promos));
+end $$;
+-- Guarda solo lo que viene (lo demás queda como estaba). 'tipos' y 'avisos' se reemplazan enteros si vienen.
+create or replace function public.cfx_avisos_guardar(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare c jsonb;
+begin
+  perform privado.solo_admin();
+  if jsonb_typeof(p) is distinct from 'object' or length(p::text) > 20000 then raise exception 'Datos no válidos'; end if;
+  perform pg_advisory_xact_lock(hashtext('cfx_avisos_cfg'));
+  c := public.cfx_avisos_norma(public.cfx_avisos_cfg() || p);
+  if (c ->> 'desde')::int >= (c ->> 'hasta')::int then raise exception 'La hora de término debe ser después de la de inicio'; end if;
+  insert into public.cfx_config (clave, valor) values ('avisos', c) on conflict (clave) do update set valor = excluded.valor;
+  perform public.cfx_anotar('avisos', case when (c ->> 'pausa')::boolean then 'Avisos en pausa' else 'Avisos: máx. ' || (c ->> 'max_dia') || ' al día, cada ' || (c ->> 'horas') || ' h, ' || (c ->> 'desde') || ' a ' || (c ->> 'hasta') || ' h' end);
+  return public.cfx_avisos_admin();
+end $$;
+
+-- ---------- Interruptor de la persona: "Promos y novedades" ----------
+create or replace function public.cfx_avisos_pref() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('promos', coalesce((select promos from public.cfx_avisos_prefs where cuenta = auth.uid()), true),
+    'silenciados', coalesce((select jsonb_agg(jsonb_build_object('n', s.negocio, 'nombre', coalesce((select x ->> 'nombre' from jsonb_array_elements(public.cfx_promo_negocios(auth.uid())) x where x ->> 'n' = s.negocio::text limit 1), 'Un negocio')) order by s.at desc)
+      from public.cfx_promo_silencio s where s.cuenta = auth.uid()), '[]'))
+$$;
+create or replace function public.cfx_avisos_pref_guardar(p_promos boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Inicia sesión'; end if;
+  insert into public.cfx_avisos_prefs (cuenta, promos) values (auth.uid(), coalesce(p_promos, true)) on conflict (cuenta) do update set promos = excluded.promos, cambiado = now();
+  return public.cfx_avisos_pref();
+end $$;
+
+-- ---------- ✨ Funcionalidades nuevas (parte 2): Josué marca cuáles valen un aviso; varias juntas = UN aviso ----------
+-- Si la versión aún no se libera, queda en espera (publicado null) y sale sola al liberarla (cfx_avisar_version, admin.sql): nunca dos avisos por lo mismo.
+create table if not exists public.cfx_novedades (
+  id        uuid primary key,
+  version   text not null default '' check (version ~ '^([0-9]+(\.[0-9]+){0,3})?$'),
+  publico   text not null default 'negocios' check (publico in ('todos', 'negocios', 'clientes', 'premium', 'gratis')),
+  items     jsonb not null check (jsonb_typeof(items) = 'array'),   -- [{t, d, ico, link}] (1 a 6)
+  desde     date not null,
+  hasta     date not null,
+  publicado timestamptz,
+  creado    timestamptz not null default now()
+);
+alter table public.cfx_novedades enable row level security;
+revoke all on public.cfx_novedades from anon, authenticated;
+-- Limpia la lista que llega del Centro de Mando (o avisa qué está mal).
+create or replace function public.cfx_novedad_items(p jsonb) returns jsonb
+language plpgsql immutable set search_path = '' as $$
+declare x jsonb; r jsonb := '[]'; k text;
+begin
+  if jsonb_typeof(p) is distinct from 'array' or jsonb_array_length(p) = 0 then raise exception 'Agrega al menos una novedad'; end if;
+  if jsonb_array_length(p) > 6 then raise exception 'Máximo 6 novedades por aviso'; end if;
+  for x in select * from jsonb_array_elements(p) loop
+    if trim(coalesce(x ->> 't', '')) = '' then raise exception 'Cada novedad necesita un nombre'; end if;
+    k := trim(coalesce(x ->> 'link', ''));
+    if k <> '' and (length(k) > 300 or k !~ '^(https://|/|#)') then raise exception 'El link debe partir con https://, / o #'; end if;
+    r := r || jsonb_build_object('t', left(trim(x ->> 't'), 60), 'd', left(trim(coalesce(x ->> 'd', '')), 140), 'ico', left(trim(coalesce(x ->> 'ico', '')), 8), 'link', k);
+  end loop;
+  return r;
+end $$;
+-- Publicar (o corregir, con el mismo id). Con una versión que aún no se avisa → espera a que se libere. Otra en espera para el mismo público → se juntan.
+create or replace function public.cfx_novedad_publicar(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare i uuid := nullif(p ->> 'id', '')::uuid; v text := trim(coalesce(p ->> 'version', '')); pu text := coalesce(nullif(p ->> 'publico', ''), 'negocios'); it jsonb; ot jsonb;
+  de date := nullif(p ->> 'desde', '')::date; ha date := nullif(p ->> 'hasta', '')::date; hoy date := public.cfx_modulos_hoy(); espera boolean; pb timestamptz;
+begin
+  perform privado.solo_admin();
+  if i is null then raise exception 'Datos no válidos'; end if;
+  if pu not in ('todos', 'negocios', 'clientes', 'premium', 'gratis') then raise exception 'Público no válido'; end if;
+  if v !~ '^([0-9]+(\.[0-9]+){0,3})?$' then raise exception 'Versión no válida'; end if;
+  if de is null or ha is null then raise exception 'Faltan las fechas'; end if;
+  if ha < de or ha < hoy then raise exception 'La fecha de término ya pasó o es antes del inicio'; end if;
+  if ha - de > 60 then raise exception 'Máximo 60 días'; end if;
+  it := public.cfx_novedad_items(p -> 'items');
+  perform pg_advisory_xact_lock(hashtext('cfx_novedades'));
+  select publicado into pb from public.cfx_novedades where id = i;
+  espera := pb is null and v <> '' and not exists (select 1 from public.cfx_versiones where version = v);
+  if espera then  -- varias juntas = un solo aviso
+    for ot in select n.items from public.cfx_novedades n where n.publicado is null and n.publico = pu and n.id <> i loop
+      it := it || coalesce((select jsonb_agg(y) from jsonb_array_elements(ot) y where not exists (select 1 from jsonb_array_elements(it) z where lower(z ->> 't') = lower(y ->> 't'))), '[]');
+    end loop;
+    if jsonb_array_length(it) > 6 then raise exception 'Ya hay novedades en espera: juntas pasan de 6. Quita alguna'; end if;
+    delete from public.cfx_novedades where publicado is null and publico = pu and id <> i;
+  end if;
+  insert into public.cfx_novedades (id, version, publico, items, desde, hasta, publicado) values (i, v, pu, it, de, ha, case when espera then null else now() end)
+  on conflict (id) do update set version = excluded.version, publico = excluded.publico, items = excluded.items, desde = excluded.desde, hasta = excluded.hasta,
+    publicado = coalesce(public.cfx_novedades.publicado, excluded.publicado);
+  perform public.cfx_anotar('novedades', left(case when espera then 'En espera de la v' || v else 'Publicada' end || ': ' || (select string_agg(y ->> 't', ' · ') from jsonb_array_elements(it) y), 300));
+  return jsonb_build_object('id', i, 'espera', espera, 'novedades', jsonb_array_length(it));
+end $$;
+create or replace function public.cfx_novedad_quitar(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  delete from public.cfx_novedades where id = p_id;
+  if found then perform public.cfx_anotar('novedades', 'Aviso de novedades quitado'); end if;
+end $$;
+create or replace function public.cfx_novedades_admin() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  return coalesce((select jsonb_agg(to_jsonb(n) || jsonb_build_object('vistas', v.vistas, 'clics', v.clics) order by n.publicado desc nulls first, n.creado desc)
+    from (select * from public.cfx_novedades order by publicado desc nulls first, creado desc limit 30) n
+    cross join lateral (select count(*) filter (where w.veces > 0) vistas, count(w.clic) clics from public.cfx_avisos_vistos w
+      where w.clave = 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint) v), '[]');
+end $$;
+-- Al liberar la versión p_version: publica lo que esperaba por ella (o por una anterior) y devuelve a quiénes les saldrá esa tarjeta,
+-- para que no reciban además "Nueva versión". Si los avisos están en pausa no quita a nadie. Un error aquí nunca frena el aviso de versión.
+create or replace function public.cfx_novedades_liberar(p_version text) returns uuid[]
+language plpgsql security definer set search_path = '' as $$
+declare c jsonb := public.cfx_avisos_cfg(); hoy date := public.cfx_modulos_hoy(); n record; r uuid[] := '{}'; clv text;
+begin
+  for n in update public.cfx_novedades set publicado = now(), hasta = greatest(desde, hoy) + (hasta - desde), desde = greatest(desde, hoy)
+           where publicado is null and string_to_array(version, '.')::int[] <= string_to_array(p_version, '.')::int[] returning * loop
+    clv := 'novedad:' || n.id;
+    continue when n.desde > hoy or (c ->> 'pausa')::boolean or (c ->> 'max_dia')::int = 0 or (public.cfx_aviso_regla(c, clv) ->> 'pausa')::boolean;
+    r := r || array(select d from public.cfx_destinatarios(n.publico) d where not exists (select 1 from public.cfx_avisos_prefs f where f.cuenta = d and not f.promos));
+  end loop;
+  return r;
+exception when others then
+  perform public.cfx_error_sql('cfx_novedades_liberar', sqlerrm, sqlstate);
+  return '{}';
+end $$;
+
+-- ---------- 🔜 Próximamente (parte 3) ----------
+-- Módulo 📅 programado que sale en los próximos N días (N = "días" del tipo 'proximo' en 🔔 Avisos; 7 de fábrica). El cron (cfx_modulos_anunciar, cada 10 min)
+-- deja anotado en la ficha lo que se anuncia y RECIÉN AHÍ se muestra: así alcanza a corregirse un error de tipeo. Desde entonces no puede salir más caro.
+-- Cambia la fecha → se corrige solo (se lee de lanzar_el). Se cancela → se retira. Al lanzarse pasa solo a 'lanzamiento'.
+create table if not exists public.cfx_modulos_avisame (  -- 🔔 "Avísame cuando salga"
+  modulo  text not null,
+  cuenta  uuid not null,
+  negocio uuid,
+  creado  timestamptz not null default now(),
+  avisado timestamptz,
+  primary key (modulo, cuenta)
+);
+alter table public.cfx_modulos_avisame enable row level security;
+revoke all on public.cfx_modulos_avisame from anon, authenticated;
+
+-- La demo se arma con el nombre y el "para qué sirve": sin eso saldría vacía.
+create or replace function public.cfx_modulo_demo_ok(p_clave text) returns void
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.cfx_modulos_registro r left join public.cfx_modulos_catalogo() c on c.clave = r.clave
+                 where r.clave = p_clave and trim(coalesce(nullif(r.detalle, ''), c.detalle, '')) <> '') then
+    raise exception 'La demo saldría vacía: escribe para qué sirve en su ficha'; end if;
+end $$;
+-- Con qué precio sale (o salió) según su ficha, sin descuentos personales: {precio, lista, lanzamiento, hasta}. Null = gratis, sin precio o venta apagada.
+create or replace function public.cfx_modulo_precio_salida(p_clave text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare r public.cfx_modulos_registro; dia date; n int; l int; h date;
+begin
+  select * into r from public.cfx_modulos_registro where clave = p_clave;
+  if r.clave is null or public.cfx_modulo_gratis(p_clave) or not public.cfx_venta_on() then return null; end if;
+  dia := greatest(public.cfx_modulos_hoy(), (r.lanzar_el at time zone 'America/Santiago')::date);
+  n := case when r.precio_prox is not null and r.precio_desde <= dia then r.precio_prox else public.cfx_modulo_lista(p_clave) end;
+  if n < 1 then return null; end if;
+  if jsonb_typeof(r.lanzamiento) = 'object' then l := (r.lanzamiento ->> 'precio')::int; h := nullif(r.lanzamiento ->> 'hasta', '')::date; end if;
+  if l between 1 and n - 1 and (h is null or h >= dia) then return jsonb_build_object('precio', l, 'lista', n, 'lanzamiento', true, 'hasta', h); end if;
+  return jsonb_build_object('precio', n, 'lista', n, 'lanzamiento', false, 'hasta', null);
+end $$;
+-- 🔒 Lo máximo que puede costar por haberse anunciado (null = sin tope): hasta el día anunciado o, sin fecha, 7 días desde que sale.
+-- Si se canceló, el tope sigue 30 días (cancelar y relanzar más caro no lo salta).
+create or replace function public.cfx_modulo_tope(p_clave text) returns int
+language sql stable security definer set search_path = '' as $$
+  select (r.anuncio ->> 'precio')::int from public.cfx_modulos_registro r
+  where r.clave = p_clave and r.anuncio is not null and coalesce((r.anuncio ->> 'retirado')::timestamptz, now()) > now() - interval '30 days'
+    and (r.estado = 'espera' or r.lanzado_at is null or public.cfx_modulos_hoy() <= coalesce((r.anuncio ->> 'hasta')::date, (r.lanzado_at at time zone 'America/Santiago')::date + 6))
+$$;
+-- Frena un cambio del Centro de Mando que lo deje más caro que lo anunciado. (Al lanzar no frena nada: ahí manda el tope de cfx_modulo_precio_neg.)
+create or replace function public.cfx_modulo_anuncio_ok(p_clave text) returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare t int := public.cfx_modulo_tope(p_clave); p jsonb; h date;
+begin
+  if t is null then return; end if;
+  p := public.cfx_modulo_precio_salida(p_clave);
+  if (p ->> 'precio')::int > t then raise exception 'Ya se anunció a $%: no puede salir más caro', t; end if;
+  select (anuncio ->> 'hasta')::date into h from public.cfx_modulos_registro where clave = p_clave;
+  if (p ->> 'hasta')::date < h and (p ->> 'lista')::int > t then raise exception 'Ya se anunció a $% hasta el %: no se puede acortar', t, to_char(h, 'DD-MM-YYYY'); end if;
+end $$;
+-- Cron: anota lo que entra en la ventana de anuncio (5 minutos después del último cambio) y, si bajó el precio, el más bajo queda como tope.
+create or replace function public.cfx_modulos_anunciar() returns int
+language plpgsql security definer set search_path = '' as $$
+declare c jsonb := public.cfx_avisos_cfg(); r record; p jsonb; a jsonb; pr int; n int := 0;
+begin
+  for r in select g.clave, g.anuncio from public.cfx_modulos_registro g
+           where g.estado = 'espera' and g.oculto is not true and g.lanzar_el > now() and coalesce(g.editado, g.creado) <= now() - interval '5 minutes'
+             and (g.lanzar_el at time zone 'America/Santiago')::date - public.cfx_modulos_hoy() <= (public.cfx_aviso_regla(c, 'proximo:' || g.clave) ->> 'dias')::int for update loop
+    p := public.cfx_modulo_precio_salida(r.clave);
+    a := case when coalesce((r.anuncio ->> 'retirado')::timestamptz, now()) > now() - interval '30 days' then r.anuncio end;
+    pr := least((a ->> 'precio')::int, (p ->> 'precio')::int);
+    a := jsonb_build_object('at', case when a is null or a ? 'retirado' then to_jsonb(now()) else a -> 'at' end, 'precio', pr,
+      'hasta', case when a is null or pr < (a ->> 'precio')::int then p ->> 'hasta' else greatest(a ->> 'hasta', p ->> 'hasta') end);
+    if a is distinct from r.anuncio then update public.cfx_modulos_registro set anuncio = a where clave = r.clave; n := n + 1; end if;
+  end loop;
+  return n;
+end $$;
+-- Lo que se cuenta de un módulo programado (con o sin anuncio todavía: la vista previa del Centro de Mando también lo usa).
+create or replace function public.cfx_modulo_proximo(p_clave text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('clave', r.clave, 'nombre', coalesce(nullif(r.nombre, ''), c.nombre, r.clave), 'detalle', coalesce(nullif(r.detalle, ''), c.detalle, ''), 'icono', r.icono,
+    'lanzar_el', r.lanzar_el, 'dia', d.dia, 'dias', d.dia - public.cfx_modulos_hoy(), 'precio', public.cfx_modulo_precio_salida(r.clave))
+  from public.cfx_modulos_registro r left join public.cfx_modulos_catalogo() c on c.clave = r.clave
+  cross join lateral (select (r.lanzar_el at time zone 'America/Santiago')::date dia) d
+  where r.clave = p_clave and r.lanzar_el is not null
+$$;
+-- Los que este negocio ve como "Próximamente": ya anunciados, dentro de sus días y que no tiene ni compró antes.
+create or replace function public.cfx_proximos_vivos(n uuid) returns table (clave text, ciclo bigint, lanzar_el timestamptz, rubros text[])
+language sql stable security definer set search_path = '' as $$
+  select r.clave, extract(epoch from (r.anuncio ->> 'at')::timestamptz)::bigint, r.lanzar_el, r.rubros
+  from public.cfx_modulos_registro r cross join (select public.cfx_avisos_cfg() c) x
+  where n is not null and r.estado = 'espera' and r.oculto is not true and r.lanzar_el > now() and r.anuncio is not null and not r.anuncio ? 'retirado'
+    and (r.lanzar_el at time zone 'America/Santiago')::date - public.cfx_modulos_hoy() <= (public.cfx_aviso_regla(x.c, 'proximo:' || r.clave) ->> 'dias')::int
+    and not public.cfx_modulo_de(r.clave, n) and not public.cfx_modulo_derecho(r.clave, n) and not public.cfx_modulo_plan(r.clave, n)
+    and not exists (select 1 from public.cfx_modulos_historial h where h.negocio = n and h.modulo = r.clave and h.origen = 'pago')
+$$;
+-- Para 🧩 Módulos: con "¿ya pidió que le avisen?" y el precio solo al dueño. Si algo falla, la tienda abre igual.
+create or replace function public.cfx_proximos_tienda(n uuid, u uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare d boolean := coalesce(public.cfx_negocio_dueno(n) = u, false);
+begin
+  return coalesce((select jsonb_agg(case when d then z.x else z.x - 'precio' end || jsonb_build_object('avisame',
+      exists (select 1 from public.cfx_modulos_avisame s where s.modulo = v.clave and s.cuenta = u and s.avisado is null)) order by v.lanzar_el, v.clave)
+    from public.cfx_proximos_vivos(n) v cross join lateral (select public.cfx_modulo_proximo(v.clave) x) z), '[]');
+exception when others then perform public.cfx_error_sql('cfx_proximos_tienda', sqlerrm, sqlstate); return '[]';
+end $$;
+-- 🔔 "Avísame cuando salga" (p_si = false lo quita). Devuelve cómo quedó.
+create or replace function public.cfx_modulo_avisame(p_clave text, p_si boolean default true) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); n uuid;
+begin
+  if u is null then raise exception 'Inicia sesión'; end if;
+  if not coalesce(p_si, true) then delete from public.cfx_modulos_avisame where modulo = p_clave and cuenta = u and avisado is null; return false; end if;
+  n := public.cfx_negocio_cuenta(u);
+  if not exists (select 1 from public.cfx_proximos_vivos(n) v where v.clave = p_clave) then raise exception 'Ese módulo ya no está en Próximamente: míralo en 🧩 Módulos'; end if;
+  insert into public.cfx_modulos_avisame (modulo, cuenta, negocio) values (p_clave, u, n) on conflict (modulo, cuenta) do update set negocio = excluded.negocio, creado = now(), avisado = null;
+  return true;
+end $$;
+-- Al lanzar: le llega a cada uno que lo pidió (campana y teléfono), aunque no abra la app. Lo pidió la persona: no cuenta como promo ni mira el silencio.
+create or replace function public.cfx_modulo_avisame_enviar(p_clave text) returns int
+language plpgsql security definer set search_path = '' as $$
+declare s record; nom text; n int := 0;
+begin
+  if to_regprocedure('public.cfx_avisar(uuid,text,text)') is null then return 0; end if;
+  select coalesce(nullif(r.nombre, ''), c.nombre, r.clave) into nom from public.cfx_modulos_registro r left join public.cfx_modulos_catalogo() c on c.clave = r.clave where r.clave = p_clave;
+  for s in select a.cuenta, a.negocio from public.cfx_modulos_avisame a where a.modulo = p_clave and a.avisado is null loop
+    begin
+      if s.negocio is null or not public.cfx_modulo_derecho(p_clave, s.negocio) then
+        perform public.cfx_avisar(s.cuenta, '🚀 Ya salió ' || nom, 'Nos pediste avisarte: ya está disponible en 🧩 Módulos.'); n := n + 1;
+      end if;
+      update public.cfx_modulos_avisame set avisado = now() where modulo = p_clave and cuenta = s.cuenta;
+    exception when others then perform public.cfx_error_sql('cfx_modulo_avisame_enviar', sqlerrm, sqlstate);  -- uno que falla no deja al resto sin aviso
+    end;
+  end loop;
+  return n;
+end $$;
+revoke all on function public.cfx_modulo_demo_ok(text), public.cfx_modulo_precio_salida(text), public.cfx_modulo_tope(text), public.cfx_modulo_anuncio_ok(text), public.cfx_modulos_anunciar(),
+  public.cfx_modulo_proximo(text), public.cfx_proximos_vivos(uuid), public.cfx_proximos_tienda(uuid, uuid), public.cfx_modulo_avisame_enviar(text) from public, anon, authenticated;
+revoke all on function public.cfx_modulo_avisame(text, boolean) from public, anon;
+grant execute on function public.cfx_modulo_avisame(text, boolean) to authenticated;
+
+-- ---------- 🎉 Temporadas y 🇨🇱 feriados (parte 5): el calendario, los textos y el OK de Josué están en temporadas_cal.sql ----------
+-- 📲 Lo que ya se mandó al teléfono (clave '' = hoy ya se miró y no había nada que mandar).
+create table if not exists public.cfx_avisos_push (cuenta uuid not null, clave text not null, at timestamptz not null default now(), primary key (cuenta, clave));
+create index if not exists cfx_avisos_push_clave on public.cfx_avisos_push (clave);
+alter table public.cfx_avisos_push enable row level security;
+revoke all on public.cfx_avisos_push from anon, authenticated;
+create or replace function public.cfx_avisos_push_hoy(u uuid) returns int
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.cfx_avisos_push p where p.cuenta = u and p.clave <> '' and (p.at at time zone 'America/Santiago')::date = public.cfx_modulos_hoy()
+$$;
+-- Las que corren hoy para esta persona. Precio y ofertas: solo el dueño. Con descuento prendido y nada que ofrecerle (ya los pagó o conserva otro precio): no le sale.
+-- El equipo no las ve. Un error aquí nunca deja a la persona sin sus otros avisos.
+create or replace function public.cfx_temporadas_vivas(u uuid, n uuid, p_modulos boolean) returns table (r_clave text, r_tipo text, r_hasta date, r_datos jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+declare t public.cfx_temporadas; dueno boolean := n is not null and coalesce(public.cfx_negocio_dueno(n) = u, false); d jsonb; o jsonb;
+        desc_on boolean := coalesce((select (valor ->> 'descuentos')::boolean from public.cfx_config where clave = 'temporadas'), false);
+begin
+  for t in select g.* from public.cfx_temporadas g where g.activa and public.cfx_modulos_hoy() between g.desde and g.hasta loop
+    continue when not ((dueno and t.publico in ('duenos', 'ambos')) or (n is null and t.publico in ('clientes', 'ambos')));
+    d := public.cfx_temporada_datos(t, dueno); o := null;
+    if dueno and t.tipo = 'temporada' and t.pct is not null and desc_on then
+      if p_modulos then o := public.cfx_temporada_ofertas(t, n); end if;
+      continue when o is null;
+      d := d || jsonb_build_object('ofertas', o, 'pct', t.pct);
+    end if;
+    r_clave := t.tipo || ':' || t.id; r_tipo := t.tipo; r_hasta := t.hasta; r_datos := d || jsonb_build_object('tienda', dueno and p_modulos and t.tipo = 'temporada');
+    return next;
+  end loop;
+exception when others then perform public.cfx_error_sql('cfx_temporadas_vivas', sqlerrm, sqlstate); return;
+end $$;
+revoke all on function public.cfx_avisos_push_hoy(uuid), public.cfx_temporadas_vivas(uuid, uuid, boolean) from public, anon, authenticated;
+
+-- 🎉 Campañas de un negocio: máximo UN aviso al día por negocio (en la app o al teléfono). ¿Ya recibió hoy algo de ese negocio?
+create or replace function public.cfx_promo_hoy(u uuid, a uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.cfx_anuncios x join public.cfx_anuncios b on b.negocio = x.negocio where x.id = a and (
+    exists (select 1 from public.cfx_avisos_vistos v where v.cuenta = u and v.clave = 'promo:' || b.id and v.ultimo_dia = public.cfx_modulos_hoy())
+    or exists (select 1 from public.cfx_avisos_push p where p.cuenta = u and p.clave = 'promo:' || b.id and (p.at at time zone 'America/Santiago')::date = public.cfx_modulos_hoy())))
+$$;
+revoke all on function public.cfx_promo_hoy(uuid, uuid) from public, anon, authenticated;
+
+-- ---------- Candidatos: todo lo que PODRÍA ver esta persona (sin "Tu negocio crece", que cuesta más y se mira al final) ----------
+create or replace function public.cfx_avisos_candidatos(u uuid, n uuid, p_modulos boolean, c jsonb, p_rubro text)
+returns table (clave text, tipo text, rubro int, orden numeric, datos jsonb)
+language sql stable security definer set search_path = '' as $$
+  with ult as materialized (
+    select g.clave, coalesce(nullif(g.nombre, ''), k.nombre, g.clave) nombre, coalesce(nullif(g.detalle, ''), k.detalle, '') detalle, g.icono, (g.lanzamiento ->> 'hasta')::date h,
+      case when coalesce(cardinality(g.rubros), 0) = 0 then 1 when lower(p_rubro) = any (g.rubros) then 0 else 2 end rubro
+    from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave
+    where p_modulos and n is not null and public.cfx_negocio_dueno(n) = u and g.estado = 'activo' and g.prendido and g.oculto is not true and g.lanzado_at is not null
+      and case when jsonb_typeof(g.lanzamiento) = 'object' and coalesce(g.lanzamiento ->> 'hasta', '') <> '' then (g.lanzamiento ->> 'hasta')::date - public.cfx_modulos_hoy() between 0 and 1 else false end
+      and not (public.cfx_aviso_regla(c, 'ultimo:' || g.clave) ->> 'pausa')::boolean  -- en pausa: sigue saliendo el de módulo nuevo
+      and public.cfx_lanzamiento_precio(g.clave, n) @> '{"lanzamiento": true}'
+      and not public.cfx_modulo_derecho(g.clave, n) and not public.cfx_modulo_plan(g.clave, n)
+      and not exists (select 1 from public.cfx_modulos_historial h where h.negocio = n and h.modulo = g.clave and h.origen = 'pago')
+      -- quien dijo "No mostrar más" (o ✕ dos veces) a este módulo no lo ve de nuevo por aquí
+      and not exists (select 1 from public.cfx_avisos_vistos w where w.cuenta = u and w.clave = 'lanzamiento:' || g.clave || ':' || extract(epoch from g.lanzado_at)::bigint and (w.no_mas is not null or w.despues >= 2))
+      and not exists (select 1 from public.cfx_lanzamiento_vistos w where w.cuenta = u and w.modulo = g.clave and w.lanzado_at = g.lanzado_at and w.no_mas is not null)
+  )
+  -- 🚀 Módulo nuevo: solo negocios, los primeros N días. Quien ya lo compró alguna vez no lo ve.
+  select 'lanzamiento:' || l.clave || ':' || extract(epoch from l.lanzado_at)::bigint, 'lanzamiento',
+    case when coalesce(cardinality(l.rubros), 0) = 0 then 1 when lower(p_rubro) = any (l.rubros) then 0 else 2 end, -extract(epoch from l.lanzado_at),
+    l.datos || jsonb_build_object('anunciado', exists (select 1 from public.cfx_modulos_registro g where g.clave = l.clave and g.anuncio is not null and not g.anuncio ? 'retirado'))
+  from public.cfx_lanzamientos_vivos(u, n, now() - interval '60 days') l
+  where p_modulos and n is not null
+    and l.lanzado_at > now() - make_interval(days => (public.cfx_aviso_regla(c, 'lanzamiento:' || l.clave) ->> 'dias')::int)
+    and not exists (select 1 from public.cfx_modulos_historial h where h.negocio = n and h.modulo = l.clave and h.origen = 'pago')
+    and not exists (select 1 from ult where ult.clave = l.clave)  -- ⏰ el último día reemplaza a este, no se suma
+  union all
+  -- ⏰ Últimos 2 días del precio de lanzamiento: solo el dueño (es sobre el precio). Sale también a quien ya miró el módulo y no lo compró.
+  select 'ultimo:' || ult.clave || ':' || to_char(ult.h, 'YYYYMMDD'), 'ultimo', ult.rubro, extract(epoch from ult.h::timestamp),
+    jsonb_build_object('clave', ult.clave, 'nombre', ult.nombre, 'detalle', ult.detalle, 'icono', ult.icono, 'dias', ult.h - public.cfx_modulos_hoy() + 1) from ult
+  union all
+  -- 🔜 Próximamente: los días antes de que salga.
+  select 'proximo:' || v.clave || ':' || v.ciclo, 'proximo', case when coalesce(cardinality(v.rubros), 0) = 0 then 1 when lower(p_rubro) = any (v.rubros) then 0 else 2 end,
+    extract(epoch from v.lanzar_el), public.cfx_modulo_proximo(v.clave)
+  from public.cfx_proximos_vivos(n) v
+  where p_modulos and not exists (select 1 from public.cfx_modulos_avisame s where s.modulo = v.clave and s.cuenta = u and s.avisado is null)
+  union all
+  -- 📣 Anuncios de CodeFix y promos de los negocios de los que es cliente.
+  select case when a.negocio is null then 'anuncio:' else 'promo:' end || a.id, case when a.negocio is null then 'anuncio' else 'promo' end, 1,
+    a.orden * 1e10 + extract(epoch from a.creado),
+    jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'de', a.de, 'hasta', a.hasta)
+      || case when f.anuncio is null then '{}' else jsonb_build_object('camp', true, 'avisar', f.avisar) end
+  from public.cfx_anuncios_vivos(u) a left join public.cfx_fechas_camp f on f.anuncio = a.id
+  union all
+  -- 🎉 Temporadas y 🇨🇱 feriados: solo las que Josué activó.
+  select t.r_clave, t.r_tipo, 1, extract(epoch from t.r_hasta::timestamp), t.r_datos from public.cfx_temporadas_vivas(u, n, p_modulos) t
+  union all
+  -- ✨ Funcionalidades nuevas.
+  select 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint, 'novedad', 1, -extract(epoch from n.publicado), jsonb_build_object('id', n.id, 'items', n.items)
+  from public.cfx_novedades n
+  where n.publicado is not null and public.cfx_modulos_hoy() between n.desde and n.hasta and (n.publico = 'todos' or u in (select d from public.cfx_destinatarios(n.publico) d))
+$$;
+
+-- Lo que le toca AHORA: {horas, crece, aviso: null | {clave, tipo, formato, dueno, datos}}. crece = se revisó el consejo (la app lo pide 1 vez al día).
+-- Orden: lo que no ha visto hoy → prioridad → lo que sirve a su rubro → lo menos visto → lo más nuevo. El mismo aviso, máx. 2 veces al día.
+create or replace function public.cfx_avisos_para_mi(p_crece boolean default true, p_modulos boolean default true) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid := auth.uid(); c jsonb := public.cfx_avisos_cfg(); r jsonb; hoy date := public.cfx_modulos_hoy(); h int; n uuid; van int; ult timestamptz; a record; g jsonb; d boolean; rub text;
+begin
+  r := jsonb_build_object('horas', c -> 'horas', 'crece', false, 'aviso', null);
+  h := extract(hour from now() at time zone 'America/Santiago')::int;
+  if u is null or (c ->> 'pausa')::boolean or h < (c ->> 'desde')::int or h >= (c ->> 'hasta')::int
+     or exists (select 1 from public.cfx_avisos_prefs f where f.cuenta = u and not f.promos) then return r; end if;
+  select coalesce(sum(v.veces_dia) filter (where v.ultimo_dia = hoy), 0), max(v.ultima) into van, ult from public.cfx_avisos_vistos v where v.cuenta = u;
+  if van + public.cfx_avisos_push_hoy(u) >= (c ->> 'max_dia')::int then return r; end if;  -- lo que llegó al teléfono también cuenta
+  n := public.cfx_negocio_cuenta(u);
+  d := n is not null and coalesce(public.cfx_negocio_dueno(n) = u, false);
+  if n is not null and to_regprocedure('public.cfx_negocio_rubro_app(uuid)') is not null then
+    begin execute 'select public.cfx_negocio_rubro_app($1)' into rub using n; exception when others then rub := null; end;
+  end if;
+  select x.clave, x.tipo, x.datos, case when v.ultimo_dia = hoy then v.veces_dia else 0 end van_hoy into a
+  from public.cfx_avisos_candidatos(u, n, coalesce(p_modulos, true), c, rub) x
+  left join public.cfx_avisos_vistos v on v.cuenta = u and v.clave = x.clave
+  cross join lateral (select public.cfx_aviso_regla(c, x.clave) g) q
+  where not (q.g ->> 'pausa')::boolean and v.no_mas is null and coalesce(v.despues, 0) < 2 and (v.clic is null or x.tipo = 'promo')
+    and (ult is null or ult <= now() - make_interval(hours => (q.g ->> 'horas')::int))
+    and (x.tipo <> 'anuncio' or x.datos ->> 'hasta' is not null or v.primera is null or v.primera > now() - make_interval(days => (q.g ->> 'dias')::int))
+    and (v.ultimo_dia is distinct from hoy or v.veces_dia < 2)
+    and case when x.datos ? 'camp' then not public.cfx_promo_hoy(u, (x.datos ->> 'id')::uuid) else true end
+  order by case when v.ultimo_dia = hoy then v.veces_dia else 0 end, public.cfx_avisos_prioridad(x.tipo), x.rubro, coalesce(v.veces, 0), x.orden
+  limit 1;
+  -- 📈 Tu negocio crece: solo el dueño, si no hay nada más importante sin ver hoy (máx. 1 cada 7 días y 3 veces cada consejo).
+  if d and coalesce(p_crece, true) and coalesce(p_modulos, true)
+     and (a.clave is null or a.van_hoy > 0 or public.cfx_avisos_prioridad(a.tipo) > public.cfx_avisos_prioridad('crece'))
+     and not exists (select 1 from public.cfx_crece_vistos w where w.cuenta = u and w.ultima > now() - interval '7 days') then
+    r := r || '{"crece": true}';
+    g := public.cfx_crece_consejo(u);
+    if g is not null and not (public.cfx_aviso_regla(c, 'crece:' || (g ->> 'clave')) ->> 'pausa')::boolean
+       and (ult is null or ult <= now() - make_interval(hours => (public.cfx_aviso_regla(c, 'crece:' || (g ->> 'clave')) ->> 'horas')::int))
+       and not exists (select 1 from public.cfx_avisos_vistos v where v.cuenta = u and v.clave = 'crece:' || (g ->> 'clave') and (v.despues >= 2 or v.clic is not null or v.no_mas is not null)) then
+      return r || jsonb_build_object('aviso', jsonb_build_object('clave', 'crece:' || (g ->> 'clave'), 'tipo', 'crece', 'formato', case when van = 0 then 'popup' else 'tarjeta' end, 'dueno', true, 'datos', g));
+    end if;
+  end if;
+  if a.clave is null then return r; end if;
+  g := a.datos;
+  if a.tipo = 'proximo' and not d then g := g - 'precio'; end if;
+  if a.tipo in ('lanzamiento', 'ultimo') and d then g := g || jsonb_build_object('precio', public.cfx_lanzamiento_precio(g ->> 'clave', n)); end if;  -- 💲 solo al dueño
+  return r || jsonb_build_object('aviso', jsonb_build_object('clave', a.clave, 'tipo', a.tipo, 'formato', case when van = 0 and a.tipo <> 'promo' then 'popup' else 'tarjeta' end, 'dueno', d, 'datos', g));
+exception when others then
+  perform public.cfx_error_sql('cfx_avisos_para_mi', sqlerrm, sqlstate);
+  return jsonb_build_object('horas', c -> 'horas', 'crece', false, 'aviso', null);
+end $$;
+
+-- Lo que hizo la persona: 'demo' (▶️ Ver demo: no lo apaga) · 'vista' · 'despues' (✕; a la segunda no sale más) · 'clic' · 'no_mas'. También lo anota en la tabla de cada tipo:
+-- así las métricas de siempre siguen y un teléfono con la app antigua respeta lo mismo.
+create or replace function public.cfx_aviso_marcar(p_clave text, p_que text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); t text := split_part(p_clave, ':', 1); i text := split_part(p_clave, ':', 2); hoy date := public.cfx_modulos_hoy(); x int; des int; bien boolean;
+begin
+  if u is null then raise exception 'Inicia sesión'; end if;
+  if p_que is null or p_que not in ('vista', 'despues', 'clic', 'no_mas', 'demo') then raise exception 'Acción no válida'; end if;
+  if t = 'lanzamiento' then
+    bien := exists (select 1 from public.cfx_modulos_registro g where p_clave = 'lanzamiento:' || g.clave || ':' || extract(epoch from g.lanzado_at)::bigint);
+  elsif t = 'ultimo' then
+    bien := exists (select 1 from public.cfx_modulos_registro g where p_clave = 'ultimo:' || g.clave || ':' || replace(g.lanzamiento ->> 'hasta', '-', ''));
+  elsif t = 'proximo' then
+    bien := exists (select 1 from public.cfx_modulos_registro g where p_clave = 'proximo:' || g.clave || ':' || extract(epoch from (g.anuncio ->> 'at')::timestamptz)::bigint);
+  elsif t = 'crece' then
+    bien := p_clave = 'crece:' || i and (i = 'plan' or i = any (public.cfx_modulos_de_app()));
+  elsif t = 'novedad' then
+    bien := exists (select 1 from public.cfx_novedades n where p_clave = 'novedad:' || n.id || ':' || extract(epoch from n.publicado)::bigint);
+  elsif t in ('temporada', 'feriado') then
+    bien := exists (select 1 from public.cfx_temporadas g where p_clave = g.tipo || ':' || g.id);
+  elsif t in ('anuncio', 'promo') then
+    bien := p_clave = t || ':' || i and exists (select 1 from public.cfx_anuncios a where a.id::text = i and (a.negocio is not null) = (t = 'promo'));
+  end if;
+  if not coalesce(bien, false) then return false; end if;
+  x := (p_que = 'vista' and not exists (select 1 from public.cfx_avisos_vistos w where w.cuenta = u and w.clave = p_clave and w.ultima > now() - interval '5 minutes'))::int;  -- dos pestañas = una vista
+  insert into public.cfx_avisos_vistos as v (cuenta, clave, negocio, veces, veces_dia, ultimo_dia, primera, ultima, despues, clic, no_mas)
+  values (u, p_clave, public.cfx_negocio_cuenta(u), x, x, case when x = 1 then hoy end, case when x = 1 then now() end, case when x = 1 then now() end,
+          (p_que = 'despues')::int, case when p_que = 'clic' then now() end, case when p_que = 'no_mas' then now() end)
+  on conflict (cuenta, clave) do update set veces = v.veces + x,
+    veces_dia = case when x = 0 then v.veces_dia when v.ultimo_dia is distinct from hoy then 1 else v.veces_dia + 1 end,
+    ultimo_dia = case when x = 1 then hoy else v.ultimo_dia end, primera = coalesce(v.primera, excluded.primera), ultima = coalesce(excluded.ultima, v.ultima),
+    despues = v.despues + excluded.despues, clic = coalesce(v.clic, excluded.clic), no_mas = coalesce(v.no_mas, excluded.no_mas)
+  returning v.despues into des;
+  if p_que = 'demo' then update public.cfx_avisos_vistos set demo = coalesce(demo, now()) where cuenta = u and clave = p_clave; return true; end if;
+  if t = 'ultimo' and p_que = 'no_mas' then perform public.cfx_lanzamiento_marcar(i, 'no_mas'); end if;  -- tampoco como módulo nuevo
+  if t = 'lanzamiento' then perform public.cfx_lanzamiento_marcar(i, case p_que when 'despues' then 'ahora_no' else p_que end);
+  elsif t = 'crece' and (p_que in ('clic', 'no_mas') or x = 1) then perform public.cfx_crece_marcar(i, p_que);
+  elsif t in ('anuncio', 'promo') then
+    if p_que = 'no_mas' or des >= 2 then perform public.cfx_anuncio_marcar(i::uuid, 'cierre');
+    elsif p_que <> 'despues' then perform public.cfx_anuncio_marcar(i::uuid, p_que); end if;
+  end if;
+  return true;
+end $$;
+
+-- ---------- Panel 🔔 Avisos del Centro de Mando (parte 2): calendario, vista previa y "Probar solo conmigo" ----------
+-- Lo que sale (o saldrá) en ESTA app: [{clave, tipo, titulo, desde, hasta (null = 7 días por persona), estado: vivo | programado | espera, publico, pausa}].
+-- Tipo nuevo: su "union all" aquí y su caso en cfx_aviso_ver.
+create or replace function public.cfx_avisos_calendario() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare c jsonb := public.cfx_avisos_cfg(); hoy date := public.cfx_modulos_hoy();
+begin
+  perform privado.solo_admin();
+  return coalesce((select jsonb_agg(to_jsonb(x) || jsonb_build_object('pausa', (public.cfx_aviso_regla(c, x.clave) ->> 'pausa')::boolean) order by x.desde, public.cfx_avisos_prioridad(x.tipo), x.titulo) from (
+    select 'lanzamiento:' || g.clave clave, 'lanzamiento' tipo, coalesce(nullif(g.nombre, ''), k.nombre, g.clave) titulo, y.d desde,
+      case when y.h - 2 >= y.d then least(y.h - 2, y.f) else y.f end hasta, case when g.estado = 'espera' then 'programado' else 'vivo' end estado, 'negocios' publico
+    from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave
+    cross join lateral (select z.d, z.d + (public.cfx_aviso_regla(c, 'lanzamiento:' || g.clave) ->> 'dias')::int - 1 f, nullif(g.lanzamiento ->> 'hasta', '')::date h
+      from (select (case when g.estado = 'espera' then g.lanzar_el else g.lanzado_at end at time zone 'America/Santiago')::date d) z) y
+    where g.oculto is not true and g.clave = any (public.cfx_modulos_de_app()) and ((g.estado = 'espera' and g.lanzar_el is not null) or (g.estado = 'activo' and g.prendido and g.lanzado_at > now() - interval '60 days'))
+    union all  -- 🔜 los días antes de que salga
+    select 'proximo:' || g.clave, 'proximo', coalesce(nullif(g.nombre, ''), k.nombre, g.clave), y.d - (public.cfx_aviso_regla(c, 'proximo:' || g.clave) ->> 'dias')::int, y.d - 1,
+      case when g.anuncio is not null and not g.anuncio ? 'retirado' and y.d - hoy <= (public.cfx_aviso_regla(c, 'proximo:' || g.clave) ->> 'dias')::int then 'vivo' else 'programado' end, 'negocios'
+    from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave cross join lateral (select (g.lanzar_el at time zone 'America/Santiago')::date d) y
+    where g.oculto is not true and g.estado = 'espera' and g.lanzar_el > now()
+    union all  -- ⏰ los últimos 2 días del precio de lanzamiento
+    select 'ultimo:' || g.clave, 'ultimo', coalesce(nullif(g.nombre, ''), k.nombre, g.clave), greatest(y.h - 1, y.d), y.h, case when g.estado = 'activo' and y.h - 1 <= hoy then 'vivo' else 'programado' end, 'duenos'
+    from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave
+    cross join lateral (select nullif(g.lanzamiento ->> 'hasta', '')::date h, (case when g.estado = 'espera' then g.lanzar_el else g.lanzado_at end at time zone 'America/Santiago')::date d) y
+    where g.oculto is not true and y.h >= hoy and y.d is not null and (g.estado = 'espera' or (g.prendido and public.cfx_modulo_lanzamiento(g.clave) is not null))
+    union all
+    select 'anuncio:' || a.id, 'anuncio', a.titulo, coalesce(a.desde, (a.creado at time zone 'America/Santiago')::date), a.hasta, case when a.desde > hoy then 'programado' else 'vivo' end, a.publico
+    from public.cfx_anuncios a where a.negocio is null and a.activo
+    union all
+    select g.tipo || ':' || g.id, g.tipo, g.nombre, g.desde, g.hasta, case when g.desde > hoy then 'programado' else 'vivo' end, g.publico from public.cfx_temporadas g where g.activa
+    union all
+    select 'novedad:' || n.id, 'novedad', case when jsonb_array_length(n.items) > 1 then jsonb_array_length(n.items) || ' novedades: ' else '' end || (select string_agg(i ->> 't', ' · ') from jsonb_array_elements(n.items) i),
+      n.desde, n.hasta, case when n.publicado is null then 'espera' when n.desde > hoy then 'programado' else 'vivo' end, n.publico
+    from public.cfx_novedades n) x where x.hasta is null or x.hasta >= hoy), '[]');
+end $$;
+-- El aviso tal como lo vería la gente (lanzamiento, próximamente, últimos días, anuncio o novedad), para la vista previa y la prueba.
+create or replace function public.cfx_aviso_ver(p_clave text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare t text := split_part(p_clave, ':', 1); i text := split_part(p_clave, ':', 2); d jsonb;
+begin
+  perform privado.solo_admin();
+  if t = 'proximo' then d := public.cfx_modulo_proximo(i);
+  elsif t in ('lanzamiento', 'ultimo') then
+    select jsonb_build_object('clave', g.clave, 'nombre', coalesce(nullif(g.nombre, ''), k.nombre, g.clave), 'detalle', coalesce(nullif(g.detalle, ''), k.detalle, ''), 'icono', g.icono, 'precio', public.cfx_modulo_precio_salida(g.clave), 'dias', 2, 'anunciado', g.anuncio is not null) into d
+    from public.cfx_modulos_registro g left join public.cfx_modulos_catalogo() k on k.clave = g.clave where g.clave = i;
+  elsif t = 'anuncio' then
+    select jsonb_build_object('id', a.id, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link) into d from public.cfx_anuncios a where a.id::text = i and a.negocio is null;
+  elsif t in ('temporada', 'feriado') then d := public.cfx_temporada_ver(i);
+  elsif t = 'novedad' then
+    select jsonb_build_object('id', n.id, 'items', n.items) into d from public.cfx_novedades n where n.id::text = i;
+  end if;
+  if d is null then raise exception 'Ese aviso ya no existe'; end if;
+  return jsonb_build_object('clave', p_clave, 'tipo', t, 'dueno', true, 'datos', d);
+end $$;
+-- 🧪 Probar solo conmigo: queda guardado para la cuenta del administrador y le sale UNA vez al abrir la app (24 horas). No cuenta vistas ni respeta topes.
+create table if not exists public.cfx_avisos_prueba (cuenta uuid primary key, aviso jsonb not null, creado timestamptz not null default now());
+alter table public.cfx_avisos_prueba enable row level security;
+revoke all on public.cfx_avisos_prueba from anon, authenticated;
+create or replace function public.cfx_aviso_probar(p jsonb) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare a jsonb;
+begin
+  perform privado.solo_admin();
+  if length(p::text) > 150000 then raise exception 'Datos no válidos'; end if;
+  if nullif(p ->> 'clave', '') is not null then a := public.cfx_aviso_ver(p ->> 'clave');
+  elsif p ->> 'tipo' in ('anuncio', 'novedad', 'temporada', 'feriado') and jsonb_typeof(p -> 'datos') = 'object' then
+    a := jsonb_build_object('clave', p ->> 'tipo' || ':prueba', 'tipo', p ->> 'tipo', 'dueno', true, 'datos', p -> 'datos');
+  else raise exception 'Datos no válidos'; end if;
+  a := a || jsonb_build_object('formato', case when p ->> 'formato' = 'tarjeta' then 'tarjeta' else 'popup' end, 'prueba', true);
+  insert into public.cfx_avisos_prueba (cuenta, aviso) values (auth.uid(), a) on conflict (cuenta) do update set aviso = excluded.aviso, creado = now();
+  return true;
+end $$;
+create or replace function public.cfx_aviso_prueba_mia() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare a jsonb; c timestamptz;
+begin
+  delete from public.cfx_avisos_prueba where cuenta = auth.uid() returning aviso, creado into a, c;
+  return case when c > now() - interval '24 hours' then a end;
+end $$;
+revoke all on function public.cfx_novedad_items(jsonb), public.cfx_novedades_liberar(text) from public, anon, authenticated;
+revoke all on function public.cfx_novedad_publicar(jsonb), public.cfx_novedad_quitar(uuid), public.cfx_novedades_admin(), public.cfx_avisos_calendario(), public.cfx_aviso_ver(text),
+  public.cfx_aviso_probar(jsonb), public.cfx_aviso_prueba_mia() from public, anon;
+grant execute on function public.cfx_novedad_publicar(jsonb), public.cfx_novedad_quitar(uuid), public.cfx_novedades_admin(), public.cfx_avisos_calendario(), public.cfx_aviso_ver(text),
+  public.cfx_aviso_probar(jsonb), public.cfx_aviso_prueba_mia() to authenticated;
+revoke all on function public.cfx_avisos_num(jsonb, text, int, int, int), public.cfx_avisos_norma(jsonb), public.cfx_avisos_cfg(), public.cfx_aviso_regla(jsonb, text), public.cfx_avisos_prioridad(text),
+  public.cfx_avisos_candidatos(uuid, uuid, boolean, jsonb, text) from public, anon, authenticated;
+revoke all on function public.cfx_avisos_admin(), public.cfx_avisos_guardar(jsonb), public.cfx_avisos_pref(), public.cfx_avisos_pref_guardar(boolean),
+  public.cfx_avisos_para_mi(boolean, boolean), public.cfx_aviso_marcar(text, text) from public, anon;
+grant execute on function public.cfx_avisos_admin(), public.cfx_avisos_guardar(jsonb), public.cfx_avisos_pref(), public.cfx_avisos_pref_guardar(boolean),
+  public.cfx_avisos_para_mi(boolean, boolean), public.cfx_aviso_marcar(text, text) to authenticated;
+
+-- =====================================================================
+-- G235 parte 4 · 🎉 PRECIO DE TEMPORADA y pago automático (las tablas están en modulos_venta.sql y las columnas en pagos.sql).
+--   Solo módulo suelto al MES, a quien no lo haya pagado en 90 días. No se suma con nada: cfx_modulo_precio_neg cobra el camino más bajo.
+--   Vale por 3 PAGOS aprobados (se cuentan pagos, no meses); con 🔁 automático se mantiene mientras siga activo. Atraso mayor a cfx_gracia() días → se pierde.
+--   Falló NO es desactivó: pausada o cancelada por falla conserva módulo y precio esos mismos días. Vale el precio del momento en que se PIDIÓ el pago.
+--   Los descuentos parten APAGADOS: cfx_config 'temporadas' {"descuentos": true} los prende (parte 5). Apagarlos no le quita el precio a quien ya lo tiene.
+-- =====================================================================
+insert into public.cfx_config (clave, valor) values ('temporadas', '{"descuentos": false}') on conflict (clave) do nothing;
+
+create or replace function public.cfx_con_cargo(p_monto int) returns int
+language sql stable security definer set search_path = '' as $$
+  select (p_monto + ceil(p_monto * coalesce((select (valor ->> 'comision_pct')::numeric from public.cfx_config where clave = 'pagos'), 0) / 100))::int
+$$;
+-- La temporada con descuento que corre HOY para el módulo (hasta las 23:59 de Chile de su último día): la de mayor %.
+create or replace function public.cfx_temporada_de(p_modulo text) returns public.cfx_temporadas
+language sql stable security definer set search_path = '' as $$
+  select t.* from public.cfx_temporadas t
+  where t.activa and t.pct is not null and public.cfx_modulos_hoy() between t.desde and t.hasta and (coalesce(cardinality(t.items), 0) = 0 or p_modulo = any(t.items))
+    and coalesce((select (valor ->> 'descuentos')::boolean from public.cfx_config where clave = 'temporadas'), false)
+  order by t.pct desc, t.hasta, t.id limit 1
+$$;
+-- Pagos que cuentan entre los 3: aprobados, con días, no regalos ni devueltos.
+create or replace function public.cfx_temporada_pagos(p_id bigint) returns int
+language sql stable security definer set search_path = '' as $$
+  select count(*)::int from public.cfx_pagos p where p.temp = p_id and p.estado = 'aprobado' and coalesce(p.dias, 0) > 0 and not coalesce(p.regalo, false) and p.devuelto is null
+$$;
+-- El precio de temporada que este negocio YA tiene (null = no tiene o lo perdió): {id, nombre, precio, pagos, quedan, auto, mia, limite}.
+create or replace function public.cfx_temporada_viva(p_modulo text, p_negocio uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', t.id, 'nombre', t.nombre, 'precio', t.precio, 'pagos', x.n, 'quedan', greatest(0, 3 - x.n), 'auto', a.viva, 'mia', true, 'limite', m.hasta + make_interval(days => public.cfx_gracia()))
+  from public.cfx_modulos_temporada t
+  join public.cfx_modulos_negocio m on m.negocio = t.negocio and m.modulo = t.modulo and m.hasta >= now() - make_interval(days => public.cfx_gracia())
+  cross join lateral (select public.cfx_temporada_pagos(t.id) n) x
+  cross join lateral (select exists (select 1 from public.cfx_mp_subs s where s.temp = t.id and (s.estado = 'activa' or s.falla_hasta >= now())) viva) a
+  where t.negocio = p_negocio and t.modulo = p_modulo and t.fin is null and x.n > 0 and (x.n < 3 or a.viva)
+  order by t.id desc limit 1
+$$;
+-- ¿Lo pagó (suelto o en un combo) en los últimos 90 días, o lo tiene pagado y vigente?
+create or replace function public.cfx_temporada_pago_antes(p_modulo text, p_negocio uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.cfx_modulos_negocio m where m.negocio = p_negocio and m.modulo = p_modulo and m.origen = 'pago' and m.hasta > now()
+      and exists (select 1 from public.cfx_pagos g where g.producto is not null and g.estado = 'aprobado' and g.devuelto is null and not coalesce(g.regalo, false) and g.hasta > now()
+        and p_modulo = any(public.cfx_venta_modulos(g.producto)) and public.cfx_negocio_cuenta(g.cuenta) = p_negocio))
+    or exists (select 1 from public.cfx_pagos g where g.producto is not null and g.estado = 'aprobado' and g.devuelto is null and not coalesce(g.regalo, false) and coalesce(g.dias, 0) > 0
+        and coalesce(g.resuelto, g.creado) > now() - interval '90 days' and p_modulo = any(public.cfx_venta_modulos(g.producto)) and public.cfx_negocio_cuenta(g.cuenta) = p_negocio)
+$$;
+-- El camino de temporada (null = no aplica): primero el precio que ya tiene; si no, la oferta de hoy. p_normal = el camino normal ya calculado.
+create or replace function public.cfx_temporada_precio(p_modulo text, p_negocio uuid, p_normal jsonb) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare v jsonb; t public.cfx_temporadas; l int := (p_normal ->> 'lista')::int; pr int; tp int;
+begin
+  if p_negocio is null or public.cfx_equipos_n(p_modulo) is not null or (public.cfx_venta() #> array['packs', p_modulo]) is not null then return null; end if;
+  v := public.cfx_temporada_viva(p_modulo, p_negocio);
+  if v is not null then return v; end if;
+  t := public.cfx_temporada_de(p_modulo);
+  if t.id is null or l < 2 or not public.cfx_venta_activa(p_modulo) then return null; end if;
+  -- Con precio de lanzamiento (vigente, conservado o anunciado) no entra en temporada: a nadie se le cambia el que ya tiene.
+  tp := public.cfx_modulo_tope(p_modulo);
+  if jsonb_typeof(p_normal -> 'lanzamiento') = 'object' or jsonb_typeof(p_normal -> 'conserva') = 'object' or tp < l then return null; end if;
+  if public.cfx_temporada_pago_antes(p_modulo, p_negocio) then return null; end if;
+  pr := greatest(1, round(l * (100 - least(30, t.pct)) / 100.0))::int;
+  return jsonb_build_object('temporada', t.id, 'nombre', t.nombre, 'pct', least(30, t.pct), 'hasta', t.hasta, 'precio', pr, 'pagos', 0, 'quedan', 3, 'auto', false, 'mia', false);
+end $$;
+-- 💳 El precio (al mes, sin cargo) del automático que FALLÓ, mientras le quede plazo: {precio, total, periodo, hasta}.
+create or replace function public.cfx_auto_falla(p_item text, p_negocio uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('precio', s.neto, 'total', s.monto, 'periodo', s.periodo, 'hasta', s.falla_hasta)
+  from public.cfx_mp_subs s
+  where p_negocio is not null and s.producto = p_item and s.estado in ('pausada', 'cancelada') and s.falla_hasta >= now() and s.neto > 0 and public.cfx_negocio_cuenta(s.cuenta) = p_negocio
+  order by s.falla_hasta desc limit 1
+$$;
+
+-- Al PEDIR el pago o la 🔁 renovación: queda anotado el precio de ese momento (si se aprueba después, vale igual). Nunca frena un pago.
+create or replace function public.cfx_temporada_pedir_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare n uuid; t jsonb; i bigint; am int;
+begin
+  if new.producto is null or public.cfx_equipos_n(new.producto) is not null then return new; end if;
+  if tg_table_name = 'cfx_mp_subs' then
+    am := case when new.periodo = 'anual' then greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))) else 1 end;
+    new.neto := round(floor(new.monto / (1 + coalesce((select (valor ->> 'comision_pct')::numeric from public.cfx_config where clave = 'pagos'), 0) / 100)) / am);
+  end if;
+  if new.temp is not null or new.periodo <> 'mensual' then return new; end if;
+  if tg_table_name = 'cfx_pagos' then
+    if coalesce((to_jsonb(new) ->> 'regalo')::boolean, false) or new.nota = '🔁 Renovación automática' then return new; end if;
+  end if;
+  n := public.cfx_negocio_cuenta(new.cuenta);
+  t := public.cfx_modulo_precio_neg(new.producto, n, case when tg_table_name = 'cfx_pagos' then to_jsonb(new) ->> 'cupon' end) -> 'temporada';
+  if jsonb_typeof(t) is distinct from 'object' then return new; end if;
+  i := (t ->> 'id')::bigint;
+  if i is null then
+    insert into public.cfx_modulos_temporada as x (negocio, modulo, temporada, nombre, precio) values (n, new.producto, (t ->> 'temporada')::bigint, t ->> 'nombre', (t ->> 'precio')::int)
+    on conflict (negocio, modulo, temporada) do update set nombre = excluded.nombre returning x.id into i;
+  end if;
+  new.temp := i; new.temp_precio := (t ->> 'precio')::int;
+  return new;
+exception when others then perform public.cfx_error_sql('cfx_temporada_pedir_t', sqlerrm, sqlstate); return new;
+end $$;
+drop trigger if exists cfx_temporada_pedir_t on public.cfx_pagos;
+create trigger cfx_temporada_pedir_t before insert on public.cfx_pagos for each row execute function public.cfx_temporada_pedir_t();
+drop trigger if exists cfx_temporada_pedir_t on public.cfx_mp_subs;
+create trigger cfx_temporada_pedir_t before insert on public.cfx_mp_subs for each row execute function public.cfx_temporada_pedir_t();
+-- Las 🔁 de antes de G235: su precio sin cargo (para conservarlo si falla el cobro).
+update public.cfx_mp_subs set neto = round(floor(monto / (1 + coalesce((select (valor ->> 'comision_pct')::numeric from public.cfx_config where clave = 'pagos'), 0) / 100))
+  / case when periodo = 'anual' then greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))) else 1 end) where neto is null;
+
+-- Al aprobarse: el primer pago fija el precio; uno pedido a tiempo y aprobado tarde lo recupera.
+create or replace function public.cfx_temporada_pago_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.estado <> 'aprobado' or old.estado = 'aprobado' or new.temp is null or coalesce(new.dias, 0) <= 0 or coalesce(new.regalo, false) then return new; end if;
+  update public.cfx_modulos_temporada t set fin = null,
+    precio = case when coalesce(new.temp_precio, 0) > 0 and public.cfx_temporada_pagos(t.id) <= 1 then new.temp_precio else t.precio end where t.id = new.temp;
+  return new;
+exception when others then perform public.cfx_error_sql('cfx_temporada_pago_t', sqlerrm, sqlstate); return new;
+end $$;
+drop trigger if exists cfx_temporada_pago_t on public.cfx_pagos;
+create trigger cfx_temporada_pago_t after update of estado on public.cfx_pagos for each row execute function public.cfx_temporada_pago_t();
+
+-- Atraso mayor a los días de gracia (o se lo quitaron): el precio de temporada se pierde aunque después lo vuelva a tener.
+create or replace function public.cfx_temporada_pierde_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' or (old.hasta < now() - make_interval(days => public.cfx_gracia()) and new.hasta > old.hasta) then
+    update public.cfx_modulos_temporada set fin = now() where negocio = old.negocio and modulo = old.modulo and fin is null;
+  end if;
+  return null;
+exception when others then perform public.cfx_error_sql('cfx_temporada_pierde_t', sqlerrm, sqlstate); return null;
+end $$;
+drop trigger if exists cfx_temporada_pierde_t on public.cfx_modulos_negocio;
+create trigger cfx_temporada_pierde_t after update of hasta or delete on public.cfx_modulos_negocio for each row execute function public.cfx_temporada_pierde_t();
+
+-- 🔁 Pausada o cancelada por falla: plazo fijo para arreglarlo (lo pagado + los días de gracia). Volvió a cobrar o la apagó la persona: sin plazo.
+create or replace function public.cfx_auto_falla_t() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.estado in ('pausada', 'cancelada') and new.baja = 'falla' then
+    if new.falla_hasta is null and new.producto is not null and public.cfx_equipos_n(new.producto) is null then
+      select max(m.hasta) + make_interval(days => public.cfx_gracia()) into new.falla_hasta from public.cfx_modulos_negocio m
+      where m.negocio = public.cfx_negocio_cuenta(new.cuenta) and m.modulo = any(public.cfx_venta_modulos(new.producto)) and m.origen = 'pago' and m.hasta <> 'infinity'::timestamptz;
+    end if;
+  else new.falla_hasta := null; if new.estado = 'activa' then new.baja := null; end if; end if;
+  return new;
+exception when others then perform public.cfx_error_sql('cfx_auto_falla_t', sqlerrm, sqlstate); return new;
+end $$;
+drop trigger if exists cfx_auto_falla_t on public.cfx_mp_subs;
+create trigger cfx_auto_falla_t before update of estado on public.cfx_mp_subs for each row execute function public.cfx_auto_falla_t();
+
+-- 💲 Lo que muestra la ventana de pago (= lo que cobra cfx_mp_monto, antes del cargo). sin / con = sin y con el cupón · regalo = para otra cuenta.
+create or replace function public.cfx_modulo_cotizar(p_item text, p_cupon text default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid := public.cfx_negocio_cuenta(auth.uid()); am int := greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))); s jsonb; c jsonb; r jsonb;
+begin
+  if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then raise exception 'Solo el dueño del negocio'; end if;
+  if public.cfx_equipos_n(p_item) is not null or not public.cfx_venta_item_ok(coalesce(p_item, '')) then return null; end if;
+  s := public.cfx_modulo_precio_neg(p_item, n, null); r := public.cfx_modulo_precio_normal(p_item, n, null);
+  if nullif(trim(coalesce(p_cupon, '')), '') is not null then c := public.cfx_modulo_precio_neg(p_item, n, p_cupon); end if;
+  return jsonb_build_object('sin', jsonb_build_object('mensual', s -> 'precio', 'anual', (s ->> 'anual')::int * am),
+    'con', case when c is not null then jsonb_build_object('mensual', c -> 'precio', 'anual', (c ->> 'anual')::int * am) end,
+    'regalo', jsonb_build_object('mensual', r -> 'precio', 'anual', (r ->> 'precio')::int * am),
+    'lista', s -> 'lista', 'normal', s -> 'normal', 'temporada', s -> 'temporada', 'falla', s -> 'falla', 'cupon_no', c is not null and jsonb_typeof(c -> 'temporada') = 'object');
+end $$;
+-- Antes de quitar la 🔁: qué precio pierde y desde cuándo (totales con el cargo). {hoy, despues, normal, quedan, desde, periodo}; null = no tiene.
+create or replace function public.cfx_modulo_quitar_ver(p_item text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid := public.cfx_negocio_cuenta(auth.uid()); s public.cfx_mp_subs; am int := 1; nor int; t jsonb; q int := 0; d int; h timestamptz;
+begin
+  select * into s from public.cfx_mp_subs where cuenta = auth.uid() and producto = p_item and estado in ('activa', 'pausada') order by created_at desc limit 1;
+  if s.id is null or n is null or public.cfx_equipos_n(p_item) is not null then return null; end if;
+  if s.periodo = 'anual' then am := greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))); end if;
+  nor := (public.cfx_modulo_precio_normal(p_item, n) ->> 'precio')::int * am; d := nor;
+  if s.periodo = 'mensual' then
+    t := public.cfx_temporada_viva(p_item, n);
+    if (t ->> 'quedan')::int > 0 and (t ->> 'precio')::int < nor then q := (t ->> 'quedan')::int; d := (t ->> 'precio')::int; end if;
+  end if;
+  select max(hasta) into h from public.cfx_modulos_negocio where negocio = n and modulo = any(public.cfx_venta_modulos(p_item));
+  return jsonb_build_object('hoy', s.monto, 'despues', public.cfx_con_cargo(d), 'normal', public.cfx_con_cargo(nor), 'quedan', q, 'desde', h, 'periodo', s.periodo);
+end $$;
+
+-- ---------- Centro de Mando ----------
+-- Lo que cobraría hoy esta 🔁 al precio normal (lista + cargo). El monto en Mercado Pago es fijo: si bajas el precio, sigue cobrando el de antes.
+create or replace function public.cfx_mp_sub_normal(s public.cfx_mp_subs) returns int
+language plpgsql stable security definer set search_path = '' as $$
+declare b int; c jsonb;
+begin
+  if s.producto is not null then b := public.cfx_venta_precio(s.producto) * case when s.periodo = 'anual' then greatest(1, least(12, coalesce((public.cfx_venta() ->> 'anual_meses')::int, 10))) else 1 end;
+  else
+    select valor into c from public.cfx_config where clave = 'pagos';
+    b := (c #>> array[case when s.rol = 'cliente' then 'cliente' else 'negocio' end, s.periodo])::int;
+  end if;
+  return public.cfx_con_cargo(nullif(b, 0));
+exception when others then return null;
+end $$;
+-- ↩️ Marcar un pago como devuelto (el reembolso se hace en Mercado Pago, Flow o el banco): deja de contar entre los 3. No quita días.
+create or replace function public.cfx_pago_devuelto(p_id uuid, p_si boolean default true) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform privado.solo_admin();
+  update public.cfx_pagos set devuelto = case when p_si then coalesce(devuelto, now()) end where id = p_id and estado = 'aprobado';
+  if not found then raise exception 'Solo un pago aprobado se marca como devuelto'; end if;
+  perform public.cfx_anotar('pago', case when p_si then 'devuelto ' else 'ya no devuelto ' end || p_id);
+  return p_si;
+end $$;
+-- Tarea diaria (desde cfx_modulos_avisar): cierra los precios perdidos, pregunta a Mercado Pago por devoluciones y avisa las 🔁 más caras que el precio normal.
+create or replace function public.cfx_temporada_diario() returns void
+language plpgsql security definer set search_path = '' as $$
+declare g record; r jsonb; tk text; k int := 0;
+begin
+  update public.cfx_modulos_temporada t set fin = now() where t.fin is null and public.cfx_temporada_pagos(t.id) > 0
+    and not exists (select 1 from public.cfx_modulos_negocio m where m.negocio = t.negocio and m.modulo = t.modulo and m.hasta >= now() - make_interval(days => public.cfx_gracia()));
+  if public.cfx_mp_on() then
+    tk := public.cfx_secreto((select valor ->> 'token' from public.cfx_config where clave = 'mp'));
+    for g in select p.id, p.mp_pago from public.cfx_pagos p join public.cfx_modulos_temporada t on t.id = p.temp and t.fin is null
+             where p.estado = 'aprobado' and p.medio = 'mp' and p.mp_pago ~ '^\d+$' and p.devuelto is null and p.resuelto > now() - interval '100 days' order by p.resuelto desc limit 50 loop
+      r := public.cfx_mp_api(tk, 'GET', '/v1/payments/' || g.mp_pago);
+      exit when coalesce((r ->> 'status')::int, 0) = 0;
+      if r #>> '{body,status}' in ('refunded', 'charged_back') then update public.cfx_pagos set devuelto = now() where id = g.id; end if;
+    end loop;
+  end if;
+  for g in select s.id, public.cfx_mp_sub_normal(s) nor from public.cfx_mp_subs s where s.estado = 'activa' loop
+    if exists (select 1 from public.cfx_mp_subs s where s.id = g.id and s.monto > g.nor and s.caro_avisado is distinct from g.nor) then
+      k := k + 1; update public.cfx_mp_subs set caro_avisado = g.nor where id = g.id; end if;
+  end loop;
+  if k > 0 then
+    perform public.cfx_al_cm('💸 Renovaciones más caras que el precio normal', k || case when k = 1 then ' persona paga' else ' personas pagan' end || ' más que el precio de hoy: en Mercado Pago el monto es fijo. Míralas en Pagos → 🔁 Renovaciones automáticas.', 'pago');
+  end if;
+exception when others then perform public.cfx_error_sql('cfx_temporada_diario', sqlerrm, sqlstate);
+end $$;
+
+revoke all on function public.cfx_con_cargo(int), public.cfx_temporada_de(text), public.cfx_temporada_pagos(bigint), public.cfx_temporada_viva(text, uuid), public.cfx_temporada_pago_antes(text, uuid),
+  public.cfx_temporada_precio(text, uuid, jsonb), public.cfx_auto_falla(text, uuid), public.cfx_temporada_pedir_t(), public.cfx_temporada_pago_t(), public.cfx_temporada_pierde_t(),
+  public.cfx_auto_falla_t(), public.cfx_mp_sub_normal(public.cfx_mp_subs), public.cfx_temporada_diario() from public, anon, authenticated;
+revoke all on function public.cfx_modulo_cotizar(text, text), public.cfx_modulo_quitar_ver(text), public.cfx_pago_devuelto(uuid, boolean) from public, anon;
+grant execute on function public.cfx_modulo_cotizar(text, text), public.cfx_modulo_quitar_ver(text), public.cfx_pago_devuelto(uuid, boolean) to authenticated;
+-- =====================================================================
+-- G235 parte 5 · 📅 CALENDARIO DE TEMPORADAS, 📲 promos al teléfono y 📊 resultados por aviso.
+--   Las temporadas llegan listas para cada año, pero NADA sale sin el OK de Josué: 10 días antes le llega "Viene X, ¿la activo?" (Activar · Editar · Este año no).
+--   El precio con descuento lo calcula temporadas.sql (un solo lugar); aquí solo se decide cuándo, a quién y con qué texto. Todo parte y termina solo por su fecha.
+--   Ganchos OPCIONALES de cada app: cfx_temporadas_app() → qué temporadas le sirven (sin gancho: todas) ·
+--   cfx_avisar_promo(cuenta, titulo, cuerpo) → aviso y push de PROMO (nunca cfx_avisar, que es el de los pagos). Sin gancho: no se manda nada al teléfono.
+-- =====================================================================
+-- El día n° p_n de la semana p_dow (0 = domingo) de un mes: el 2° domingo de mayo = (a, 5, 0, 2).
+create or replace function public.cfx_dia_n(p_anio int, p_mes int, p_dow int, p_n int) returns date
+language sql immutable set search_path = '' as $$
+  select make_date(p_anio, p_mes, 1) + ((p_dow - extract(dow from make_date(p_anio, p_mes, 1))::int + 7) % 7) + 7 * (p_n - 1)
+$$;
+create or replace function public.cfx_pascua(a int) returns date  -- domingo de Pascua (para el Viernes Santo)
+language plpgsql immutable set search_path = '' as $$
+declare b int := a / 100; c int := a % 100; g int := a % 19; h int; k int; m int;
+begin
+  h := (19 * g + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30;
+  k := (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7;
+  m := (g + 11 * h + 22 * k) / 451;
+  return make_date(a, (h + k - 7 * m + 114) / 31, (h + k - 7 * m + 114) % 31 + 1);
+end $$;
+-- Feriado que se corre al lunes (San Pedro y el 12 de octubre): martes a jueves → el lunes anterior · viernes → el lunes siguiente.
+create or replace function public.cfx_feriado_lunes(d date) returns date
+language sql immutable set search_path = '' as $$
+  select d + case extract(isodow from d)::int when 2 then -1 when 3 then -2 when 4 then -3 when 5 then 3 else 0 end
+$$;
+-- Lo de fábrica. cambia = la fecha se mueve cada año: hay que confirmarla al activar. pct = descuento sugerido.
+create or replace function public.cfx_temporadas_catalogo() returns table (orden int, clave text, tipo text, nombre text, ico text, color text, pct int, cambia boolean, publico text, titulo text, texto text, texto_cliente text)
+language sql immutable set search_path = '' as $$
+  values
+    (1, 'anio_nuevo', 'temporada', 'Año Nuevo', '🎆', '#1e3a8a,#7c3aed', 20, false, 'duenos', 'Parte el año con todo', 'Deja tu negocio listo para el año nuevo: elige lo que te falta y empieza ordenado.', '¡Feliz año nuevo! Gracias por acompañarnos.'),
+    (2, 'san_valentin', 'temporada', '14 de febrero', '💝', '#be123c,#ec4899', 20, false, 'duenos', 'Prepárate para el 14 de febrero', 'Es una de las fechas con más regalos: deja tu negocio listo para vender más.', 'Se viene el 14 de febrero: sorprende a quien quieres.'),
+    (3, 'clases', 'temporada', 'Vuelta a clases', '🎒', '#1d4ed8,#0891b2', 20, true, 'duenos', 'Vuelta a clases', 'Vuelve la rutina y vuelven los clientes: prepara tu negocio.', 'Vuelta a clases: deja todo listo con tiempo.'),
+    (4, 'madre', 'temporada', 'Día de la Madre', '🌷', '#be185d,#a855f7', 20, true, 'duenos', 'Se viene el Día de la Madre', 'Prepara tus regalos y promociones: es una de las mejores semanas del año.', 'Se viene el Día de la Madre: regálale algo lindo.'),
+    (5, 'padre', 'temporada', 'Día del Padre', '👔', '#0f766e,#1d4ed8', 20, true, 'duenos', 'Se viene el Día del Padre', 'Prepara tus regalos y promociones para esta semana.', 'Se viene el Día del Padre: sorpréndelo.'),
+    (6, 'cyberday', 'temporada', 'CyberDay', '⚡', '#4338ca,#0e7490', 30, true, 'duenos', 'CyberDay', 'Son pocos días: aprovecha de sumar lo que le falta a tu negocio.', 'Es CyberDay: mira las ofertas de tus negocios.'),
+    (7, 'ninez', 'temporada', 'Día del Niño', '🎈', '#b45309,#be185d', 20, true, 'duenos', 'Se viene el Día del Niño', 'Prepara tu negocio para una semana con muchas visitas.', 'Se viene el Día del Niño: celébralo en grande.'),
+    (8, 'dieciocho', 'temporada', '18 de septiembre', '🇨🇱', '#1d4ed8,#b91c1c', 30, false, 'duenos', '¡Se viene el 18!', 'Deja todo listo antes de las Fiestas Patrias y celebra tranquilo.', '¡Felices Fiestas Patrias!'),
+    (9, 'blackfriday', 'temporada', 'Black Friday', '🏷️', '#111827,#4c1d95', 30, true, 'duenos', 'Black Friday', 'Pocos días y muchas ventas: prepara tu negocio.', 'Es Black Friday: mira las ofertas de tus negocios.'),
+    (10, 'navidad', 'temporada', 'Navidad', '🎄', '#166534,#b91c1c', 20, false, 'duenos', 'Prepárate para Navidad', 'La mejor época para vender: deja tu negocio listo.', '¡Feliz Navidad! Gracias por preferirnos.'),
+    (21, 'f_viernes_santo', 'feriado', 'Viernes Santo', '📅', '#334155,#475569', null, true, 'duenos', null, null, null),
+    (22, 'f_trabajo', 'feriado', 'Día del Trabajo', '📅', '#334155,#475569', null, false, 'duenos', null, null, null),
+    (23, 'f_glorias', 'feriado', 'Glorias Navales', '📅', '#334155,#475569', null, false, 'duenos', null, null, null),
+    (24, 'f_pueblos', 'feriado', 'Pueblos Indígenas', '📅', '#334155,#475569', null, true, 'duenos', null, null, null),
+    (25, 'f_san_pedro', 'feriado', 'San Pedro y San Pablo', '📅', '#334155,#475569', null, true, 'duenos', null, null, null),
+    (26, 'f_carmen', 'feriado', 'Virgen del Carmen', '📅', '#334155,#475569', null, false, 'duenos', null, null, null),
+    (27, 'f_asuncion', 'feriado', 'Asunción de la Virgen', '📅', '#334155,#475569', null, false, 'duenos', null, null, null),
+    (28, 'f_encuentro', 'feriado', 'Encuentro de Dos Mundos', '📅', '#334155,#475569', null, true, 'duenos', null, null, null),
+    (29, 'f_evangelicas', 'feriado', 'Iglesias Evangélicas', '📅', '#334155,#475569', null, true, 'duenos', null, null, null),
+    (30, 'f_santos', 'feriado', 'Todos los Santos', '📅', '#334155,#475569', null, false, 'duenos', null, null, null),
+    (31, 'f_inmaculada', 'feriado', 'Inmaculada Concepción', '📅', '#334155,#475569', null, false, 'duenos', null, null, null)
+$$;
+-- Desde y hasta de cada una. Los feriados avisan el día antes y el mismo día (hasta = el feriado).
+create or replace function public.cfx_temporada_fechas(p_clave text, a int, out desde date, out hasta date)
+language plpgsql immutable set search_path = '' as $$
+declare d date;
+begin
+  case p_clave
+    when 'anio_nuevo' then desde := make_date(a - 1, 12, 28); hasta := make_date(a, 1, 4);
+    when 'san_valentin' then desde := make_date(a, 2, 8); hasta := make_date(a, 2, 14);
+    when 'clases' then desde := make_date(a, 2, 22); hasta := make_date(a, 3, 7);
+    when 'madre' then hasta := public.cfx_dia_n(a, 5, 0, 2); desde := hasta - 6;
+    when 'padre' then hasta := public.cfx_dia_n(a, 6, 0, 3); desde := hasta - 6;
+    when 'cyberday' then  -- el lunes más cerca del 1 de junio, 3 días (la fecha oficial la anuncia la Cámara de Comercio)
+      d := make_date(a, 6, 1) - (extract(isodow from make_date(a, 6, 1))::int - 1);
+      desde := case when make_date(a, 6, 1) - d > 3 then d + 7 else d end; hasta := desde + 2;
+    when 'ninez' then hasta := public.cfx_dia_n(a, 8, 0, 2); desde := hasta - 6;
+    when 'dieciocho' then desde := make_date(a, 9, 10); hasta := make_date(a, 9, 19);
+    when 'blackfriday' then desde := public.cfx_dia_n(a, 11, 4, 4) + 1; hasta := desde + 3;
+    when 'navidad' then desde := make_date(a, 12, 10); hasta := make_date(a, 12, 24);
+    when 'f_viernes_santo' then hasta := public.cfx_pascua(a) - 2;
+    when 'f_trabajo' then hasta := make_date(a, 5, 1);
+    when 'f_glorias' then hasta := make_date(a, 5, 21);
+    when 'f_pueblos' then hasta := make_date(a, 6, case when a % 4 in (0, 1) then 20 else 21 end);
+    when 'f_san_pedro' then hasta := public.cfx_feriado_lunes(make_date(a, 6, 29));
+    when 'f_carmen' then hasta := make_date(a, 7, 16);
+    when 'f_asuncion' then hasta := make_date(a, 8, 15);
+    when 'f_encuentro' then hasta := public.cfx_feriado_lunes(make_date(a, 10, 12));
+    when 'f_evangelicas' then hasta := make_date(a, 10, 31) + case extract(isodow from make_date(a, 10, 31))::int when 2 then -4 when 3 then 2 else 0 end;
+    when 'f_santos' then hasta := make_date(a, 11, 1);
+    when 'f_inmaculada' then hasta := make_date(a, 12, 8);
+    else null;
+  end case;
+  desde := coalesce(desde, hasta - 1);
+end $$;
+-- Las que le sirven a esta app: lo que eligió Josué → el gancho de la app → todas.
+create or replace function public.cfx_temporadas_claves() returns text[]
+language plpgsql stable security definer set search_path = '' as $$
+declare c jsonb := (select valor -> 'claves' from public.cfx_config where clave = 'temporadas'); r text[];
+begin
+  if jsonb_typeof(c) = 'array' then return array(select jsonb_array_elements_text(c)); end if;
+  if to_regprocedure('public.cfx_temporadas_app()') is not null then execute 'select public.cfx_temporadas_app()' into r; end if;
+  return coalesce(r, array(select k.clave from public.cfx_temporadas_catalogo() k where k.tipo = 'temporada'));
+end $$;
+-- Deja escrita la próxima de cada una (la que todavía no parte), apagada. No toca las que ya existen.
+create or replace function public.cfx_temporadas_sembrar() returns int
+language plpgsql security definer set search_path = '' as $$
+declare hoy date := public.cfx_modulos_hoy(); cl text[] := public.cfx_temporadas_claves(); k record; f record; a int; n int := 0;
+begin
+  if cardinality(cl) = 0 then return 0; end if;  -- app sin negocios que vender (el Centro de Mando)
+  for k in select * from public.cfx_temporadas_catalogo() x where x.tipo = 'feriado' or x.clave = any(cl) loop
+    continue when exists (select 1 from public.cfx_temporadas t where t.clave = k.clave and t.hasta >= hoy);
+    for a in extract(year from hoy)::int .. extract(year from hoy)::int + 2 loop
+      select * into f from public.cfx_temporada_fechas(k.clave, a);
+      continue when f.desde is null or f.desde <= hoy or exists (select 1 from public.cfx_temporadas t where t.clave = k.clave and t.anio = a);
+      insert into public.cfx_temporadas (clave, tipo, anio, nombre, desde, hasta, pct, publico) values (k.clave, k.tipo, a, k.nombre, f.desde, f.hasta, k.pct, k.publico) on conflict (clave, anio) do nothing;
+      n := n + 1; exit;
+    end loop;
+  end loop;
+  return n;
+end $$;
+-- Tarea diaria (cfx_modulos_avisar): arma el calendario y pregunta por las que vienen en 10 días o menos (una vez por temporada; los feriados no preguntan).
+create or replace function public.cfx_temporadas_tarea() returns int
+language plpgsql security definer set search_path = '' as $$
+declare t record; n int := 0;
+begin
+  perform public.cfx_temporadas_sembrar();
+  for t in select g.* from public.cfx_temporadas g where g.tipo = 'temporada' and not g.activa and not g.descartada and g.avisada is null and g.clave = any(public.cfx_temporadas_claves())
+           and g.desde - public.cfx_modulos_hoy() between 0 and 10 order by g.desde loop
+    update public.cfx_temporadas set avisada = now() where id = t.id;
+    perform public.cfx_al_cm('🎉 Viene ' || t.nombre || ', ¿la activo?', 'Del ' || to_char(t.desde, 'DD/MM') || ' al ' || to_char(t.hasta, 'DD/MM') || '. Control → 🔔 Avisos → 🎉 Temporadas: Activar, Editar o Este año no. Sin tu OK no sale.', 'temporada');
+    n := n + 1;
+  end loop;
+  return n;
+exception when others then perform public.cfx_error_sql('cfx_temporadas_tarea', sqlerrm, sqlstate); return n;
+end $$;
+
+-- ---------- Lo que ve la gente ----------
+create or replace function public.cfx_temporada_datos(t public.cfx_temporadas, p_dueno boolean) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', t.id, 'nombre', t.nombre, 'ico', coalesce(t.ico, k.ico, '🎉'), 'color', coalesce(t.color, k.color, '#4338ca,#be185d'), 'hasta', t.hasta,
+    'titulo', coalesce(t.titulo, k.titulo, case when t.tipo = 'feriado' then to_char(t.hasta, 'DD/MM') || ' es feriado: ' || t.nombre else t.nombre end),
+    'texto', case when p_dueno then coalesce(t.texto, k.texto, case when t.tipo = 'feriado' then 'Avisa a tus clientes si atiendes ese día.' else '' end)
+      else coalesce(t.texto_cliente, k.texto_cliente, case when t.tipo = 'feriado' then 'Algunos negocios cierran: revisa su horario antes de ir.' else '' end) end)
+  from (select 1) uno left join public.cfx_temporadas_catalogo() k on k.clave = t.clave
+$$;
+-- Hasta 3 módulos con el precio de ESTA temporada para este negocio, con el total que paga: [{clave, nombre, total, normal_total}]. Null = ninguno.
+create or replace function public.cfx_temporada_ofertas(t public.cfx_temporadas, n uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare k text; p jsonb; r jsonb := '[]';
+begin
+  foreach k in array public.cfx_modulos_de_app() loop
+    continue when coalesce(cardinality(t.items), 0) > 0 and not k = any(t.items);
+    continue when not public.cfx_modulo(k) or not public.cfx_modulo_ve(k, n) or public.cfx_lanzamiento_precio(k, n) is null;  -- lo tiene, no se vende, o ya es gratis para él
+    p := public.cfx_modulo_precio_neg(k, n, null) -> 'temporada';
+    continue when jsonb_typeof(p) is distinct from 'object' or (p ->> 'mia')::boolean or (p ->> 'temporada')::bigint is distinct from t.id;
+    r := r || jsonb_build_object('clave', k, 'nombre', (select coalesce(nullif(g.nombre, ''), c.nombre, k) from (select 1) uno left join public.cfx_modulos_registro g on g.clave = k left join public.cfx_modulos_catalogo() c on c.clave = k limit 1),
+      'total', p -> 'total', 'normal_total', p -> 'normal_total');
+    exit when jsonb_array_length(r) >= 3;
+  end loop;
+  return nullif(r, '[]');
+end $$;
+
+-- ---------- Centro de Mando → Control → 🔔 Avisos → 🎉 Temporadas ----------
+-- Cada módulo suelto que se vende: su precio y por qué no entra ('' = entra). El panel calcula con esto lo que recibe por venta.
+create or replace function public.cfx_temporadas_modulos() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('clave', k, 'nombre', coalesce(nullif(g.nombre, ''), c.nombre, k), 'precio', p.lista,
+      'no', case when public.cfx_modulo_lanzamiento(k) is not null then 'tiene precio de lanzamiento' when public.cfx_modulo_tope(k) < p.lista then 'ya tiene un precio anunciado' else '' end) order by o), '[]')
+  from unnest(public.cfx_modulos_de_app()) with ordinality u(k, o) left join public.cfx_modulos_registro g on g.clave = k left join public.cfx_modulos_catalogo() c on c.clave = k
+  cross join lateral (select public.cfx_modulo_lista(k) lista) p
+  where public.cfx_modulo(k) and public.cfx_venta_activa(k) and g.oculto is not true and public.cfx_equipos_n(k) is null and k <> 'equipos' and p.lista > 1
+$$;
+create or replace function public.cfx_temporadas_admin() returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare hoy date := public.cfx_modulos_hoy(); cl text[];
+begin
+  perform privado.solo_admin();
+  perform public.cfx_temporadas_sembrar(); cl := public.cfx_temporadas_claves();
+  return jsonb_build_object('hoy', hoy, 'claves', to_jsonb(cl), 'descuentos', coalesce((select (valor ->> 'descuentos')::boolean from public.cfx_config where clave = 'temporadas'), false),
+    'cargo', coalesce((select (valor ->> 'comision_pct')::numeric from public.cfx_config where clave = 'pagos'), 0), 'mp', public.cfx_mp_on(), 'push', to_regprocedure('public.cfx_avisar_promo(uuid,text,text)') is not null,
+    'modulos', public.cfx_temporadas_modulos(),
+    'catalogo', (select jsonb_agg(jsonb_build_object('clave', k.clave, 'nombre', k.nombre, 'ico', k.ico) order by k.orden) from public.cfx_temporadas_catalogo() k where k.tipo = 'temporada'),
+    'lista', coalesce((select jsonb_agg(public.cfx_temporada_datos(t, true) || jsonb_build_object('clave', t.clave, 'tipo', t.tipo, 'anio', t.anio, 'desde', t.desde, 'pct', t.pct, 'items', t.items, 'publico', t.publico,
+        'texto_cliente', public.cfx_temporada_datos(t, false) -> 'texto', 'cambia', coalesce(k.cambia, false),
+        'estado', case when t.activa and t.desde <= hoy then 'viva' when t.activa then 'lista' when t.descartada then 'no' when t.tipo = 'temporada' and t.desde - hoy <= 10 then 'pregunta' else 'futura' end) order by t.desde, t.id)
+      from public.cfx_temporadas t left join public.cfx_temporadas_catalogo() k on k.clave = t.clave
+      where t.hasta >= hoy and (t.tipo = 'feriado' or t.activa or t.clave = any(cl))), '[]'));
+end $$;
+-- Guarda una temporada. p = {id, accion: guardar | activar | apagar | no | volver, desde, hasta, pct (null = sin descuento), items, publico, titulo, texto, texto_cliente, ico, fecha_ok}.
+-- Solo cambia lo que viene. Tope 30 %. Si la fecha se mueve cada año, activar exige fecha_ok (Josué la revisó).
+create or replace function public.cfx_temporada_guardar(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare t public.cfx_temporadas; ac text := coalesce(p ->> 'accion', 'guardar'); hoy date := public.cfx_modulos_hoy(); it text[]; malo text; k record;
+begin
+  perform privado.solo_admin();
+  if ac not in ('guardar', 'activar', 'apagar', 'no', 'volver') then raise exception 'Acción no válida'; end if;
+  select * into t from public.cfx_temporadas where id = (p ->> 'id')::bigint for update;
+  if t.id is null then raise exception 'Esa temporada ya no existe'; end if;
+  select * into k from public.cfx_temporadas_catalogo() x where x.clave = t.clave;
+  if ac in ('guardar', 'activar') then
+    if p ? 'desde' then t.desde := nullif(p ->> 'desde', '')::date; end if;
+    if p ? 'hasta' then t.hasta := nullif(p ->> 'hasta', '')::date; end if;
+    if t.desde is null or t.hasta is null then raise exception 'Faltan las fechas'; end if;
+    if t.hasta < t.desde or t.hasta < hoy then raise exception 'La fecha de término ya pasó o es antes del inicio'; end if;
+    if t.hasta - t.desde > 45 then raise exception 'Máximo 45 días'; end if;
+    if p ? 'pct' then
+      if p ->> 'pct' is not null and not ((p ->> 'pct') ~ '^\d{1,3}$' and (p ->> 'pct')::int between 1 and 30) then raise exception 'El descuento va de 1 a 30 %%'; end if;
+      t.pct := (p ->> 'pct')::int;
+    end if;
+    if t.tipo = 'feriado' then t.pct := null; end if;
+    if p ? 'items' then
+      it := case when jsonb_typeof(p -> 'items') = 'array' and jsonb_array_length(p -> 'items') > 0 then array(select distinct jsonb_array_elements_text(p -> 'items')) end;
+      select x into malo from unnest(it) x where not exists (select 1 from jsonb_array_elements(public.cfx_temporadas_modulos()) m where m ->> 'clave' = x) limit 1;
+      if malo is not null then raise exception 'Solo módulos sueltos que estén a la venta (%)', malo; end if;
+      t.items := it;
+    end if;
+    if p ? 'publico' then t.publico := p ->> 'publico'; end if;
+    if t.publico is null or t.publico not in ('duenos', 'clientes', 'ambos') then raise exception 'Público no válido'; end if;
+    -- Igual al de fábrica = queda el de fábrica (así recibe sus mejoras).
+    if p ? 'titulo' then t.titulo := nullif(nullif(left(trim(p ->> 'titulo'), 60), ''), k.titulo); end if;
+    if p ? 'texto' then t.texto := nullif(nullif(left(trim(p ->> 'texto'), 200), ''), k.texto); end if;
+    if p ? 'texto_cliente' then t.texto_cliente := nullif(nullif(left(trim(p ->> 'texto_cliente'), 200), ''), k.texto_cliente); end if;
+    if p ? 'ico' then t.ico := nullif(nullif(left(trim(p ->> 'ico'), 8), ''), k.ico); end if;
+    if ac = 'activar' then
+      if coalesce(k.cambia, false) and p -> 'fecha_ok' is distinct from 'true'::jsonb then raise exception 'Esta fecha cambia cada año: revísala y confírmala'; end if;
+      t.activa := true; t.descartada := false;
+    end if;
+  elsif ac = 'apagar' then t.activa := false;
+  elsif ac = 'no' then t.activa := false; t.descartada := true;
+  else t.descartada := false; end if;
+  update public.cfx_temporadas set desde = t.desde, hasta = t.hasta, pct = t.pct, items = t.items, publico = t.publico, titulo = t.titulo, texto = t.texto, texto_cliente = t.texto_cliente, ico = t.ico,
+    activa = t.activa, descartada = t.descartada where id = t.id;
+  perform public.cfx_anotar('temporadas', t.nombre || ' ' || t.anio || ': ' || case ac when 'activar' then 'activada' when 'apagar' then 'apagada' when 'no' then 'este año no' when 'volver' then 'de vuelta' else 'editada' end
+    || ' · ' || to_char(t.desde, 'DD/MM') || ' al ' || to_char(t.hasta, 'DD/MM') || coalesce(' · −' || t.pct || '%', ''));
+  return jsonb_build_object('id', t.id, 'activa', t.activa);
+end $$;
+-- {descuentos: true|false, claves: [...] (null = las de fábrica de esta app)}. Apagar los descuentos no le quita el precio a quien ya lo tiene.
+create or replace function public.cfx_temporadas_config(p jsonb) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare c jsonb; cl jsonb;
+begin
+  perform privado.solo_admin();
+  if jsonb_typeof(p) is distinct from 'object' then raise exception 'Datos no válidos'; end if;
+  insert into public.cfx_config (clave, valor) values ('temporadas', '{"descuentos": false}') on conflict (clave) do nothing;
+  select valor into c from public.cfx_config where clave = 'temporadas' for update;
+  if jsonb_typeof(p -> 'descuentos') = 'boolean' then c := c || jsonb_build_object('descuentos', p -> 'descuentos'); end if;
+  if p ? 'claves' then
+    if jsonb_typeof(p -> 'claves') = 'array' then
+      select coalesce(jsonb_agg(k.clave order by k.orden), '[]') into cl from public.cfx_temporadas_catalogo() k where k.tipo = 'temporada' and p -> 'claves' ? k.clave;
+      c := c || jsonb_build_object('claves', cl);
+    else c := c - 'claves'; end if;
+  end if;
+  update public.cfx_config set valor = c where clave = 'temporadas';
+  perform public.cfx_anotar('temporadas', case when (c ->> 'descuentos')::boolean then 'Descuentos prendidos' else 'Descuentos apagados' end);
+  return public.cfx_temporadas_admin();
+end $$;
+-- Vista previa y 🧪 prueba (cfx_aviso_ver): como la ve el dueño, con los primeros módulos que entran.
+create or replace function public.cfx_temporada_ver(p_id text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare t public.cfx_temporadas; d jsonb; o jsonb;
+begin
+  select * into t from public.cfx_temporadas where id::text = p_id;
+  if t.id is null then return null; end if;
+  d := public.cfx_temporada_datos(t, true) || jsonb_build_object('tienda', t.tipo = 'temporada');
+  if t.pct is not null then
+    select jsonb_agg(jsonb_build_object('clave', x.m ->> 'clave', 'nombre', x.m ->> 'nombre', 'normal_total', public.cfx_con_cargo((x.m ->> 'precio')::int),
+        'total', public.cfx_con_cargo(greatest(1, round((x.m ->> 'precio')::int * (100 - t.pct) / 100.0))::int)) order by x.num) into o
+    from (select m, num from jsonb_array_elements(public.cfx_temporadas_modulos()) with ordinality y(m, num) where m ->> 'no' = '' and (t.items is null or m ->> 'clave' = any(t.items)) order by num limit 3) x;
+    d := d || jsonb_build_object('pct', t.pct, 'ofertas', o);
+  end if;
+  return d;
+end $$;
+
+-- ---------- 📲 Promos al teléfono: tipo propio, máximo push_dia (1) al día, dentro del horario y solo a quien no las silenció ----------
+-- Salen al teléfono: último día de oferta, módulo nuevo, temporada y feriado (una sola vez cada uno, y solo si aún no lo vio en la app). El resto se ve dentro de la app.
+create or replace function public.cfx_aviso_push_texto(p_tipo text, d jsonb, out t text, out b text)
+language sql stable set search_path = '' as $$
+  select case p_tipo when 'lanzamiento' then '🚀 Nuevo: ' || (d ->> 'nombre') when 'promo' then '📣 ' || coalesce((d ->> 'de') || ': ', '') || (d ->> 'titulo') when 'ultimo' then case when (d ->> 'dias')::int > 1 then '⏰ Quedan ' || (d ->> 'dias') || ' días a este precio' else '⏰ Último día a este precio' end
+      else (d ->> 'ico') || ' ' || (d ->> 'titulo') end,
+    left(case p_tipo when 'lanzamiento' then coalesce(d ->> 'detalle', '') when 'ultimo' then d ->> 'nombre'
+      else coalesce(d ->> 'texto', '') || case when jsonb_typeof(d -> 'ofertas') = 'array' then ' −' || (d ->> 'pct') || '% en módulos hasta el ' || to_char((d ->> 'hasta')::date, 'DD/MM') || '.' else '' end end, 200)
+$$;
+create or replace function public.cfx_avisos_push_tarea() returns int
+language plpgsql security definer set search_path = '' as $$
+declare c jsonb := public.cfx_avisos_cfg(); hoy date := public.cfx_modulos_hoy(); h int := extract(hour from now() at time zone 'America/Santiago')::int; r record; a record; x record; n uuid; rub text; con_rubro boolean; k int := 0;
+begin
+  if (c ->> 'pausa')::boolean or (c ->> 'push_dia')::int = 0 or (c ->> 'max_dia')::int = 0 or h < (c ->> 'desde')::int or h >= (c ->> 'hasta')::int
+     or to_regprocedure('public.cfx_avisar_promo(uuid,text,text)') is null then return 0; end if;
+  if not exists (select 1 from public.cfx_temporadas t where t.activa and hoy between t.desde and t.hasta)
+     and not exists (select 1 from public.cfx_fechas_avisar())
+     and not exists (select 1 from public.cfx_modulos_registro g where g.estado = 'activo' and (g.lanzado_at > now() - interval '60 days' or g.lanzamiento ->> 'hasta' >= hoy::text)) then return 0; end if;
+  perform pg_advisory_xact_lock(hashtext('cfx_avisos_push'));
+  con_rubro := to_regprocedure('public.cfx_negocio_rubro_app(uuid)') is not null;
+  for r in select d.u from (select z.u from public.cfx_destinatarios('negocios') z(u)
+             union select k.cuenta from public.cfx_fechas_avisar() f(n) cross join lateral public.cfx_promo_clientes(f.n) k  -- 🎉 clientes de los negocios con campaña hoy
+             union select z.u from public.cfx_destinatarios('clientes') z(u) where exists (select 1 from public.cfx_temporadas t where t.activa and hoy between t.desde and t.hasta and t.publico <> 'duenos')) d
+           left join lateral (select coalesce(sum(v.veces_dia) filter (where v.ultimo_dia = hoy), 0) van, max(v.ultima) ult from public.cfx_avisos_vistos v where v.cuenta = d.u) v on true
+           left join lateral (select max(p.at) filter (where p.clave = '') miro, max(p.at) filter (where p.clave <> '') ult from public.cfx_avisos_push p where p.cuenta = d.u) p on true
+           where d.u is not null and not exists (select 1 from public.cfx_avisos_prefs f where f.cuenta = d.u and not f.promos)
+             and public.cfx_avisos_push_hoy(d.u) < (c ->> 'push_dia')::int and v.van + public.cfx_avisos_push_hoy(d.u) < (c ->> 'max_dia')::int
+             and coalesce((p.miro at time zone 'America/Santiago')::date, hoy - 1) < hoy
+             and coalesce(greatest(v.ult, p.ult), '-infinity') <= now() - make_interval(hours => (c ->> 'horas')::int)
+           limit 400 loop
+    begin
+      n := public.cfx_negocio_cuenta(r.u); rub := null;
+      if n is not null and con_rubro then execute 'select public.cfx_negocio_rubro_app($1)' into rub using n; end if;
+      select y.clave, y.tipo, y.datos into a from public.cfx_avisos_candidatos(r.u, n, true, c, rub) y
+      where case when y.tipo = 'promo' then y.datos @> '{"avisar": true}' and not public.cfx_promo_hoy(r.u, (y.datos ->> 'id')::uuid)
+            else y.tipo in ('ultimo', 'lanzamiento', 'temporada', 'feriado') and not exists (select 1 from public.cfx_consent k where k.cuenta = r.u and k.tipo = 'ofertas' and not k.si) end  -- dijo que no a las ofertas de CodeFix
+        and not (public.cfx_aviso_regla(c, y.clave) ->> 'pausa')::boolean
+        and not exists (select 1 from public.cfx_avisos_vistos v where v.cuenta = r.u and v.clave = y.clave) and not exists (select 1 from public.cfx_avisos_push p where p.cuenta = r.u and p.clave = y.clave)
+      order by public.cfx_avisos_prioridad(y.tipo), y.rubro, y.orden limit 1;
+      if a.clave is not null then
+        select * into x from public.cfx_aviso_push_texto(a.tipo, a.datos);
+        execute 'select public.cfx_avisar_promo($1, $2, $3)' using r.u, x.t, x.b; k := k + 1;
+      end if;
+      insert into public.cfx_avisos_push (cuenta, clave) values (r.u, coalesce(a.clave, '')) on conflict (cuenta, clave) do update set at = now();
+    exception when others then  -- uno que falla no deja al resto sin aviso, y no se reintenta hoy
+      perform public.cfx_error_sql('cfx_avisos_push_tarea', sqlerrm, sqlstate);
+      insert into public.cfx_avisos_push (cuenta, clave) values (r.u, '') on conflict (cuenta, clave) do update set at = now();
+    end;
+  end loop;
+  return k;
+exception when others then perform public.cfx_error_sql('cfx_avisos_push_tarea', sqlerrm, sqlstate); return 0;
+end $$;
+do $$
+begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'cfx-promos-push';
+  perform cron.schedule('cfx-promos-push', '11,41 * * * *', 'select public.cfx_avisos_push_tarea()');
+exception when others then
+  raise notice 'Promos al teléfono sin cron (%).', sqlerrm;
+end $$;
+
+-- ---------- 📊 Resultados por aviso (últimos p_dias) ----------
+-- [{clave, tipo, titulo, push, vistos, demos, clics, no_mas, compras, vendido, autos, terceros, siguen}]. compras = null: ese aviso no vende.
+-- Temporada: compras hechas a SU precio. Los de un módulo: negocios que lo pagaron hasta 30 días después de verlo (la compra cuenta solo para el último que vio).
+-- terceros = llegaron al tercer pago · siguen = de ellos, los que volvieron a pagar después.
+create or replace function public.cfx_avisos_resultados(p_dias int default 90) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare de timestamptz := now() - make_interval(days => greatest(1, least(730, coalesce(p_dias, 90))));
+begin
+  perform privado.solo_admin();
+  return coalesce((with v as (
+      select split_part(w.clave, ':', 1) || ':' || split_part(w.clave, ':', 2) base, count(distinct w.cuenta) filter (where w.veces > 0) vistos, count(distinct w.cuenta) filter (where w.demo is not null) demos,
+        count(distinct w.cuenta) filter (where w.clic is not null) clics, count(distinct w.cuenta) filter (where w.no_mas is not null or w.despues >= 2) no_mas
+      from public.cfx_avisos_vistos w where coalesce(w.ultima, w.clic, w.no_mas, w.demo) >= de group by 1),
+    h as (select split_part(p.clave, ':', 1) || ':' || split_part(p.clave, ':', 2) base, count(distinct p.cuenta) push from public.cfx_avisos_push p where p.clave <> '' and p.at >= de group by 1),
+    g as (  -- pagos de módulos que no son de temporada, con el último aviso de ese módulo que vio antes de pagar
+      select distinct on (x.id) x.id, x.monto, x.n, w.tipo || ':' || w.modulo base, x.producto, x.cuenta, w.primera
+      from (select p.id, p.monto, p.producto, p.cuenta, p.resuelto, public.cfx_negocio_cuenta(p.cuenta) n from public.cfx_pagos p
+            where p.producto is not null and p.estado = 'aprobado' and p.devuelto is null and not coalesce(p.regalo, false) and coalesce(p.dias, 0) > 0 and p.temp is null and p.resuelto >= de) x
+      join (select split_part(z.clave, ':', 1) tipo, split_part(z.clave, ':', 2) modulo, z.negocio, min(z.primera) primera from public.cfx_avisos_vistos z
+            where split_part(z.clave, ':', 1) in ('lanzamiento', 'ultimo', 'proximo', 'crece') and z.primera is not null and z.negocio is not null group by 1, 2, 3) w
+        on w.negocio = x.n and x.resuelto between w.primera and w.primera + interval '30 days' and w.modulo = any(public.cfx_venta_modulos(x.producto))
+      order by x.id, w.primera desc),
+    gm as (select g.base, count(distinct (g.n, g.producto)) compras, sum(g.monto) vendido,
+        count(distinct (g.n, g.producto)) filter (where exists (select 1 from public.cfx_mp_subs s where s.cuenta = g.cuenta and s.producto = g.producto and s.created_at >= g.primera and (s.estado = 'activa' or s.cobros > 0))) autos
+      from g group by 1),
+    tp as (select t.id, t.temporada, t.negocio, t.modulo, count(*) n, sum(p.monto) vendido, (array_agg(p.resuelto order by p.resuelto))[3] tercero
+      from public.cfx_modulos_temporada t join public.cfx_pagos p on p.temp = t.id and p.estado = 'aprobado' and coalesce(p.dias, 0) > 0 and not coalesce(p.regalo, false) and p.devuelto is null group by t.id),
+    tm as (select 'temporada:' || t.temporada base, count(*) compras, sum(t.vendido) vendido, count(*) filter (where exists (select 1 from public.cfx_mp_subs s where s.temp = t.id and (s.estado = 'activa' or s.cobros > 0))) autos,
+        count(*) filter (where t.n >= 3) terceros, count(*) filter (where t.n > 3 or exists (select 1 from public.cfx_pagos p where p.producto is not null and p.estado = 'aprobado' and p.devuelto is null and not coalesce(p.regalo, false)
+          and coalesce(p.dias, 0) > 0 and p.resuelto > t.tercero and t.modulo = any(public.cfx_venta_modulos(p.producto)) and public.cfx_negocio_cuenta(p.cuenta) = t.negocio)) siguen
+      from tp t where exists (select 1 from public.cfx_pagos p where p.temp = t.id and p.resuelto >= de) group by 1),
+    b as (select base from v union select base from h union select base from gm union select base from tm)
+    select jsonb_agg(to_jsonb(q) order by q.vendido desc nulls last, q.vistos desc) from (
+      select b.base clave, s.tipo, coalesce(case when s.tipo in ('lanzamiento', 'ultimo', 'proximo', 'crece') then (select nullif(r.nombre, '') from public.cfx_modulos_registro r where r.clave = s.i)
+          when s.tipo in ('temporada', 'feriado') then (select t.nombre || coalesce(' ' || t.anio, '') from public.cfx_temporadas t where t.id::text = s.i)
+          when s.tipo in ('anuncio', 'promo') then (select a.titulo from public.cfx_anuncios a where a.id::text = s.i)
+          when s.tipo = 'novedad' then (select string_agg(y ->> 't', ' · ') from public.cfx_novedades n cross join jsonb_array_elements(n.items) y where n.id::text = s.i) end, case when s.i = 'plan' then 'Pásate al plan de pago' else '(ya no existe)' end) titulo,
+        coalesce(h.push, 0) push, coalesce(v.vistos, 0) vistos, coalesce(v.demos, 0) demos, coalesce(v.clics, 0) clics, coalesce(v.no_mas, 0) no_mas,
+        case when s.vende then coalesce(gm.compras, tm.compras, 0) end compras, case when s.vende then coalesce(gm.vendido, tm.vendido, 0) end vendido, case when s.vende then coalesce(gm.autos, tm.autos, 0) end autos,
+        case when s.tipo = 'temporada' then coalesce(tm.terceros, 0) end terceros, case when s.tipo = 'temporada' then coalesce(tm.siguen, 0) end siguen
+      from b cross join lateral (select split_part(b.base, ':', 1) tipo, split_part(b.base, ':', 2) i, split_part(b.base, ':', 1) in ('lanzamiento', 'ultimo', 'proximo', 'crece', 'temporada') and b.base <> 'crece:plan' vende) s
+      left join v on v.base = b.base left join h on h.base = b.base left join gm on gm.base = b.base left join tm on tm.base = b.base
+      where s.tipo <> 'promo' limit 200) q), '[]');
+end $$;
+
+revoke all on function public.cfx_dia_n(int, int, int, int), public.cfx_pascua(int), public.cfx_feriado_lunes(date), public.cfx_temporadas_catalogo(), public.cfx_temporada_fechas(text, int), public.cfx_temporadas_claves(),
+  public.cfx_temporadas_sembrar(), public.cfx_temporadas_tarea(), public.cfx_temporada_datos(public.cfx_temporadas, boolean), public.cfx_temporada_ofertas(public.cfx_temporadas, uuid), public.cfx_temporadas_modulos(),
+  public.cfx_temporada_ver(text), public.cfx_aviso_push_texto(text, jsonb), public.cfx_avisos_push_tarea() from public, anon, authenticated;
+revoke all on function public.cfx_temporadas_admin(), public.cfx_temporada_guardar(jsonb), public.cfx_temporadas_config(jsonb), public.cfx_avisos_resultados(int) from public, anon;
+grant execute on function public.cfx_temporadas_admin(), public.cfx_temporada_guardar(jsonb), public.cfx_temporadas_config(jsonb), public.cfx_avisos_resultados(int) to authenticated;
+-- =====================================================================
+-- G235 parte 6 · 🎉 CAMPAÑAS DE TEMPORADA DEL NEGOCIO (módulo 'fechas', llega apagado · UI: nucleo/fechas.js = CFX_FECHAS).
+--   El dueño elige la fecha, su descuento y a qué clientes avisar; sale como tarjeta en la app de sus clientes y al teléfono, y ve cuánto vendió.
+--   Es una promo (cfx_anuncios) con su ficha en cfx_fechas_camp (tablas y cfx_promo_para en anuncios.sql): usa el turno único de avisos y el push de promos.
+--   No le quita nada al módulo 'promos'. Sin el módulo: 1 campaña gratis por negocio (máx. 15 días). El descuento lo aplica el negocio al cobrar: aquí no cambia precios.
+--   Ganchos de cada app con clientes (sin ellos no se ofrece): cfx_promo_clientes_app(n) → (cuenta, ultima compra) · cfx_promo_ventas_app(n, desde) → (cuenta, at, monto).
+-- =====================================================================
+create or replace function public.cfx_promo_clientes(n uuid) returns table (cuenta uuid, ultima timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if n is null or to_regprocedure('public.cfx_promo_clientes_app(uuid)') is null then return; end if;
+  return query execute 'select c.cuenta, max(c.ultima) from public.cfx_promo_clientes_app($1) c where c.cuenta is not null and c.cuenta <> $1 group by 1' using n;
+end $$;
+create or replace function public.cfx_promo_ventas(n uuid, p_desde timestamptz) returns table (cuenta uuid, at timestamptz, monto bigint)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if n is null or to_regprocedure('public.cfx_promo_ventas_app(uuid,timestamptz)') is null then return; end if;
+  return query execute 'select v.cuenta, v.at, v.monto::bigint from public.cfx_promo_ventas_app($1, $2) v where v.cuenta is not null' using n, p_desde;
+end $$;
+-- ¿Tiene el módulo? (con la venta de módulos apagada: el plan de pago, igual que 📣 promos).
+create or replace function public.cfx_fechas_puede(n uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select n is not null and to_regprocedure('public.cfx_promo_clientes_app(uuid)') is not null and public.cfx_modulo_de('fechas', n) and (public.cfx_venta_on() or public.cfx_negocio_premium(n))
+$$;
+-- ¿Le queda su campaña gratis? Solo con el módulo ya lanzado.
+create or replace function public.cfx_fechas_gratis_queda(n uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select n is not null and to_regprocedure('public.cfx_promo_clientes_app(uuid)') is not null and public.cfx_modulo('fechas') and public.cfx_modulo_ve('fechas', n) and public.cfx_venta_on()
+    and not public.cfx_fechas_puede(n) and not exists (select 1 from public.cfx_fechas_gratis g where g.negocio = n)
+$$;
+-- Para el ☰ Más del dueño: puede usarla, le queda la gratis, o tiene campañas que mirar.
+create or replace function public.cfx_fechas_menu(n uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if n is null or public.cfx_negocio_dueno(n) is distinct from auth.uid() then return null; end if;
+  if public.cfx_fechas_puede(n) then return '{"_fechas": "si"}'; end if;
+  if public.cfx_fechas_gratis_queda(n) then return '{"_fechas": "gratis"}'; end if;
+  if exists (select 1 from public.cfx_fechas_camp f where f.negocio = n) then return '{"_fechas": "ver"}'; end if;
+  return null;
+exception when others then return null;
+end $$;
+-- Negocios con una campaña al aire hoy que avisa al teléfono.
+create or replace function public.cfx_fechas_avisar() returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select distinct f.negocio from public.cfx_fechas_camp f join public.cfx_anuncios a on a.id = f.anuncio
+  where f.avisar and a.activo and public.cfx_modulos_hoy() between a.desde and a.hasta and (f.gratis or public.cfx_fechas_puede(f.negocio))
+$$;
+
+-- {puede, gratis, hoy, clientes: {todos, recientes, dormidos}, fechas: [{clave, nombre, ico, color, desde, hasta, texto}], lista: [...]}
+create or replace function public.cfx_fechas_mias() returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare n uuid := public.cfx_promo_mi_negocio(); hoy date := public.cfx_modulos_hoy(); de timestamptz;
+begin
+  if n is null then raise exception 'Solo el dueño del negocio'; end if;
+  select min(f.creado) into de from public.cfx_fechas_camp f where f.negocio = n;
+  return jsonb_build_object('puede', public.cfx_fechas_puede(n), 'gratis', public.cfx_fechas_gratis_queda(n), 'hoy', hoy,
+    'clientes', (select jsonb_build_object('todos', count(*), 'recientes', count(*) filter (where c.ultima > now() - interval '60 days'), 'dormidos', count(*) filter (where c.ultima <= now() - interval '60 days')) from public.cfx_promo_clientes(n) c),
+    'fechas', coalesce((select jsonb_agg(jsonb_build_object('clave', k.clave, 'nombre', k.nombre, 'ico', k.ico, 'color', k.color, 'desde', greatest(f.desde, hoy), 'hasta', f.hasta, 'texto', k.texto_cliente) order by f.desde)
+      from public.cfx_temporadas_catalogo() k
+      cross join lateral (select y.desde, y.hasta from (
+          select t.desde, t.hasta, 0 o from public.cfx_temporadas t where t.clave = k.clave and t.hasta >= hoy  -- la fecha que Josué corrigió manda
+          union all select x.desde, x.hasta, 1 from generate_series(extract(year from hoy)::int, extract(year from hoy)::int + 1) a cross join lateral public.cfx_temporada_fechas(k.clave, a) x where x.hasta >= hoy) y
+        order by y.o, y.desde limit 1) f
+      where k.tipo = 'temporada' and k.clave = any(public.cfx_temporadas_claves())), '[]'),
+    'lista', coalesce((with ve as materialized (select v.* from public.cfx_promo_ventas(n, de) v)
+      select jsonb_agg(jsonb_build_object('id', a.id, 'clave', f.clave, 'titulo', a.titulo, 'texto', a.texto, 'imagen', a.imagen, 'boton', a.boton, 'link', a.link, 'desde', a.desde, 'hasta', a.hasta, 'activo', a.activo,
+          'pct', f.pct, 'a_quien', f.a_quien, 'avisar', f.avisar, 'gratis', f.gratis, 'avisados', q.avisados, 'vistas', q.vistas, 'clics', q.clics, 'compras', w.compras, 'vendido', w.vendido) order by a.hasta desc, f.creado desc)
+      from public.cfx_fechas_camp f join public.cfx_anuncios a on a.id = f.anuncio
+      cross join lateral (select (select count(*) from public.cfx_avisos_push p where p.clave = 'promo:' || a.id) avisados,
+          count(*) vistas, count(*) filter (where v.clic is not null) clics from public.cfx_anuncio_vistos v where v.anuncio = a.id) q
+      -- Vendido = lo que compraron, dentro de la campaña, quienes la vieron o recibieron el aviso ANTES de comprar.
+      cross join lateral (select count(*) compras, coalesce(sum(v.monto), 0) vendido from ve v
+          join (select z.cuenta, min(z.at) at from (select x.cuenta, x.visto at from public.cfx_anuncio_vistos x where x.anuncio = a.id
+              union all select p.cuenta, p.at from public.cfx_avisos_push p where p.clave = 'promo:' || a.id) z group by 1) e on e.cuenta = v.cuenta and v.at >= e.at
+          where (v.at at time zone 'America/Santiago')::date between a.desde and a.hasta) w
+      where f.negocio = n), '[]'));
+end $$;
+
+-- Crear o corregir. p = {id, clave, titulo, texto, imagen, boton, link, desde, hasta, pct, a_quien, avisar, activo}
+create or replace function public.cfx_fecha_guardar(p jsonb) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare n uuid := public.cfx_promo_mi_negocio(); i uuid := nullif(p ->> 'id', '')::uuid; f public.cfx_fechas_camp; a public.cfx_anuncios; hoy date := public.cfx_modulos_hoy(); puede boolean; gra boolean := false;
+  de date := nullif(p ->> 'desde', '')::date; ha date := nullif(p ->> 'hasta', '')::date; lk text := trim(coalesce(p ->> 'link', '')); act boolean := coalesce((p ->> 'activo')::boolean, true);
+  ti text := left(trim(coalesce(p ->> 'titulo', '')), 60); im text := trim(coalesce(p ->> 'imagen', '')); aq text := coalesce(nullif(p ->> 'a_quien', ''), 'todos'); pc int; bo text;
+begin
+  if n is null then raise exception 'Solo el dueño del negocio'; end if;
+  perform pg_advisory_xact_lock(hashtext('cfx_fechas:' || n));
+  puede := public.cfx_fechas_puede(n);
+  if i is not null then
+    select * into f from public.cfx_fechas_camp x where x.anuncio = i and x.negocio = n;
+    if f.anuncio is null then raise exception 'Campaña no encontrada'; end if;
+    select * into a from public.cfx_anuncios x where x.id = i;
+    gra := f.gratis;
+    if not puede and not gra then raise exception '🎉 Campañas de temporada es un módulo 🧩: actívalo en Mi plan y módulos'; end if;
+    if gra and not puede and a.hasta < hoy then raise exception 'Tu campaña gratis ya terminó: activa el módulo 🧩 para hacer más'; end if;
+    if gra and not puede and a.desde <= hoy then de := a.desde; end if;  -- ya partió: no se corre la fecha para alargarla
+  elsif not puede then
+    if not public.cfx_fechas_gratis_queda(n) then raise exception '🎉 Campañas de temporada es un módulo 🧩: actívalo en Mi plan y módulos'; end if;
+    gra := true;
+  end if;
+  if ti = '' then raise exception 'Escribe el título de la campaña'; end if;
+  if coalesce(p ->> 'clave', '') <> 'propia' and not exists (select 1 from public.cfx_temporadas_catalogo() k where k.tipo = 'temporada' and k.clave = p ->> 'clave') then raise exception 'Elige una fecha'; end if;
+  if de is null or ha is null then raise exception 'Faltan las fechas'; end if;
+  if ha < de or ha < hoy then raise exception 'La fecha de término ya pasó o es antes del inicio'; end if;
+  if ha - de > (case when gra and not puede then 14 else 44 end) then raise exception 'Máximo % días', case when gra and not puede then 15 else 45 end; end if;
+  if nullif(p ->> 'pct', '') is not null then
+    if not ((p ->> 'pct') ~ '^\d{1,2}$' and (p ->> 'pct')::int between 1 and 90) then raise exception 'El descuento va de 1 a 90 %%'; end if;
+    pc := (p ->> 'pct')::int;
+  end if;
+  if aq not in ('todos', 'recientes', 'dormidos') then raise exception 'Elige a quién avisar'; end if;
+  if lk <> '' and (lk !~ '^https://' or length(lk) > 500) then raise exception 'El link debe partir con https://'; end if;
+  if length(im) > 90000 then raise exception 'La imagen es muy pesada: usa una más chica'; end if;
+  if i is null and (select count(*) from public.cfx_fechas_camp x where x.negocio = n) >= 20 then raise exception 'Máximo 20 campañas guardadas: borra alguna'; end if;
+  if act and (select count(*) from public.cfx_fechas_camp x join public.cfx_anuncios y on y.id = x.anuncio where x.negocio = n and y.activo and y.hasta >= hoy and y.id is distinct from i) >= 3 then
+    raise exception 'Máximo 3 campañas activas a la vez: pausa alguna'; end if;
+  bo := case when lk = '' then '' else left(trim(coalesce(nullif(p ->> 'boton', ''), 'Ver')), 30) end;
+  if i is null then
+    if gra then insert into public.cfx_fechas_gratis (negocio) values (n); end if;
+    insert into public.cfx_anuncios (id, campana, negocio, publico, titulo, texto, imagen, boton, link, desde, hasta, activo)
+    values (gen_random_uuid(), gen_random_uuid(), n, 'clientes', ti, left(trim(coalesce(p ->> 'texto', '')), 240), im, bo, lk, de, ha, act) returning id into i;
+    insert into public.cfx_fechas_camp (anuncio, negocio, clave, pct, a_quien, avisar, gratis) values (i, n, p ->> 'clave', pc, aq, coalesce((p ->> 'avisar')::boolean, true), gra);
+  else
+    update public.cfx_anuncios set titulo = ti, texto = left(trim(coalesce(p ->> 'texto', '')), 240), imagen = im, boton = bo, link = lk, desde = de, hasta = ha, activo = act where id = i;
+    update public.cfx_fechas_camp set clave = p ->> 'clave', pct = pc, a_quien = aq, avisar = coalesce((p ->> 'avisar')::boolean, true) where anuncio = i;
+  end if;
+  return i;
+end $$;
+create or replace function public.cfx_fecha_borrar(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare n uuid := public.cfx_promo_mi_negocio();
+begin
+  if n is null then raise exception 'Solo el dueño del negocio'; end if;
+  delete from public.cfx_anuncios a where a.id = p_id and a.negocio = n and exists (select 1 from public.cfx_fechas_camp f where f.anuncio = a.id);
+end $$;
+-- 🔕 El cliente deja de recibir promos y campañas de ESE negocio (desde la tarjeta) · se vuelve atrás en ☰ Más → 📣 Promos y novedades.
+create or replace function public.cfx_promo_silenciar(p_id uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid := auth.uid(); n uuid;
+begin
+  if u is null then raise exception 'Inicia sesión'; end if;
+  select a.negocio into n from public.cfx_anuncios a where a.id = p_id;
+  if n is null then return false; end if;
+  insert into public.cfx_promo_silencio (cuenta, negocio) values (u, n) on conflict do nothing;
+  return true;
+end $$;
+create or replace function public.cfx_promo_escuchar(p_negocio uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'Inicia sesión'; end if;
+  delete from public.cfx_promo_silencio where cuenta = auth.uid() and negocio = p_negocio;
+  return public.cfx_avisos_pref();
+end $$;
+revoke all on function public.cfx_promo_clientes(uuid), public.cfx_promo_ventas(uuid, timestamptz), public.cfx_fechas_puede(uuid), public.cfx_fechas_gratis_queda(uuid), public.cfx_fechas_menu(uuid), public.cfx_fechas_avisar() from public, anon, authenticated;
+revoke all on function public.cfx_fechas_mias(), public.cfx_fecha_guardar(jsonb), public.cfx_fecha_borrar(uuid), public.cfx_promo_silenciar(uuid), public.cfx_promo_escuchar(uuid) from public, anon;
+grant execute on function public.cfx_fechas_mias(), public.cfx_fecha_guardar(jsonb), public.cfx_fecha_borrar(uuid), public.cfx_promo_silenciar(uuid), public.cfx_promo_escuchar(uuid) to authenticated;
 
 -- ═══════════ G225 🧹 CUENTAS BORRADAS: nada queda sin dueño ═══════════
 -- Las tablas cfx_* guardan el negocio como un uuid suelto (sin FK): al eliminar la cuenta, lo propio de la app se iba por cascada y esto quedaba.
@@ -15769,6 +17336,8 @@ begin
     'delete from public.cfx_estudio where negocio = $1', 'delete from public.cfx_anuncios where negocio = $1',
     'delete from public.cfx_anuncio_vistos where cuenta = $1', 'delete from public.cfx_lanzamiento_vistos where cuenta = $1',
     'delete from public.cfx_crece_vistos where cuenta = $1',
+    'delete from public.cfx_avisos_vistos where cuenta = $1', 'delete from public.cfx_avisos_push where cuenta = $1', 'delete from public.cfx_modulos_avisame where cuenta = $1', 'delete from public.cfx_avisos_prefs where cuenta = $1',
+    'delete from public.cfx_promo_silencio where cuenta = $1 or negocio = $1', 'delete from public.cfx_fechas_gratis where negocio = $1',
     'delete from public.cfx_caja_turnos where negocio = $1',
     'delete from public.cfx_contador where negocio = $1',         -- el link del contador deja de abrir
     'delete from public.cfx_equipos where usuario = $1',

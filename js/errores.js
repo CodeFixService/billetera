@@ -6,36 +6,37 @@ LEEN=new Set("acuerdos_de admin_actividad admin_actividad_hoy admin_auditoria ad
  admin_denuncias admin_empresa admin_empresa_actividad admin_estacionamientos admin_id admin_ingresos admin_negocio_detalle admin_negocios admin_oportunidades admin_pagos admin_por_vencer admin_report\
 es admin_resumen admin_secret_status admin_secretos_estado admin_socios admin_talleres admin_uso admin_usuarios admin_verificaciones ajustes_publicos aviso_vence_estado avisos_de_reserva avisos_enviad\
 os bar_caja_boleta_ver barberia_publica bodegas_lista boleta_estado caja_registros_desde catalog_of catalogo_codigos catalogo_publico catalogo_venta_negocio catalogo_venta_publica catalogo_venta_ver c\
-fx_analisis_app cfx_analisis_mio cfx_anuncios_admin cfx_anuncios_ver cfx_arriendo_cotizar cfx_arriendo_panel cfx_arriendo_ver cfx_arriendos_publico cfx_boleta_estado cfx_brechas_lista cfx_caja_estado \
-cfx_carritos_mios cfx_catalogo_mio cfx_cf_token_hay cfx_chat_bandeja cfx_clave_debo cfx_clave_lista cfx_cm_estado cfx_consent_estado cfx_contador_estado cfx_contador_ver cfx_cupon_ver cfx_cupones_list\
-a cfx_derechos_lista cfx_derechos_mios cfx_desc_lista cfx_desc_validar cfx_dominio cfx_dominio_mio cfx_dominios_admin cfx_dominios_registro cfx_empresa cfx_encargo_lista cfx_encargo_ver cfx_encargos_a\
-bierto cfx_equipos_conf_admin cfx_equipos_venta cfx_error_conf cfx_es_socio cfx_estudio_mio cfx_fallas_fotos cfx_fallas_lista cfx_fallas_mias cfx_ficha_cfg cfx_ficha_lista cfx_ficha_publica cfx_ficha_\
-ver cfx_flow_estado cfx_flow_neg_estado cfx_fotos_viejas cfx_garantia_de cfx_garantia_lista cfx_garantia_ver cfx_giftcard_buscar cfx_giftcard_lista cfx_guia cfx_hilos_sin_leer cfx_humano cfx_ia_coach \
-cfx_ia_resumen cfx_keys_lista cfx_lanzamientos_para_mi cfx_legal_estado cfx_limpieza_auto_ver cfx_login_bloqueado cfx_modulo_cupon_ver cfx_modulo_negocio_admin cfx_modulos cfx_modulos_admin cfx_modulo\
-s_cm cfx_modulos_metricas cfx_modulos_plan_propuesta cfx_modulos_tienda cfx_mp_estado cfx_mp_neg_estado cfx_mp_subs_admin cfx_msg_lista cfx_msg_reportes cfx_msg_restantes cfx_msg_sin_leer cfx_negocios\
- cfx_ofertas_abierto cfx_opt_config_ver cfx_opt_historial_ver cfx_pago_comprobante cfx_pago_estado cfx_pagos_config cfx_pagos_lista cfx_personal cfx_pin_estado cfx_planes cfx_precios cfx_privacidad_re\
-sumen cfx_promos_mias cfx_pruebas_admin cfx_qr_ver cfx_recurrente_lista cfx_recurrente_mias cfx_redes_equipo cfx_redes_mias cfx_redes_persona_mias cfx_redes_publicas cfx_registro_lista cfx_resenas_est\
-ado cfx_respaldo cfx_salud cfx_seguridad cfx_sellos_mios cfx_series cfx_sitio cfx_socios_lista cfx_tallas_cfg cfx_tallas_ver cfx_textos cfx_tunel_estado cfx_venta_admin cfx_verif_estado cfx_verif_foto\
-s cfx_verif_lista chat_imagen chat_lista chat_restantes cierres_mios cliente_bicis cliente_inicio cliente_puntos cm_campanas cm_github compartido_historial compartidos_info comprobante_pedido config_p\
-ublica contadores courier_con_etiqueta courier_estado courier_etiqueta_ver cpp_lista cpp_pronto db_version dias_libres directorio domicilio_info entrega_estimada espera_resumen esperas_mias estacionam\
-iento_detalle estadisticas estadisticas_tienda factura_disponible fotos_catalogo fotos_productos fotos_publicas frecuentes ganancias garantia_ver gastos_fijos_lista giftcard_buscar giftcard_lista gift\
-card_saldo horas_libres hoy_negocio imagenes_publicaciones inventario kit_whatsapp mapa marca_publica membresia_lista mi_correo mi_cuenta mi_despacho mi_equipo mi_estado mi_marca_web mi_membresia mi_r\
-espaldo mi_uso mis_arriendos mis_avisos mis_avisos_stock mis_calificaciones mis_clientes mis_contactos mis_conversaciones mis_estacionamientos mis_estadisticas mis_favoritos mis_fichas mis_horas mis_l\
-inks mis_links_pago mis_modulos mis_notificaciones mis_patentes mis_pedidos mis_pendientes mis_referidos mis_respuestas mis_sellos mis_vinculos ml_app_estado ml_estado mp_estado my_account my_clients \
-my_contacts my_inbox my_offers negocio_publico no_vuelven notification_views ocupacion ocupacion_publica ofertas_publicas panel pasaporte_ver pedido_proveedor pedidos_tienda perfil_publico pesos ping \
-planes_publicos politica portafolio_lista portal_ver premium_info productos_lista proveedores_lista public_config public_settings ref_publico registro_info registro_negocios_abierto regla reglas reser\
-va_fotos resumen resumen_mes stock_catalogo taller_caja taller_cliente_bicis taller_clientes taller_comprobante taller_estadisticas taller_fotos taller_garantia taller_garantias taller_panel taller_pa\
-saporte taller_pasaportes taller_plan_orden taller_planes taller_publico taller_puntos taller_recordatorio_ver taller_recordatorios taller_referidos taller_reporte taller_repuesto_foto taller_reservas\
- taller_ruta taller_stock taller_usada taller_usadas tienda_info tienda_por_dominio tienda_publica ultima_conexion usada_ver usadas_publicas variantes_de ver_barberia ver_caja ver_comprobante ver_list\
-a_negra ver_pedido ver_publicaciones vista_publica".split(" ")),PROPIAS=/\/rpc\/cfx_(error_|carga_anotar|ping)/,local=()=>/^(localhost|127\.)/.test(location.hostname)&&!w.CFX_ERRORES_LOCAL,conf=()=>{for(const k of Object.
-keys(w))if(/_CONFIG$/.test(k)&&w[k]&&w[k].SUPABASE_URL&&w[k].SUPABASE_ANON_KEY)return w[k];return null},leer=k=>{try{return localStorage.getItem(k)}catch{return null}},poner=(k,v)=>{try{localStorage.setItem(
-k,v)}catch{}};let activo={1:!0,0:!1}[leer(KA)];activo===void 0&&(activo=null);let saliendo=!1,enviando=!1,tGuardar=0,tEnviar=0,cola=[];try{const c=JSON.parse(leer(K)||"[]");Array.isArray(c)&&(cola=c.filter(
-x=>x&&x.m&&x.t))}catch{}function limpio(s){return String(s??"").replace(/(\.\.\.)?"[\s\S]*"(\.\.\.)?(?= is not valid JSON)/,"‹dato›").replace(/eyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g,"‹clave›").replace(
-/[\w.+%-]+@[\w-]+(\.[\w-]+)+/g,"‹correo›").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,"‹id›").replace(/\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/g,"‹rut›").replace(/\+?\b\d[\d ]{7,}\d\b/g,
-"‹número›").replace(/\b(?:[A-Z]{4}[ ·-]?\d{2}|[A-Z]{2}[ ·-]?\d{4})\b/g,"‹patente›").replace(/\b(?=[\w-]*\d)(?=[\w-]*[a-zA-Z])[\w-]{24,}\b/g,"‹código›")}const pagina=()=>limpio((location.
-pathname+location.hash.split("?")[0]).slice(0,300)).slice(0,200),navegador=()=>(navigator.userAgent.match(/(Android|iPhone|iPad|Windows|Mac OS X|Linux)[^;)]*/)||[""])[0]+" · "+(navigator.userAgent.match(
-/(Chrome|Firefox|Safari|Edg|SamsungBrowser)\/[\d]+/)||[""])[0],guardar=()=>{clearTimeout(tGuardar),tGuardar=0,poner(K,JSON.stringify(cola))};function anotar(tipo,mensaje,donde,o){try{const m=limpio(mensaje).
-trim().slice(0,300),dd=limpio(donde).slice(0,600),ahora=Date.now();if(activo===!1||!m||local()||saliendo)return!1;const l1=dd.split(`
+fx_analisis_app cfx_analisis_mio cfx_anuncios_admin cfx_anuncios_ver cfx_arriendo_cotizar cfx_arriendo_panel cfx_arriendo_ver cfx_arriendos_publico cfx_aviso_ver cfx_avisos_admin cfx_avisos_calendario\
+ cfx_avisos_para_mi cfx_avisos_pref cfx_boleta_estado cfx_brechas_lista cfx_caja_estado cfx_carritos_mios cfx_catalogo_mio cfx_cf_token_hay cfx_chat_bandeja cfx_clave_debo cfx_clave_lista cfx_cm_estad\
+o cfx_consent_estado cfx_contador_estado cfx_contador_ver cfx_cupon_ver cfx_cupones_lista cfx_derechos_lista cfx_derechos_mios cfx_desc_lista cfx_desc_validar cfx_dominio cfx_dominio_mio cfx_dominios_\
+admin cfx_dominios_registro cfx_empresa cfx_encargo_lista cfx_encargo_ver cfx_encargos_abierto cfx_equipos_conf_admin cfx_equipos_venta cfx_error_conf cfx_es_socio cfx_estudio_mio cfx_fallas_fotos cfx\
+_fallas_lista cfx_fallas_mias cfx_ficha_cfg cfx_ficha_lista cfx_ficha_publica cfx_ficha_ver cfx_flow_estado cfx_flow_neg_estado cfx_fotos_viejas cfx_garantia_de cfx_garantia_lista cfx_garantia_ver cfx\
+_giftcard_buscar cfx_giftcard_lista cfx_guia cfx_hilos_sin_leer cfx_humano cfx_ia_coach cfx_ia_resumen cfx_keys_lista cfx_lanzamientos_para_mi cfx_legal_estado cfx_limpieza_auto_ver cfx_login_bloquead\
+o cfx_modulo_cupon_ver cfx_modulo_negocio_admin cfx_modulos cfx_modulos_admin cfx_modulos_cm cfx_modulos_metricas cfx_modulos_plan_propuesta cfx_modulos_tienda cfx_mp_estado cfx_mp_neg_estado cfx_mp_s\
+ubs_admin cfx_msg_lista cfx_msg_reportes cfx_msg_restantes cfx_msg_sin_leer cfx_negocios cfx_novedades_admin cfx_ofertas_abierto cfx_opt_config_ver cfx_opt_historial_ver cfx_pago_comprobante cfx_modul\
+o_cotizar cfx_modulo_quitar_ver cfx_pago_estado cfx_pagos_config cfx_pagos_lista cfx_personal cfx_pin_estado cfx_planes cfx_precios cfx_privacidad_resumen cfx_fechas_mias cfx_promos_mias cfx_pruebas_a\
+dmin cfx_qr_ver cfx_recurrente_lista cfx_recurrente_mias cfx_redes_equipo cfx_redes_mias cfx_redes_persona_mias cfx_redes_publicas cfx_registro_lista cfx_resenas_estado cfx_respaldo cfx_salud cfx_segu\
+ridad cfx_sellos_mios cfx_series cfx_sitio cfx_socios_lista cfx_tallas_cfg cfx_tallas_ver cfx_textos cfx_tunel_estado cfx_venta_admin cfx_verif_estado cfx_verif_fotos cfx_verif_lista chat_imagen chat_\
+lista chat_restantes cierres_mios cliente_bicis cliente_inicio cliente_puntos cm_campanas cm_github compartido_historial compartidos_info comprobante_pedido config_publica contadores courier_con_etiqu\
+eta courier_estado courier_etiqueta_ver cpp_lista cpp_pronto db_version dias_libres directorio domicilio_info entrega_estimada espera_resumen esperas_mias estacionamiento_detalle estadisticas estadist\
+icas_tienda factura_disponible fotos_catalogo fotos_productos fotos_publicas frecuentes ganancias garantia_ver gastos_fijos_lista giftcard_buscar giftcard_lista giftcard_saldo horas_libres hoy_negocio\
+ imagenes_publicaciones inventario kit_whatsapp mapa marca_publica membresia_lista mi_correo mi_cuenta mi_despacho mi_equipo mi_estado mi_marca_web mi_membresia mi_respaldo mi_uso mis_arriendos mis_av\
+isos mis_avisos_stock mis_calificaciones mis_clientes mis_contactos mis_conversaciones mis_estacionamientos mis_estadisticas mis_favoritos mis_fichas mis_horas mis_links mis_links_pago mis_modulos mis\
+_notificaciones mis_patentes mis_pedidos mis_pendientes mis_referidos mis_respuestas mis_sellos mis_vinculos ml_app_estado ml_estado mp_estado my_account my_clients my_contacts my_inbox my_offers nego\
+cio_publico no_vuelven notification_views ocupacion ocupacion_publica ofertas_publicas panel pasaporte_ver pedido_proveedor pedidos_tienda perfil_publico pesos ping planes_publicos politica portafolio\
+_lista portal_ver premium_info productos_lista proveedores_lista public_config public_settings ref_publico registro_info registro_negocios_abierto regla reglas reserva_fotos resumen resumen_mes stock_\
+catalogo taller_caja taller_cliente_bicis taller_clientes taller_comprobante taller_estadisticas taller_fotos taller_garantia taller_garantias taller_panel taller_pasaporte taller_pasaportes taller_pl\
+an_orden taller_planes taller_publico taller_puntos taller_recordatorio_ver taller_recordatorios taller_referidos taller_reporte taller_repuesto_foto taller_reservas taller_ruta taller_stock taller_us\
+ada taller_usadas tienda_info tienda_por_dominio tienda_publica ultima_conexion usada_ver usadas_publicas variantes_de ver_barberia ver_caja ver_comprobante ver_lista_negra ver_pedido ver_publicacione\
+s vista_publica".split(" ")),PROPIAS=/\/rpc\/cfx_(error_|carga_anotar|ping)/,local=()=>/^(localhost|127\.)/.test(location.hostname)&&!w.CFX_ERRORES_LOCAL,conf=()=>{for(const k of Object.keys(w))if(/_CONFIG$/.
+test(k)&&w[k]&&w[k].SUPABASE_URL&&w[k].SUPABASE_ANON_KEY)return w[k];return null},leer=k=>{try{return localStorage.getItem(k)}catch{return null}},poner=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};let activo={
+1:!0,0:!1}[leer(KA)];activo===void 0&&(activo=null);let saliendo=!1,enviando=!1,tGuardar=0,tEnviar=0,cola=[];try{const c=JSON.parse(leer(K)||"[]");Array.isArray(c)&&(cola=c.filter(x=>x&&x.m&&x.t))}catch{}
+function limpio(s){return String(s??"").replace(/(\.\.\.)?"[\s\S]*"(\.\.\.)?(?= is not valid JSON)/,"‹dato›").replace(/eyJ[\w-]+\.[\w-]+(\.[\w-]+)?/g,"‹clave›").replace(/[\w.+%-]+@[\w-]+(\.[\w-]+)+/g,
+"‹correo›").replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi,"‹id›").replace(/\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/g,"‹rut›").replace(/\+?\b\d[\d ]{7,}\d\b/g,"‹número\
+›").replace(/\b(?:[A-Z]{4}[ ·-]?\d{2}|[A-Z]{2}[ ·-]?\d{4})\b/g,"‹patente›").replace(/\b(?=[\w-]*\d)(?=[\w-]*[a-zA-Z])[\w-]{24,}\b/g,"‹código›")}const pagina=()=>limpio((location.pathname+
+location.hash.split("?")[0]).slice(0,300)).slice(0,200),navegador=()=>(navigator.userAgent.match(/(Android|iPhone|iPad|Windows|Mac OS X|Linux)[^;)]*/)||[""])[0]+" · "+(navigator.userAgent.match(/(Chrome|Firefox|Safari|Edg|SamsungBrowser)\/[\d]+/)||
+[""])[0],guardar=()=>{clearTimeout(tGuardar),tGuardar=0,poner(K,JSON.stringify(cola))};function anotar(tipo,mensaje,donde,o){try{const m=limpio(mensaje).trim().slice(0,300),dd=limpio(donde).slice(0,600),
+ahora=Date.now();if(activo===!1||!m||local()||saliendo)return!1;const l1=dd.split(`
 `)[0],x=cola.find(q=>q.t===tipo&&q.m===m&&q.d.split(`
 `)[0]===l1),rec=o&&o.r?1:0,hasta=o&&o.espera?ahora+o.espera:0;if(x)x.n=Math.min(x.n+1,1e3),x.r=Math.min((x.r||0)+rec,x.n),x.h=hasta,x.u=ahora,tGuardar||(tGuardar=setTimeout(guardar,1e3));else{if(cola.
 length>=MAX)return!1;const cfg=conf();cola.push({t:tipo,m,d:dd,p:pagina(),b:navegador().slice(0,120),v:String(cfg&&cfg.VERSION||w.Core&&w.Core.version||"").slice(0,20),n:1,r:rec,h:hasta,u:ahora}),guardar()}

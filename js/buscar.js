@@ -62,6 +62,7 @@ cliente, clientes, clienta, caseros, casero, compradores, contactos, contacto, u
 producto, productos, catalogo, articulos, articulo, mercaderia, inventario, cosas que vendo, items
 stock, inventario, existencias, bodega, unidades, me queda, falta mercaderia, reponer, quiebre
 precio, precios, tarifa, tarifas, valor, valores, lista de precios, cuanto cobro, costo
+campana, campanas, campanas de temporada, temporada, dia de la madre, dia del padre, navidad, cyber, black friday, san valentin, fiestas patrias, aniversario, avisar a mis clientes
 oferta, ofertas, descuento, descuentos, promocion, promociones, promo, rebaja, liquidacion, cupon, cupones, codigo de descuento
 pedido, pedidos, orden, ordenes, encargo, encargos, compras online, por despachar
 despacho, despachos, envio, envios, delivery, reparto, entrega, entregas, encomienda, starken, chilexpress, blue express
