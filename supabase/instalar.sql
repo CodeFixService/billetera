@@ -17,7 +17,7 @@ grant usage on schema privado to authenticated;
 -- ---------- Configuración interna ----------
 create table if not exists privado.config (clave text primary key, valor text not null);
 insert into privado.config values
-  ('version_bd', '121'),
+  ('version_bd', '122'),
   ('admin_email', 'juanjosuecastilloloyola@gmail.com'),
   ('url_proyecto', 'https://zbgfvxsqajtixjzxoxeu.supabase.co'),
   ('zona', 'America/Santiago'),
@@ -17076,7 +17076,7 @@ begin
       if n is not null and con_rubro then execute 'select public.cfx_negocio_rubro_app($1)' into rub using n; end if;
       select y.clave, y.tipo, y.datos into a from public.cfx_avisos_candidatos(r.u, n, true, c, rub) y
       where case when y.tipo = 'promo' then y.datos @> '{"avisar": true}' and not public.cfx_promo_hoy(r.u, (y.datos ->> 'id')::uuid)
-            else y.tipo in ('ultimo', 'lanzamiento', 'temporada', 'feriado') and not exists (select 1 from public.cfx_consent k where k.cuenta = r.u and k.tipo = 'ofertas' and not k.si) end  -- dijo que no a las ofertas de CodeFix
+            else y.tipo in ('ultimo', 'lanzamiento', 'temporada', 'feriado') and public.cfx_acepta(r.u, 'ofertas') end  -- ofertas de CodeFix al teléfono: solo a quien dijo que SÍ (Josué, 29/12)
         and not (public.cfx_aviso_regla(c, y.clave) ->> 'pausa')::boolean
         and not exists (select 1 from public.cfx_avisos_vistos v where v.cuenta = r.u and v.clave = y.clave) and not exists (select 1 from public.cfx_avisos_push p where p.cuenta = r.u and p.clave = y.clave)
       order by public.cfx_avisos_prioridad(y.tipo), y.rubro, y.orden limit 1;
