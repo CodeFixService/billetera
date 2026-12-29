@@ -3235,6 +3235,13 @@ begin
 end $$;
 create or replace function public.cfx_avisar(p_cuenta uuid, p_titulo text, p_cuerpo text) returns void language sql security definer set search_path = public, pg_temp as
   $$ select privado.avisar_usuario(p_cuenta, p_titulo, p_cuerpo, 'app/#plan', true) $$;
+-- G235 📲 Promos (núcleo temporadas_cal.sql): aviso con tipo propio, aparte del de los pagos. Respeta 📣 Promos y novedades.
+create or replace function public.cfx_avisar_promo(p_cuenta uuid, p_titulo text, p_cuerpo text) returns void
+language sql security definer set search_path = public, pg_temp as $$ select privado.avisar_usuario(p_cuenta, p_titulo, p_cuerpo, 'app/', true) $$;
+-- G235 🎉 Temporadas que le sirven a esta app (Josué las cambia en CM → Control → 🔔 Avisos → 🎉 Temporadas).
+create or replace function public.cfx_temporadas_app() returns text[]
+language sql immutable set search_path = '' as $$ select array['anio_nuevo', 'clases', 'cyberday', 'dieciocho', 'blackfriday', 'navidad'] $$;
+revoke all on function public.cfx_avisar_promo(uuid, text, text), public.cfx_temporadas_app() from public, anon, authenticated;
 create or replace function public.cfx_avisar_admin(p_titulo text, p_cuerpo text) returns void language sql security definer set search_path = public, pg_temp as
   $$ select privado.avisar_usuario(privado.admin_id(), p_titulo, p_cuerpo, 'admin/', true) $$;
 
