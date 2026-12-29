@@ -39,32 +39,32 @@ let T=null,cxU=null;const conMods=!!(o.modulos&&dueno&&window.CFX_MODULOS_TIENDA
 m=>m.plan||!m.vende),otro=uso.length-pag.length-inc.length;return'<p class="cfxp-sub" data-cfxp-modres>'+IC("🧩 ","apps")+"<b>Módulos:</b> "+uso.length+" en uso"+(uso.length?" ("+[pag.length?pag.length+
 " pagado"+(pag.length===1?"":"s"):"",inc.length?inc.length+" incluido"+(inc.length===1?"":"s"):"",otro>0?otro+" de regalo o prueba":""].filter(Boolean).join(" · ")+")":"")+".</p>"}function como(){if(!conMods)
 return"";const d=T?T.premium?T.descuento:T.descuento_pro:0,pk=T&&(T.packs||[]).some(p=>p.premium),l=[IC("🌱 ","planta")+"Todos parten en <b>"+esc(fr.nombre||"Gratis")+"</b>: la app funciona completa\
-, sin plazo.",IC("⭐ ","estrella","oro")+"<b>"+esc(pr.nombre||nom)+"</b>: suma lo avanzado"+(d?" y pagas "+d+"% menos en módulos":"")+".",IC("🧩 ","apps")+"<b>Módulos</b>: "+(T&&T.activo?"pagas s\
-olo los que usas, al mes o al año (cada uno o en pack).":"por ahora son gratis. Más adelante se pagarán al mes; te avisamos antes.")];return pk&&l.push(IC("💎 ","diamante")+"El <b>pack con todos \
-los módulos</b> trae "+esc(pr.nombre||nom)+" gratis."),'<section class="cfxp-caja" data-cfxp-como><h4 style="margin-top:0">'+IC("ℹ️ ","info")+'Cómo funciona</h4><ul class="cfxp-como">'+l.map(x=>"\
-<li>"+x+"</li>").join("")+"</ul></section>"}function html(cx){const n=cx&&cx.config&&cx.config.negocio||{},u=cx&&cx.ultimo,mensual=CB?CB.precio:pr.mensual!=null?pr.mensual:n.mensual,anual=CB?null:pr.anual!=
-null?pr.anual:n.anual,pend=!!(o.pendiente||u&&u.estado==="pendiente"&&!u.producto),titulo=plan==="premium"?IC("⭐ ","estrella","oro")+esc(nom)+" activo":plan==="prueba"?IC("🎁 ","regalo")+"Prueba "+
-esc(nom):"Plan "+esc(fr.nombre||"Gratis"),hasta=o.nota?o.nota:o.hasta&&!/infinity/i.test(String(o.hasta))?(plan==="prueba"?"Gratis hasta el ":"Hasta el ")+fechaL(o.hasta)+".":plan==="free"?"Funciona g\
-ratis para siempre. No se borra nada.":"",uso=(o.uso||[]).filter(x=>x&&x.t),pagar=o.pagar||(window.CFX_PAGOS&&o.rpc?()=>window.CFX_PAGOS.abrir({rpc:o.rpc,alPagar:o.alPagar}):null),btn=dueno?CB?'<p cla\
-ss="cfxp-sub">Viene en el combo <b>'+esc(CB.nombre)+'</b>, con todos los módulos.</p><div class="cfxp-btn"><button type="button" data-cfxp-combos>'+IC("🛒 ","carro")+"Ver los combos</button></div>":
-pagar?'<div class="cfxp-btn"><button type="button" data-cfxp-pagar'+(pend?" disabled":"")+">"+(pend?IC("⏳ ","arena")+"Pago en revisión":plan==="premium"?IC("🔁 ","repetir")+"Renovar "+esc(nom):IC(
-"⭐ ","estrella","oro")+"Pasar a "+esc(nom))+"</button></div>":"":'<p class="cfxp-sub">'+esc(o.noDueno||"Pídele al dueño del negocio que active "+nom+".")+"</p>",comp=(o.comparar||[]).length?'<deta\
-ils class="cfxp-caja cfxp-comp"><summary>'+esc(fr.nombre||"Gratis")+" y "+esc(pr.nombre||nom)+': todo lado a lado</summary><table class="cfxp-comp"><tr><th></th><th>'+esc(fr.nombre||"Gratis")+"</th><t\
-h>"+esc(pr.nombre||nom)+"</th></tr>"+o.comparar.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(String(r[1]==null?"":r[1]))+"</td><td>"+esc(String(r[2]==null?"":r[2]))+"</td></tr>").join("")+"</table></de\
-tails>":"";return'<section class="cfxp-caja'+(plan==="free"?"":" cfxp-oro")+'" data-cfxp-yo><p class="cfxp-sub" style="margin:0">Tu plan</p><h3>'+titulo+(pend?' <span class="cfxp-tag cfxp-t-rev">'+IC(
-"⏳ ","arena")+"Pago en revisión</span>":"")+"</h3>"+(hasta?'<p class="cfxp-sub">'+esc(hasta)+"</p>":"")+(u&&u.estado==="rechazado"&&!u.producto?'<p class="cfxp-aviso cfxp-mal">Tu último comprobante\
- fue rechazado'+(u.motivo?": "+esc(u.motivo):"")+".</p>":"")+(uso.length?"<h4>"+IC("📊 ","grafico")+"Tu uso</h4>"+uso.map(barra).join(""):"")+(o.usoNota?'<p class="cfxp-sub">'+esc(o.usoNota)+"</p>":
-"")+resMods()+"</section>"+como()+'<h3 class="cfxp-sec">Planes</h3><div class="cfxp-planes"><div class="cfxp-caja cfxp-plan'+(plan==="free"?" cfxp-on":"")+'">'+(plan==="free"?'<span class="cfxp-tag" s\
-tyle="align-self:flex-start">'+IC("✓ ","check")+"Tu plan</span>":"")+"<h3>"+esc(fr.nombre||"Gratis")+'</h3><p class="cfxp-precio">Gratis <small>para siempre</small></p>'+(fr.descripcion?'<p class="c\
-fxp-sub">'+esc(fr.descripcion)+"</p>":"")+lista(fr.beneficios)+'</div><div class="cfxp-caja cfxp-plan cfxp-oro'+(plan!=="free"?" cfxp-on":"")+'">'+(plan!=="free"?'<span class="cfxp-tag cfxp-t-oro" sty\
-le="align-self:flex-start">'+IC("✓ ","check")+(plan==="prueba"?"En prueba":"Tu plan")+"</span>":"")+"<h3>"+IC("⭐ ","estrella","oro")+esc(pr.nombre||nom)+"</h3>"+(mensual?'<p class="cfxp-precio">'+
-pesos(mensual)+"<small>/mes</small>"+(anual?" <small>· "+pesos(anual)+"/año"+(anual<mensual*12?" (ahorras "+Math.round(100-anual*100/(mensual*12))+"%)":"")+"</small>":"")+"</p>":"")+(pr.descripcion?
-'<p class="cfxp-sub">'+esc(pr.descripcion)+"</p>":"")+lista(pr.beneficios)+btn+"</div></div>"+comp+"<div data-cfxp-extra></div>"+(o.pie?'<p class="cfxp-sub">'+esc(o.pie)+"</p>":"")}const arriba=document.
-createElement("div");arriba.style.cssText="display:grid;gap:12px;min-width:0",caja.appendChild(arriba);function montar(cx){cx?cxU=cx:cx=cxU,arriba.innerHTML=html(cx);const b=arriba.querySelector("[dat\
-a-cfxp-pagar]"),pagar=o.pagar||(window.CFX_PAGOS&&o.rpc?()=>window.CFX_PAGOS.abrir({rpc:o.rpc,alPagar:o.alPagar}):null);b&&pagar&&(b.onclick=()=>pagar());const bc=arriba.querySelector("[data-cfxp-comb\
-os]");bc&&(bc.onclick=()=>o.combos());const ex=arriba.querySelector("[data-cfxp-extra]");o.extra?typeof o.extra=="string"?ex.innerHTML=o.extra:ex.appendChild(o.extra):ex.remove()}if(el.innerHTML="",el.
-appendChild(caja),montar(null),conMods){const m=document.createElement("section");m.setAttribute("data-cfxp-mods",""),m.innerHTML='<h3 class="cfxp-sec">'+IC("🧩 ","apps")+'Módulos</h3><p class="cfxp\
--sub">Packs y módulos sueltos: sumas solo lo que tu negocio usa.</p><div></div>',caja.appendChild(m);const t=window.CFX_MODULOS_TIENDA.montar(m.lastChild,{rpc:o.rpc,alCambiar:o.modulos&&o.modulos.alCambiar||
-(()=>setTimeout(()=>location.reload(),1500))});t&&t.cargar&&Promise.resolve(t.cargar()).then(D=>{D&&caja.isConnected&&(T=D,montar(null))}).catch(e=>{window.CFX_ERRORES&&CFX_ERRORES.falla(e,"premium · \
-tienda")})}return o.rpc&&Promise.resolve().then(()=>o.rpc("cfx_pago_estado")).then(cx=>{cx&&caja.isConnected&&montar(cx)}).catch(e=>{window.CFX_ERRORES&&CFX_ERRORES.falla(e,"premium · precios")}),caja}
-window.CFX_PLAN={pintar:pintarPlan}})();
+, sin plazo.",IC("⭐ ","estrella","oro")+"<b>"+esc(pr.nombre||nom)+"</b>: más espacio y funciones"+(d?", y "+d+"% menos en cada módulo que compres":"")+".",IC("🧩 ","apps")+"<b>Módulos</b>: "+(T&&
+T.activo?"cada uno se compra aparte, al mes o al año. Pagas solo los que usas"+((T.packs||[]).length?" (cada uno o en pack)":"")+".":"por ahora son gratis. Más adelante se pagarán al mes; te avisamos\
+ antes.")];return pk&&l.push(IC("💎 ","diamante")+"El <b>pack con todos los módulos</b> trae "+esc(pr.nombre||nom)+" gratis."),'<section class="cfxp-caja" data-cfxp-como><h4 style="margin-top:0">'+
+IC("ℹ️ ","info")+'Cómo funciona</h4><ul class="cfxp-como">'+l.map(x=>"<li>"+x+"</li>").join("")+"</ul></section>"}function html(cx){const n=cx&&cx.config&&cx.config.negocio||{},u=cx&&cx.ultimo,mensual=CB?
+CB.precio:pr.mensual!=null?pr.mensual:n.mensual,anual=CB?null:pr.anual!=null?pr.anual:n.anual,pend=!!(o.pendiente||u&&u.estado==="pendiente"&&!u.producto),titulo=plan==="premium"?IC("⭐ ","estrella",
+"oro")+esc(nom)+" activo":plan==="prueba"?IC("🎁 ","regalo")+"Prueba "+esc(nom):"Plan "+esc(fr.nombre||"Gratis"),hasta=o.nota?o.nota:o.hasta&&!/infinity/i.test(String(o.hasta))?(plan==="prueba"?"Gra\
+tis hasta el ":"Hasta el ")+fechaL(o.hasta)+".":plan==="free"?"Funciona gratis para siempre. No se borra nada.":"",uso=(o.uso||[]).filter(x=>x&&x.t),pagar=o.pagar||(window.CFX_PAGOS&&o.rpc?()=>window.
+CFX_PAGOS.abrir({rpc:o.rpc,alPagar:o.alPagar}):null),btn=dueno?CB?'<p class="cfxp-sub">Viene en el combo <b>'+esc(CB.nombre)+'</b>, con todos los módulos.</p><div class="cfxp-btn"><button type="button\
+" data-cfxp-combos>'+IC("🛒 ","carro")+"Ver los combos</button></div>":pagar?'<div class="cfxp-btn"><button type="button" data-cfxp-pagar'+(pend?" disabled":"")+">"+(pend?IC("⏳ ","arena")+"Pago en\
+ revisión":plan==="premium"?IC("🔁 ","repetir")+"Renovar "+esc(nom):IC("⭐ ","estrella","oro")+"Pasar a "+esc(nom))+"</button></div>":"":'<p class="cfxp-sub">'+esc(o.noDueno||"Pídele al dueño del \
+negocio que active "+nom+".")+"</p>",comp=(o.comparar||[]).length?'<details class="cfxp-caja cfxp-comp"><summary>'+esc(fr.nombre||"Gratis")+" y "+esc(pr.nombre||nom)+': todo lado a lado</summary><tabl\
+e class="cfxp-comp"><tr><th></th><th>'+esc(fr.nombre||"Gratis")+"</th><th>"+esc(pr.nombre||nom)+"</th></tr>"+o.comparar.map(r=>"<tr><td>"+esc(r[0])+"</td><td>"+esc(String(r[1]==null?"":r[1]))+"</td><t\
+d>"+esc(String(r[2]==null?"":r[2]))+"</td></tr>").join("")+"</table></details>":"";return'<section class="cfxp-caja'+(plan==="free"?"":" cfxp-oro")+'" data-cfxp-yo><p class="cfxp-sub" style="margin:0"\
+>Tu plan</p><h3>'+titulo+(pend?' <span class="cfxp-tag cfxp-t-rev">'+IC("⏳ ","arena")+"Pago en revisión</span>":"")+"</h3>"+(hasta?'<p class="cfxp-sub">'+esc(hasta)+"</p>":"")+(u&&u.estado==="recha\
+zado"&&!u.producto?'<p class="cfxp-aviso cfxp-mal">Tu último comprobante fue rechazado'+(u.motivo?": "+esc(u.motivo):"")+".</p>":"")+(uso.length?"<h4>"+IC("📊 ","grafico")+"Tu uso</h4>"+uso.map(barra).
+join(""):"")+(o.usoNota?'<p class="cfxp-sub">'+esc(o.usoNota)+"</p>":"")+resMods()+"</section>"+como()+'<h3 class="cfxp-sec">Planes</h3><div class="cfxp-planes"><div class="cfxp-caja cfxp-plan'+(plan===
+"free"?" cfxp-on":"")+'">'+(plan==="free"?'<span class="cfxp-tag" style="align-self:flex-start">'+IC("✓ ","check")+"Tu plan</span>":"")+"<h3>"+esc(fr.nombre||"Gratis")+'</h3><p class="cfxp-precio">G\
+ratis <small>para siempre</small></p>'+(fr.descripcion?'<p class="cfxp-sub">'+esc(fr.descripcion)+"</p>":"")+lista(fr.beneficios)+'</div><div class="cfxp-caja cfxp-plan cfxp-oro'+(plan!=="free"?" cfxp\
+-on":"")+'">'+(plan!=="free"?'<span class="cfxp-tag cfxp-t-oro" style="align-self:flex-start">'+IC("✓ ","check")+(plan==="prueba"?"En prueba":"Tu plan")+"</span>":"")+"<h3>"+IC("⭐ ","estrella","or\
+o")+esc(pr.nombre||nom)+"</h3>"+(mensual?'<p class="cfxp-precio">'+pesos(mensual)+"<small>/mes</small>"+(anual?" <small>· "+pesos(anual)+"/año"+(anual<mensual*12?" (ahorras "+Math.round(100-anual*100/
+(mensual*12))+"%)":"")+"</small>":"")+"</p>":"")+(pr.descripcion?'<p class="cfxp-sub">'+esc(pr.descripcion)+"</p>":"")+lista(pr.beneficios)+btn+"</div></div>"+comp+"<div data-cfxp-extra></div>"+(o.pie?
+'<p class="cfxp-sub">'+esc(o.pie)+"</p>":"")}const arriba=document.createElement("div");arriba.style.cssText="display:grid;gap:12px;min-width:0",caja.appendChild(arriba);function montar(cx){cx?cxU=cx:
+cx=cxU,arriba.innerHTML=html(cx);const b=arriba.querySelector("[data-cfxp-pagar]"),pagar=o.pagar||(window.CFX_PAGOS&&o.rpc?()=>window.CFX_PAGOS.abrir({rpc:o.rpc,alPagar:o.alPagar}):null);b&&pagar&&(b.
+onclick=()=>pagar());const bc=arriba.querySelector("[data-cfxp-combos]");bc&&(bc.onclick=()=>o.combos());const ex=arriba.querySelector("[data-cfxp-extra]");o.extra?typeof o.extra=="string"?ex.innerHTML=
+o.extra:ex.appendChild(o.extra):ex.remove()}if(el.innerHTML="",el.appendChild(caja),montar(null),conMods){const m=document.createElement("section");m.setAttribute("data-cfxp-mods",""),m.innerHTML='<h3\
+ class="cfxp-sec">'+IC("🧩 ","apps")+'Módulos</h3><p class="cfxp-sub">Sumas solo lo que tu negocio usa.</p><div></div>',caja.appendChild(m);const t=window.CFX_MODULOS_TIENDA.montar(m.lastChild,{rpc:o.
+rpc,alCambiar:o.modulos&&o.modulos.alCambiar||(()=>setTimeout(()=>location.reload(),1500))});t&&t.cargar&&Promise.resolve(t.cargar()).then(D=>{D&&caja.isConnected&&(T=D,montar(null))}).catch(e=>{window.
+CFX_ERRORES&&CFX_ERRORES.falla(e,"premium · tienda")})}return o.rpc&&Promise.resolve().then(()=>o.rpc("cfx_pago_estado")).then(cx=>{cx&&caja.isConnected&&montar(cx)}).catch(e=>{window.CFX_ERRORES&&CFX_ERRORES.
+falla(e,"premium · precios")}),caja}window.CFX_PLAN={pintar:pintarPlan}})();

@@ -1271,7 +1271,7 @@
       d && window.CodeFixVitrina && CodeFixVitrina.redes && { k: 'misredes', ico: '📱', t: 'Mis redes', d: 'Instagram, TikTok… con ícono para tus clientes', grupo: g, ir: '#misredes' },  // G141 a (núcleo)
       d && { k: 'estudio', ico: '🎬', t: 'Estudio de contenido', d: 'Ideas para tus redes listas para copiar', ...enc('estudio'), grupo: g, ir: '#estudio' },  // G112 d (núcleo)
       d && { k: 'recurrentes', ico: '🔁', t: 'Cobros recurrentes', d: 'Lo que tu cliente paga fijo: se avisa y se cobra solo', ...enc('suscripciones'), grupo: g, ir: '#recurrentes' },  // G162 (núcleo)
-      d && { k: 'modulos', ico: '🛒', t: 'Adquirir módulos', d: 'Combos y módulos sueltos', grupo: 'Tu plan', ir: '#modulos' },
+      d && { k: 'modulos', ico: '🛒', t: 'Adquirir módulos', d: 'Módulos para tu negocio', grupo: 'Tu plan', ir: '#modulos' },
       cola().length && { k: 'pendientes', ico: icoH('reloj', 20), t: 'Por subir', dato: cola().length, grupo: g, ir: '#pendientes' },
       d && { k: 'premium', ico: icoH('estrella', 20), t: pagar && pl.estado === 'pro' ? 'Pagar mi Pro' : 'Mi plan', d: (pl.pago_pendiente ? '⏳ Pago en revisión · ' : '') + sub.replace(/^[^\wÁÉÍÓÚáéíóú¡¿]+/, '') + (uso ? ' · ' + uso : ''),
         dato: planTxt(), grupo: 'Tu plan', accion: pagar && pl.estado === 'pro' ? () => pasarPro() : () => { location.hash = 'plan'; } },
@@ -2518,7 +2518,7 @@
   // ================= G94 · 🧩 MÓDULOS =================
   function vModulos() {
     if (soloDueno()) return;
-    const z = el('div'); pintar(el('h2', null, '🛒 Adquirir módulos'), el('p', { class: 'sutil' }, 'Elige un combo o suma solo lo que te sirve.'), z);
+    const z = el('div'); pintar(el('h2', null, '🛒 Adquirir módulos'), el('p', { class: 'sutil' }, 'Suma solo lo que te sirve.'), z);
     if (window.CFX_MODULOS_TIENDA) CFX_MODULOS_TIENDA.montar(z, { rpc, alCambiar: () => setTimeout(() => location.reload(), 1500) }).cargar();
   }
   // 📝 Acuerdo de pago firmado por link
