@@ -1,11 +1,27 @@
 /* Billetera · herramientas comunes (todas las pantallas). Requiere js/config.js y vendor/supabase.js. */
 (function (global) {
   'use strict';
-  const VERSION = '1.21.217';
+  const VERSION = '1.21.218';
   const BD = 100; // versión de la base de datos que necesita esta versión de la app
   const C = global.LC_CONFIG;
   const RAIZ = new URL('../', document.currentScript.src).href; // carpeta raíz de la app (termina en /)
+  // G239 👛 Billetera abierta en este teléfono: null = la principal; si no, el id de la extra. Se lee UNA vez al cargar la página (cambiar = recargar),
+  // así otra pestaña que cambie de billetera no mueve esta. La base la lee en privado.mi_negocio().
+  const billetera = (() => { try { const s = JSON.parse(localStorage.getItem('lc-auth') || 'null'); return JSON.parse(localStorage.getItem('lc-billetera-' + s.user.id) || 'null') || null; } catch (e) { return null; } })();
+  // Lo guardado sin internet sube a la billetera donde se anotó, aunque ahora esté abierta otra (op_id → billetera; la llena js/app.js usarCola).
+  const opsBilletera = new Map();
+  const REST = C.SUPABASE_URL + '/rest/v1/';
+  function pedir(u, o) {
+    const url = typeof u === 'string' ? u : String((u && u.url) || u);
+    if (url.startsWith(REST)) {
+      let b = billetera;
+      if (/\/rpc\/cfx_op$/.test(url) && o && typeof o.body === 'string') { try { const id = JSON.parse(o.body).p_op_id; if (opsBilletera.has(id)) b = opsBilletera.get(id); } catch (e) { /* sin cuerpo legible: la abierta */ } }
+      if (b) { const h = new Headers(o && o.headers); h.set('x-billetera', b); o = Object.assign({}, o, { headers: h }); }
+    }
+    return global.fetch(u, o);
+  }
   const sb = global.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, {
+    global: { fetch: pedir },
     auth: { persistSession: true, autoRefreshToken: true, storageKey: 'lc-auth', detectSessionInUrl: true },
   });
   // G35 · 🔒 Clave pausada tras 3 intentos (núcleo qr.js): se entra con el enlace al correo y se desbloquea solo.
@@ -454,7 +470,7 @@
   document.querySelectorAll('[data-ico]').forEach((n) => { try { vaciar(n).append(ico(n.dataset.ico, n.closest('.nav') ? 24 : 20)); } catch (e) { /* queda el emoji */ } });
 
   global.LC = {
-    VERSION, BD, ico, centrarActivos, TEXTOS_DEF, PLANES_DEF, texto, plan, C, RAIZ, sb, $, el, vaciar, TEMAS, ICONOS, aplicarColor, pesos, fechaCorta, fechaLarga, hora, fechaHora, hoyISO, fechaISO, sumarDias, fechaPago, diasEntre, relativo, iniciales, colorDe, norm,
+    billetera, opsBilletera, VERSION, BD, ico, centrarActivos, TEXTOS_DEF, PLANES_DEF, texto, plan, C, RAIZ, sb, $, el, vaciar, TEMAS, ICONOS, aplicarColor, pesos, fechaCorta, fechaLarga, hora, fechaHora, hoyISO, fechaISO, sumarDias, fechaPago, diasEntre, relativo, iniciales, colorDe, norm,
     V, ErrorApp, traducir, rpc, sinRed, sesion, cerrarSesion, todas, funcion, uuid, toast, cargando, conCarga, dialogo, confirmar, pedirTexto, error, copiar, wa, abrir,
     achicarImagen, FOTO, blobADataURL, pushSoportado, suscribirPush, pushActual, esIOS, instalada, instalar, registrarSW, versionMenor, revisarVersion, actualizarAhora, repararApp,
     local, perfil, descargar, csv, alPlan: null, alSesion: null, alBloqueo: null,

@@ -4,7 +4,7 @@
   const { el, $, vaciar, rpc, sb, V, error, toast, conCarga, dialogo, confirmar, pedirTexto, pesos, fechaCorta, fechaLarga, fechaHora,
     hora, hoyISO, fechaISO, sumarDias, diasEntre, relativo, iniciales, colorDe, norm, local, RAIZ, copiar, wa, abrir, uuid } = LC;
 
-  const S = { st: null, neg: null, uid: null, email: '', clientes: [], productos: [], cargado: false, vista: '' };
+  const S = { st: null, neg: null, uid: null, k: null, email: '', clientes: [], productos: [], cargado: false, vista: '' };
   const esDueno = () => S.st && S.st.rol === 'dueno';
   const prem = () => !!(S.st && S.st.plan.premium);
   const planTxt = () => ({ pro: 'Pro', prueba: 'Prueba Pro', free: 'Free' }[S.st && S.st.plan.estado] || '');
@@ -26,16 +26,18 @@
     const ses = await LC.sesion();
     if (!ses) { location.replace('../#ingresar'); return; }
     S.uid = ses.user.id; S.email = ses.user.email;
+    S.k = S.uid + (LC.billetera ? ':' + LC.billetera : '');  // G239 👛 lo guardado en el teléfono va por billetera
     await bloqueoLocal();
     usarCola(); await migrarColaVieja().catch(() => {});
     LC.registrarSW();
     LC.alPlan = alPlan;
     LC.alBloqueo = alBloqueo;
     LC.alSesion = () => { toast('Tu sesión terminó. Ingresa de nuevo.', { error: true }); setTimeout(() => location.replace('../#ingresar'), 1200); };
-    S.clientes = local.get('lc-clientes-' + S.uid, []);
-    S.st = local.get('lc-estado-' + S.uid, null);
+    S.clientes = local.get('lc-clientes-' + S.k, []);
+    S.st = local.get('lc-estado-' + S.k, null);
     if (S.st) aplicarEstado();
     try { await refrescarEstado(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (!S.st) { error(e); return; } }
+    if (!S.st.negocio && LC.billetera) { local.del('lc-billetera-' + S.uid); location.reload(); return; }  // G239: archivada desde otro teléfono → vuelve a la principal
     if (!S.st.negocio) { location.replace('../#app'); return; }
     // Términos: los pide el núcleo (CFX_LEGAL, ayuda.js) con versión; ya no hay ventana propia.
     // Núcleo (pagos.js): billetera nueva que debe su primer pago → pantalla de activación.
@@ -64,6 +66,7 @@
   const mod = (k) => !!(S.mod && S.mod[k]);
   async function cargarModulos() {
     S.mod = await rpc('mis_modulos').catch(() => ({})) || {};
+    if (S.neg) tituloBilletera();  // G239: el ▾ aparece con el módulo
     if (mod('gastos_fijos') && esDueno()) { const n = await rpc('gastos_fijos_aplicar').catch(() => 0); if (n > 0) toast('🔁 ' + n + (n === 1 ? ' gasto fijo anotado' : ' gastos fijos anotados') + ' en tu caja'); }
   }
   // G215 🔒: en el ☰ Más, el módulo sin encender no sale (G229): si se vende está en 🛒 Adquirir módulos; al encenderlo aparece solo en su categoría.
@@ -75,14 +78,14 @@
   }
   async function refrescarEstado() {
     S.st = await rpc('mi_estado');
-    local.set('lc-estado-' + S.uid, S.st);
+    local.set('lc-estado-' + S.k, S.st);
     aplicarEstado();
   }
 
   function aplicarEstado() {
     const st = S.st; if (!st || !st.negocio) return;
     S.neg = st.negocio;
-    $('#titulo').textContent = S.neg.nombre;
+    tituloBilletera();
     const logo = vaciar($('#logoNeg'));
     logo.classList.remove('emoji'); logo.classList.add('app-logo');  // ícono real de la app (antes: iniciales del negocio; G148: sin emoji)
     LC.aplicarColor(S.neg.color);
@@ -151,12 +154,12 @@
     const { data, error: e } = await LC.todas(() => sb.from('clientes').select(COLS_CLI).neq('estado', 'borrado').order('nombre').order('id'));
     if (e) throw LC.traducir(e);
     S.clientes = data; S.cargado = true;
-    local.set('lc-clientes-' + S.uid, data);
+    local.set('lc-clientes-' + S.k, data);
   }
   async function cargarProductos() {
     // G199: la última lista queda guardada en el teléfono (sin red se usa esa).
     const leer = () => sb.from('productos').select('id,nombre,precio,orden,costo,stock').order('orden');
-    const r = COLA() ? await COLA().leer('bill-productos-' + S.uid, leer) : { datos: (await leer()).data };
+    const r = COLA() ? await COLA().leer('bill-productos-' + S.k, leer) : { datos: (await leer()).data };
     S.productos = r.datos || [];
     if (window.CFX_CALC) CFX_CALC.productos = () => (S.productos || []).map((p) => ({ nombre: p.nombre, precio: Number(p.precio) || 0 }));  // G196 #13: 🏷️ en la calculadora
   }
@@ -229,14 +232,17 @@
     C.revisar('crear_cliente', (d) => d && d.duplicado ? 'Ya existe ' + (d.duplicado.nombre || 'un cliente igual') : null);
     let antes = 0;
     C.al((u) => {
-      S.ops = (u.ops || []).filter((o) => o.app === 'billetera' && (!o.uid || o.uid === S.uid));
+      S.ops = (u.ops || []).filter((o) => o.app === 'billetera' && (!o.uid || o.uid === S.k));
+      // G239 👛 cada cosa anotada sin internet sabe de qué billetera es (uid = cuenta o cuenta:billetera)
+      S.opsTodas = (u.ops || []).filter((o) => o.app === 'billetera' && String(o.uid || '').startsWith(S.uid));
+      S.opsTodas.forEach((o) => LC.opsBilletera.set(o.op_id, o.uid.slice(S.uid.length + 1) || null));
       const n = S.ops.filter((o) => o.estado === 'pendiente' && !directos.has(o.op_id)).length;
       if (n < antes && navigator.onLine) { toast('✓ Se subió lo anotado sin internet'); cargarClientes().then(refrescarVista).catch(() => {}); refrescarEstado().catch(() => {}); }
       antes = n;
       if (S.neg) red();
       if (S.vista === 'pendientes') vPendientes();
     });
-    C.usar(sb, { app: 'billetera', uid: S.uid });
+    C.usar(sb, { app: 'billetera', uid: S.k });
   }
   async function sincronizar() {
     if (!COLA() || !navigator.onLine) return red();
@@ -246,16 +252,94 @@
     else banda('colaerr');
   }
 
+  // ================= G239 👛 VARIAS BILLETERAS =================
+  // Cada una es un negocio completo en la base. Cambiar = se guarda la elegida en ESTE teléfono y se recarga: toda la app queda en esa.
+  const cabeBilleteras = () => esDueno() && !!(S.st && S.st.billetera) && (mod('billeteras') || S.st.billetera.varias);
+  function tituloBilletera() {
+    const h = $('#titulo');
+    if (!cabeBilleteras()) { h.textContent = S.neg.nombre; return; }
+    vaciar(h).append(el('button', { type: 'button', class: 'tit-bill tit-marca', id: 'btnBilletera', 'aria-label': 'Cambiar de billetera. Abierta: ' + S.neg.nombre, onclick: () => elegirBilletera().catch(error) },
+      el('span', { class: 'punto-bill', 'aria-hidden': 'true', style: S.neg.color ? 'background:' + S.neg.color : '' }), el('span', { class: 'cortar' }, S.neg.nombre), el('span', { 'aria-hidden': 'true' }, '▾')));
+  }
+  const billeterasGuardadas = async () => { const k = 'lc-billeteras-' + S.uid; try { const r = await rpc('mis_billeteras'); local.set(k, r); return r; } catch (e) { const g = local.get(k, null); if (g && e.pista === 'RED') return g; throw e; } };
+  function abrirBilletera(b) {
+    if (navigator.onLine === false && !local.get('lc-estado-' + S.uid + (b.principal ? '' : ':' + b.id), null)) return toast('La primera vez que la abres en este teléfono necesitas internet.', { error: true });
+    if (b.principal) local.del('lc-billetera-' + S.uid); else local.set('lc-billetera-' + S.uid, b.id);
+    local.set('lc-msg', '👛 Estás en ' + b.nombre);
+    history.replaceState(null, '', '#inicio'); location.reload();
+  }
+  const porSubir = (b) => (S.opsTodas || []).filter((o) => o.uid === S.uid + (b.principal ? '' : ':' + b.id)).length;
+  function filaBilletera(b, alTocar, extra) {
+    const abierta = b.id === S.neg.id, n = porSubir(b);
+    return el('div', { class: 'item', style: 'cursor:default', 'data-bill': b.id },
+      el('button', { type: 'button', class: 'fila-bill crece', disabled: abierta || !alTocar || null, 'aria-current': abierta ? 'true' : null, onclick: () => alTocar(b) },
+        el('span', { class: 'avatar', 'aria-hidden': 'true', style: 'background:' + (b.color || 'var(--marca)') }, iniciales(b.nombre)),
+        el('span', { class: 'crece' }, el('span', { class: 'nom' }, b.nombre), el('span', { class: 'sub' }, 'Este mes: ' + pesos(b.entro - b.salio) + (n ? ' · ⏳ ' + n + ' por subir' : ''))),
+        abierta ? el('span', { class: 'tag verde' }, 'Abierta') : null), extra || null);
+  }
+  async function elegirBilletera() {
+    const r = await conCarga(billeterasGuardadas);
+    const v = await dialogo('👛 ¿Qué billetera abres?', el('div', { class: 'lista', id: 'billElegir' }, r.lista.filter((b) => !b.archivada).map((b) => filaBilletera(b, abrirBilletera))),
+      [{ texto: 'Cerrar', valor: null }, { texto: 'Administrar', clase: 'primario', valor: 1 }], { sinFoco: true });
+    if (v) { if (location.hash === '#billeteras') router(); else location.hash = 'billeteras'; }
+  }
+  async function vBilleteras() {
+    if (soloDueno()) return;
+    if (!cabeBilleteras()) return sinModulo('billeteras', '👛 Mis billeteras');
+    const aqui = sigueAqui(), r = await billeterasGuardadas();
+    if (!aqui()) return;
+    const vivas = r.lista.filter((b) => !b.archivada), arch = r.lista.filter((b) => b.archivada);
+    const opciones = async (b) => {
+      const v = await dialogo(b.nombre, el('p', { class: 'sutil' }, b.principal ? 'Es tu billetera principal: ahí van tu plan y tus módulos, que sirven para todas.' : 'Archivarla la saca de la lista. No se borra nada y la puedes volver a abrir.'),
+        [{ texto: 'Cerrar', valor: null }, b.principal ? null : { texto: 'Archivar', clase: 'peligro', valor: 'a' }, { texto: 'Cambiar nombre', clase: 'primario', valor: 'n' }].filter(Boolean));
+      if (v === 'n') {
+        const nom = await pedirTexto('Cambiar nombre', 'Nombre de la billetera', { valor: b.nombre, min: 2, max: 50, boton: 'Guardar' });
+        if (!nom) return;
+        await conCarga(() => rpc('billetera_nombre', { p_id: b.id, p_nombre: nom })); toast('Nombre guardado ✓');
+        if (b.id === S.neg.id) await refrescarEstado(); vBilleteras();
+      } else if (v === 'a') {
+        if (porSubir(b)) return toast('Tiene cosas por subir. Ábrela con internet antes de archivarla.', { error: true });
+        await conCarga(() => rpc('billetera_archivar', { p_id: b.id, p_si: true }));
+        if (b.id === S.neg.id) return abrirBilletera(r.lista.find((x) => x.principal));
+        toast('Archivada ✓'); vBilleteras();
+      }
+    };
+    pintar(el('h2', null, '👛 Mis billeteras'), el('p', { class: 'sutil' }, 'Cada una lleva su propia caja, clientes y productos. Toca una para abrirla.'),
+      el('div', { class: 'lista', id: 'billLista' }, vivas.map((b) => filaBilletera(b, abrirBilletera, el('button', { class: 'btn-icono', type: 'button', 'aria-label': 'Opciones de ' + b.nombre, onclick: () => opciones(b).catch(error) }, '⋯')))),
+      r.puede ? (r.lista.length < r.max ? el('button', { class: 'btn primario ancho mt', type: 'button', id: 'billNueva', onclick: () => nuevaBilletera().catch(error) }, '＋ Nueva billetera')
+        : el('p', { class: 'sutil mt' }, 'Llegaste al máximo de ' + r.max + ' billeteras.'))
+        : el('a', { class: 'btn ancho mt', href: '#modulos', style: 'text-decoration:none' }, '🛒 Activa el módulo para crear más'),
+      arch.length ? el('details', { class: 'tarjeta mt' }, el('summary', { style: 'cursor:pointer' }, 'Archivadas (' + arch.length + ')'),
+        el('div', { class: 'lista mt' }, arch.map((b) => filaBilletera(b, null, el('button', { class: 'btn chico', type: 'button', onclick: async () => {
+          try { await conCarga(() => rpc('billetera_archivar', { p_id: b.id, p_si: false })); toast('Lista para usar ✓'); vBilleteras(); } catch (e) { error(e); } } }, 'Recuperar'))))) : null);
+  }
+  async function nuevaBilletera() {
+    const nom = el('input', { id: 'billNombre', maxlength: 50, placeholder: 'Ej: Feria del domingo' }), err = el('div', { class: 'error' }), chips = el('div', { class: 'chips' });
+    let rubro = 'otro', nueva = null;
+    const pint = () => vaciar(chips).append(...[['feria', 'Feria'], ['personal', 'Personal'], ['emprendimiento', 'Negocio'], ['otro', 'Otra']].map(([k, t]) =>
+      el('button', { type: 'button', class: 'chip' + (rubro === k ? ' activo' : ''), 'aria-pressed': String(rubro === k), onclick: () => { const antes = { feria: 'Feria', personal: 'Personal', emprendimiento: 'Negocio' }[rubro]; rubro = k; if (!nom.value.trim() || nom.value === antes) nom.value = k === 'otro' ? '' : t; pint(); } }, t)));
+    pint();
+    const ok = await dialogo('Nueva billetera', el('div', null, el('div', { class: 'campo' }, el('label', null, '¿Para qué es?'), chips), el('div', { class: 'campo' }, el('label', { for: 'billNombre' }, 'Nombre'), nom),
+      el('p', { class: 'sutil' }, 'Parte vacía. Copia tu WhatsApp y tus datos de pago; los cambias en sus Ajustes.'), err),
+      [{ texto: 'Cancelar', valor: null }, { texto: 'Crear y abrir', clase: 'primario', valor: true, antes: async () => {
+        err.textContent = '';
+        try { nueva = await conCarga(() => rpc('billetera_crear', { p_nombre: nom.value, p_rubro: rubro })); return true; } catch (e) { err.textContent = e.message; return false; } } }], { sinFoco: true });
+    if (ok && nueva) abrirBilletera({ id: nueva, nombre: nom.value.trim() });
+  }
+  // Módulos del núcleo cuyos datos son de la cuenta (no de cada billetera): se avisa para que nadie los confunda.
+  const COMUNES = ['encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas', 'estudio', 'recurrentes', 'misredes'];
+  const avisoComun = () => (LC.billetera && COMUNES.includes(S.vista) && S.st && S.st.billetera ? el('div', { class: 'banda info', id: 'billComun' }, el('span', null, 'Esto es común a todas tus billeteras y va con ' + S.st.billetera.nombre_principal + '.')) : null);
+
   // ================= Router =================
   function router(silencioso) {
     const h = location.hash.slice(1) || 'inicio';
     const [v, a, b] = h.split('/');
     S.vista = v; escrito = false; if (silencioso !== true) destino = vista;
     document.querySelectorAll('#nav a').forEach((x) => x.classList.toggle('activo', x.dataset.v === v || (v === 'cliente' && x.dataset.v === 'clientes') ||
-      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas'].includes(v) && x.dataset.v === 'mas')));
+      (['comprobantes', 'reportes', 'productos', 'ajustes', 'plan', 'cuenta', 'ayuda', 'pendientes', 'soporte', 'apariencia', 'cobranza', 'conexiones', 'conexion', 'invita', 'avisos', 'modulos', 'estudio', 'recurrentes', 'misredes', 'contador', 'fijos', 'pagar', 'cierre', 'avisovence', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas', 'billeteras'].includes(v) && x.dataset.v === 'mas')));
     const vistas = { inicio: vInicio, caja: vCaja, clientes: vClientes, cliente: vCliente, anotar: vAnotar, mas: vMas, comprobantes: vComprobantes, reportes: vReportes,
       productos: vProductos, ayudantes: vMas, ajustes: vAjustes, plan: vPlan, avisos: vAvisos, cuenta: vCuenta, ayuda: vAyuda, pendientes: vPendientes, soporte: vSoporte,
-      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence, encargos: vEncargos, garantias: vGarantias, ficha: vFicha, tallas: vTallas, arriendos: vArriendos, ofertas: vOfertas };
+      apariencia: vApariencia, cobranza: vCobranza, conexiones: vConexiones, conexion: vConexion, invita: vInvita, modulos: vModulos, contador: vContador, fijos: vFijos, estudio: vEstudio, recurrentes: vRecurrentes, misredes: vMisRedes, pagar: vPagar, cierre: vCierre, avisovence: vAvisoVence, encargos: vEncargos, garantias: vGarantias, ficha: vFicha, tallas: vTallas, arriendos: vArriendos, ofertas: vOfertas, billeteras: vBilleteras };
     const fn = vistas[v] || vInicio;
     if (!silencioso) window.scrollTo(0, 0);
     Promise.resolve(fn(a, b)).catch(error);
@@ -265,6 +349,7 @@
   function pintar(...nodos) {
     let l = nodos.flat().filter((x) => x != null && x !== false);
     if (destino !== vista && l[0] && l[0].tagName === 'H2') l = l.slice(1);
+    const av = destino === vista && avisoComun(); if (av) l.splice(l[0] && l[0].tagName === 'H2' ? 1 : 0, 0, av);
     vaciar(destino).append(...l); LC.centrarActivos(destino);
   }
   // G226: una pantalla lenta no se dibuja encima de otra a la que ya se pasó.
@@ -295,7 +380,7 @@
     let t;
     // G227 🚀 el resumen de la caja y las cuentas por pagar salen a la vez que el tablero (gastos_fijos_aplicar ya terminó: va antes, en cargarModulos)
     const pCaja = rpc('resumen_caja', { p_mes: null }).catch(() => null), pPagar = mod('cuentas_pagar') && esDueno() ? rpc('cpp_pronto').catch(() => null) : null;
-    try { t = await rpc('tablero'); local.set('lc-tablero-' + S.uid, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); t = local.get('lc-tablero-' + S.uid, null); if (!t) throw e; }
+    try { t = await rpc('tablero'); local.set('lc-tablero-' + S.k, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); t = local.get('lc-tablero-' + S.k, null); if (!t) throw e; }
     if (!aqui()) return;
     const dif = t.recuperado_mes - t.recuperado_mes_pasado;
     const nodos = [];
@@ -1193,7 +1278,7 @@
   async function encolar(mov, c, yaEnCola) {
     if (!yaEnCola) { try { await encolarMovs([mov]); } catch (e) { return error(e); } }
     const i = S.clientes.findIndex((x) => x.id === c.id);
-    if (i >= 0) { S.clientes[i] = { ...c, saldo: c.saldo + (mov.tipo === 'cargo' ? mov.monto : -mov.monto) }; local.set('lc-clientes-' + S.uid, S.clientes); }
+    if (i >= 0) { S.clientes[i] = { ...c, saldo: c.saldo + (mov.tipo === 'cargo' ? mov.monto : -mov.monto) }; local.set('lc-clientes-' + S.k, S.clientes); }
     toast('Guardado sin internet ⏳ Se subirá solo.');
     location.hash = 'cliente/' + c.id;
   }
@@ -1253,6 +1338,7 @@
     const items = [
       { k: 'comprobantes', ico: icoH('recibo', 20), t: 'Comprobantes', dato: p.comprobantes || '', grupo: g, ir: '#comprobantes' },
       d && { k: 'cobranza', ico: icoH('megafono', 20), t: 'Cobrar a todos de una', ...(prem() ? { dato: '' } : { dato: '🔒 PRO', apagado: true }), grupo: g, accion: proPide('Cobrar a todos de una es Pro: ves quién te debe y le mandas el mensaje con un toque.') || (() => { location.hash = 'cobranza'; }) },
+      cabeBilleteras() && { k: 'billeteras', ico: '👛', t: 'Mis billeteras', d: 'Feria, personal, negocio: cambia con un toque', extra: 'cambiar otra billetera cuenta', grupo: g, ir: '#billeteras' },  // G239
       d && { k: 'reportes', ico: icoH('grafico', 20), t: 'Reportes', grupo: g, ir: '#reportes' },
       d && { k: 'conexiones', ico: icoH('enlace', 20), t: 'Billeteras conectadas', ...(prem() ? { dato: '' } : { dato: '🔒 PRO', apagado: true }), grupo: g, ir: '#conexiones' },
       d && { k: 'productos', ico: icoH('etiqueta', 20), t: 'Productos frecuentes', grupo: g, ir: '#productos' },
@@ -1765,15 +1851,17 @@
         el('button', { class: 'item', type: 'button', onclick: salir }, el('span', { class: 'crece' }, '🚪 Cerrar sesión'))));
   }
   async function salir() {
-    const nPend = S.ops.length;
+    const nPend = (S.opsTodas || S.ops).length;
     if (nPend && !await confirmar('Hay cosas sin subir', nPend + (nPend === 1 ? ' cosa anotada' : ' cosas anotadas') + ' sin internet quedan guardadas en este teléfono y se subirán cuando vuelvas a ingresar con esta cuenta. Mejor conéctate a internet antes de cerrar.', 'Cerrar igual', 'rojo')) return;
     const s = await LC.pushActual().catch(() => null);
     if (s) await rpc('borrar_push', { p_endpoint: s.endpoint }).catch(() => {});
-    ['lc-cola-', 'lc-clientes-', 'lc-estado-', 'lc-tablero-', 'lc-bloqueo-'].forEach((k) => local.del(k + S.uid));
+    const claves = []; try { claves.push(...Object.keys(localStorage)); } catch (e) { /* sin permiso */ }
+    ['lc-cola-', 'lc-clientes-', 'lc-estado-', 'lc-tablero-', 'lc-bloqueo-', 'lc-billetera-', 'lc-billeteras-'].forEach((k) => [k + S.uid, ...claves.filter((x) => x.startsWith(k + S.uid + ':'))].forEach((x) => local.del(x)));  // G239: también las de cada billetera
     await LC.cerrarSesion();
     location.replace('../');
   }
   async function borrarCuenta() {
+    if (LC.billetera) { await dialogo('Esta es una billetera extra', el('p', null, 'Para sacarla, archívala en Más → Mis billeteras. Para borrar tu cuenta completa, abre primero ' + S.st.billetera.nombre_principal + '.')); return; }
     if (esDueno()) {
       const conf = await pedirTexto('Borrar mi cuenta', 'Escribe "' + S.neg.nombre + '" para confirmar', { boton: 'Borrar', clase: 'rojo', ayuda: 'Tu billetera se borrará para siempre en 30 días. Antes de eso puedes recuperarla ingresando de nuevo. Te recomendamos exportar tus datos primero.' });
       if (!conf) return;
@@ -1835,7 +1923,7 @@
       if (tipo === 'cargo' && c.fuera_de_plan) throw new Error('Este cliente quedó en "solo cobro" por el límite del plan Free.');
       if (tipo === 'cargo' && (c.bloqueado || c.estado !== 'activo')) throw new Error(c.nombre + ' es "solo cobro": no se le puede anotar más deuda.');
       const m = { id: o.id, cliente: c.id, tipo, monto: o.lineas ? o.lineas.reduce((s, l) => s + l.precio * l.cant, 0) : o.monto, descripcion: texto(o).slice(0, 80) || null, medio: tipo === 'abono' ? o.medio : null, fecha: cuandoISO(o), vence: null };
-      const enCola = () => { S.clientes = S.clientes.map((x) => (x.id === c.id ? { ...x, saldo: x.saldo + (tipo === 'cargo' ? m.monto : -m.monto) } : x)); local.set('lc-clientes-' + S.uid, S.clientes); refrescarVista(); return { cola: true }; };
+      const enCola = () => { S.clientes = S.clientes.map((x) => (x.id === c.id ? { ...x, saldo: x.saldo + (tipo === 'cargo' ? m.monto : -m.monto) } : x)); local.set('lc-clientes-' + S.k, S.clientes); refrescarVista(); return { cola: true }; };
       if (!navigator.onLine) { await encolarMovs([m]); return enCola(); }
       const A = o.acepta || {}; let r;
       try { r = await escribir('registrar_movimiento', { p_id: m.id, p_cliente: m.cliente, p_tipo: tipo, p_monto: m.monto, p_descripcion: m.descripcion, p_medio: m.medio, p_fecha: m.fecha, p_vence: null, p_signo: null, p_forzar_limite: !!A.limite, p_confirmar_dup: !!A.dup }); }
@@ -1869,7 +1957,7 @@
   const MEDIOS = [['efectivo', '💵 Efectivo'], ['transferencia', '🏦 Transferencia'], ['tarjeta', '💳 Tarjeta'], ['otro', 'Otro']];
   async function categoriasDe(tipo) {
     const leer = () => sb.from('categorias').select('id,nombre').eq('tipo', tipo).order('nombre');  // G199: sin red, las últimas guardadas
-    const data = COLA() ? (await COLA().leer('bill-cat-' + tipo + '-' + S.uid, leer).catch(() => ({}))).datos : (await leer()).data;
+    const data = COLA() ? (await COLA().leer('bill-cat-' + tipo + '-' + S.k, leer).catch(() => ({}))).datos : (await leer()).data;
     return [...(tipo === 'gasto' ? CAT_GASTO : CAT_INGRESO).map((n) => ({ nombre: n })), ...(data || []).map((c) => ({ ...c, propia: true }))];
   }
   const mesISO = (d) => d.slice(0, 7) + '-01';
@@ -2302,7 +2390,7 @@
       return;
     }
     const [lista, cuotas] = await conCarga(() => Promise.all([rpc('cobranza_lote'), proximasCuotas().catch(() => ({}))]));
-    const clave = 'lc-lote-' + S.uid + '-' + hoyISO();
+    const clave = 'lc-lote-' + S.k + '-' + hoyISO();
     const enviados = new Set(local.get(clave, []));
     const total = lista.reduce((a, x) => a + x.saldo, 0);
     // QA 1.8.31: barra universal (desde 6): Atrasado · Vence pronto + buscar; una sección sin resultados se esconde con su título.

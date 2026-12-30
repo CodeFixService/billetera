@@ -17,7 +17,7 @@ grant usage on schema privado to authenticated;
 -- ---------- Configuración interna ----------
 create table if not exists privado.config (clave text primary key, valor text not null);
 insert into privado.config values
-  ('version_bd', '122'),
+  ('version_bd', '123'),
   ('admin_email', 'juanjosuecastilloloyola@gmail.com'),
   ('url_proyecto', 'https://zbgfvxsqajtixjzxoxeu.supabase.co'),
   ('zona', 'America/Santiago'),
@@ -95,6 +95,15 @@ create table if not exists public.miembros (
   creado timestamptz not null default now(),
   primary key (negocio, usuario)
 );
+-- G239 👛 Varias billeteras por cuenta: de = null → la principal (1 por cuenta: manda el plan, los pagos y los módulos) · de = id → billetera extra de esa principal.
+alter table public.negocios add column if not exists de uuid references public.negocios (id) on delete cascade;
+alter table public.negocios add column if not exists archivada_at timestamptz;
+alter table public.negocios drop constraint if exists negocios_dueno_key;
+alter table public.miembros drop constraint if exists miembros_usuario_key;
+create unique index if not exists negocios_principal on public.negocios (dueno) where de is null;
+create index if not exists negocios_dueno on public.negocios (dueno);
+create index if not exists negocios_de on public.negocios (de) where de is not null;
+create index if not exists miembros_usuario on public.miembros (usuario);
 
 create table if not exists public.invitaciones (
   codigo text primary key,
@@ -611,12 +620,31 @@ $$;
 create or replace function privado.admin_id() returns uuid language sql stable security definer set search_path = public, pg_temp as
   $$ select nullif((select valor from privado.config where clave = 'admin_id'), '')::uuid $$;
 
--- Negocio de la sesión (para las reglas de lectura). El ayudante solo entra si el negocio es Premium.
-create or replace function privado.mi_negocio() returns uuid language sql stable security definer set search_path = public, pg_temp as $$
+-- G239 👛 La billetera abierta en ESE teléfono viaja en la cabecera x-billetera (js/core.js). Sin cabecera = la principal.
+create or replace function privado.cabecera_billetera() returns text language plpgsql stable set search_path = '' as $$
+begin
+  return nullif(btrim(nullif(current_setting('request.headers', true), '')::json ->> 'x-billetera'), '');
+exception when others then return null;
+end $$;
+-- Principal de una billetera (ella misma si no es extra).
+create or replace function privado.raiz(p_neg uuid) returns uuid language sql stable security definer set search_path = public, pg_temp as
+  $$ select coalesce(n.de, n.id) from public.negocios n where n.id = p_neg $$;
+-- Todas las billeteras abiertas de la sesión.
+create or replace function privado.mis_negocios() returns setof uuid language sql stable security definer set search_path = public, pg_temp as $$
   select m.negocio from public.miembros m join public.negocios n on n.id = m.negocio
-  where m.usuario = auth.uid() and m.activo and n.estado <> 'eliminado'
+  where m.usuario = auth.uid() and m.activo and n.estado <> 'eliminado' and n.archivada_at is null
     and (m.rol = 'dueno' or privado.es_premium(n.id))
+$$;
+-- Negocio de la sesión (para las reglas de lectura). El ayudante solo entra si el negocio es Premium.
+-- Cabecera de una billetera que no es suya o está archivada → null (nunca se cae a otra: no se anota donde no corresponde).
+create or replace function privado.mi_negocio() returns uuid language sql stable security definer set search_path = public, pg_temp as $$
+  select n.id from (select privado.cabecera_billetera() h) c, public.negocios n
+  where n.id in (select privado.mis_negocios()) and case when c.h is null then n.de is null else n.id::text = c.h end
   limit 1
+$$;
+-- Tiempo real: ahí no hay cabecera, y cada canal ya pide una billetera exacta.
+create or replace function privado.veo_en_vivo(p_neg uuid) returns boolean language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(current_setting('request.headers', true), '') = '' and p_neg in (select privado.mis_negocios())
 $$;
 
 create or replace function privado.mi_rol() returns text language sql stable security definer set search_path = public, pg_temp as $$
@@ -681,7 +709,7 @@ create or replace function privado.avisar_negocio(p_neg uuid, p_titulo text, p_c
 returns void language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   insert into public.notificaciones (negocio, titulo, cuerpo, url) values (p_neg, p_titulo, coalesce(p_cuerpo, ''), p_url);
-  if p_push then perform privado.push(null, p_neg, null, p_titulo, p_cuerpo, coalesce(p_url, 'app/')); end if;
+  if p_push then perform privado.push(null, p_neg, null, coalesce((select '👛 ' || n.nombre || ' · ' from public.negocios n where n.id = p_neg and n.de is not null), '') || p_titulo, p_cuerpo, coalesce(p_url, 'app/')); end if;
 end $$;
 
 create or replace function privado.avisar_usuario(p_usr uuid, p_titulo text, p_cuerpo text, p_url text, p_push boolean default true)
@@ -1007,6 +1035,7 @@ begin
         select id from public.clientes where negocio = p_neg and estado = 'activo' and not fuera_de_plan
          order by ultimo_mov desc nulls last, creado desc offset v_lim);
     end if;
+    if n.de is not null then return; end if;  -- G239: el aviso lo da solo la principal
     perform privado.avisar_negocio(p_neg, case when n.activado then 'Tu Pro venció: pasaste a Free' else 'Terminó tu prueba Pro: pasaste a Free' end,
       'Tu billetera sigue funcionando gratis. Las funciones Pro quedan en pausa (no se borra nada) hasta que actives Pro.', 'app/#plan', true);
     perform privado.avisar_usuario(privado.admin_id(), 'Pasó a Free: ' || n.nombre,
@@ -1162,7 +1191,7 @@ begin
   end if;
   v_neg := privado.mi_negocio();
   if v_neg is null then
-    select n2.id, n2.eliminar_desde into v_elim from public.negocios n2 where n2.dueno = auth.uid() and n2.estado = 'eliminado';
+    select n2.id, n2.eliminar_desde into v_elim from public.negocios n2 where n2.dueno = auth.uid() and n2.de is null and n2.estado = 'eliminado';
     return jsonb_build_object('usuario', auth.uid(), 'es_admin', privado.es_admin(), 'negocio', null,
       'ayudante_pausado', exists (select 1 from public.miembros where usuario = auth.uid() and rol = 'ayudante'),
       'eliminado', v_elim.id is not null, 'eliminar_desde', v_elim.eliminar_desde,
@@ -1202,6 +1231,9 @@ begin
       'reclamos', (select count(*) from public.movimientos where negocio = v_neg and confirmacion = 'reclamado' and respuesta is null and anulado_at is null),
       'avisos', (select count(*) from public.notificaciones where (negocio = v_neg or usuario = auth.uid()) and not leido),
       'soporte', (select count(*) from public.soporte where negocio = v_neg and de = 'admin' and not leido)),
+    'billetera', jsonb_build_object('principal', n.de is null,   -- G239 👛
+      'nombre_principal', (select p.nombre from public.negocios p where p.id = coalesce(n.de, n.id)),
+      'varias', exists (select 1 from public.negocios x where x.de = coalesce(n.de, n.id))),
     'config', public.config_publica());
 end $$;
 
@@ -1261,7 +1293,7 @@ end $$;
 
 -- ---------- Invita y gana ----------
 create or replace function public.mi_referidos() returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_neg uuid := privado.exigir(true, true); v_cod text; i int := 0;
+declare v_neg uuid := privado.raiz(privado.exigir(true, true)); v_cod text; i int := 0;
 begin
   select codigo_ref into v_cod from public.negocios where id = v_neg;
   while v_cod is null loop
@@ -1681,7 +1713,7 @@ begin
   if p_canal not in ('whatsapp','push') then perform privado.fallo('Canal inválido'); end if;
   if p_tono not in ('amable','neutral','firme','propio') then perform privado.fallo('Tono inválido'); end if;
   -- G94: con el módulo 📈 Cobranza escalonada, neutral y firme también para Free (el tono lo elige la app según el atraso).
-  if p_tono <> 'amable' and not prem and not (p_tono in ('neutral', 'firme') and to_regprocedure('public.cfx_modulo_de(text,uuid)') is not null and public.cfx_modulo_de('escalonado', v_neg))
+  if p_tono <> 'amable' and not prem and not (p_tono in ('neutral', 'firme') and to_regprocedure('public.cfx_modulo_de(text,uuid)') is not null and public.cfx_modulo_de('escalonado', privado.raiz(v_neg)))
     then perform privado.fallo('Los tonos neutral, firme y propio son Pro', 'PLAN'); end if;
   if c.saldo <= 0 then perform privado.fallo('Este cliente no tiene deuda'); end if;
   if p_canal = 'whatsapp' and c.telefono is null then perform privado.fallo('Agrega el teléfono del cliente para cobrarle por WhatsApp'); end if;
@@ -1821,7 +1853,7 @@ create or replace function privado.precio_activacion(p_neg uuid) returns int lan
 $$;
 
 create or replace function public.usar_cupon(p_codigo text) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_neg uuid := privado.exigir(true, true); v_cod text := upper(btrim(coalesce(p_codigo, '')));
+declare v_neg uuid := privado.raiz(privado.exigir(true, true)); v_cod text := upper(btrim(coalesce(p_codigo, '')));
 begin
   perform privado.limitar('cupon:' || v_neg, 10, 3600);
   if (select activado from public.negocios where id = v_neg) then perform privado.fallo('Tu Pro ya está activado: los cupones son para la activación.'); end if;
@@ -1832,7 +1864,7 @@ end $$;
 
 -- ---------- Plan Premium ----------
 create or replace function public.usar_key(p_codigo text) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_neg uuid := privado.exigir(true, true); k record; v_hasta timestamptz;
+declare v_neg uuid := privado.raiz(privado.exigir(true, true)); k record; v_hasta timestamptz;
 begin
   perform privado.limitar('key:' || v_neg, 10, 3600);
   select * into k from public.keys where codigo = upper(btrim(p_codigo)) for update;
@@ -1846,7 +1878,7 @@ begin
 end $$;
 
 create or replace function public.solicitar_pago(p_meses int, p_path text, p_nota text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
-declare v_neg uuid := privado.exigir(true, true); a record; n record; v_monto int;
+declare v_neg uuid := privado.raiz(privado.exigir(true, true)); a record; n record; v_monto int;
 begin
   if p_meses is null or p_meses not in (1, 12) then perform privado.fallo('Elige el plan mensual o el anual'); end if;
   if exists (select 1 from public.solicitudes_pago where negocio = v_neg and estado = 'pendiente') then
@@ -1929,7 +1961,8 @@ create or replace function public.exportar_datos() returns jsonb language plpgsq
 declare v_neg uuid;
 begin
   if auth.uid() is null then perform privado.fallo('Ingresa de nuevo.'); end if;
-  select id into v_neg from public.negocios where dueno = auth.uid();
+  select n.id into v_neg from public.negocios n where n.id = privado.mi_negocio() and n.dueno = auth.uid();
+  if v_neg is null then select id into v_neg from public.negocios where dueno = auth.uid() and de is null; end if;
   if v_neg is null then perform privado.fallo('Solo el dueño puede exportar'); end if;
   perform privado.limitar('exp:' || v_neg, 20, 3600);
   return jsonb_build_object(
@@ -1954,7 +1987,7 @@ create or replace function public.borrar_mi_cuenta(p_confirmacion text) returns 
 declare n record;
 begin
   if auth.uid() is null then perform privado.fallo('Ingresa de nuevo.'); end if;
-  select * into n from public.negocios where dueno = auth.uid();
+  select * into n from public.negocios where dueno = auth.uid() and de is null;
   if not found then
     delete from public.push_subs where usuario = auth.uid();
     delete from public.miembros where usuario = auth.uid();
@@ -1964,7 +1997,7 @@ begin
   if privado.norm(p_confirmacion) <> privado.norm(n.nombre) then perform privado.fallo('Escribe el nombre de tu negocio para confirmar'); end if;
   update public.negocios set estado = 'eliminado', eliminar_desde = now() + interval '30 days' where id = n.id;
   delete from public.miembros where negocio = n.id and rol = 'ayudante';
-  delete from public.sesiones_cliente s using public.clientes c where c.id = s.cliente and c.negocio = n.id;
+  delete from public.sesiones_cliente s using public.clientes c where c.id = s.cliente and c.negocio in (select x.id from public.negocios x where x.id = n.id or x.de = n.id);
   delete from public.push_subs where usuario = auth.uid();
   perform privado.auditar(n.id, 'borrar_cuenta', null);
   return jsonb_build_object('ok', true, 'eliminar_desde', now() + interval '30 days');
@@ -1972,7 +2005,7 @@ end $$;
 
 create or replace function public.recuperar_mi_cuenta() returns void language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  update public.negocios set estado = 'activo', eliminar_desde = null where dueno = auth.uid() and estado = 'eliminado';
+  update public.negocios set estado = 'activo', eliminar_desde = null where dueno = auth.uid() and de is null and estado = 'eliminado';
   if not found then perform privado.fallo('No hay una cuenta por recuperar'); end if;
 end $$;
 
@@ -2362,26 +2395,26 @@ declare m0 date := date_trunc('month', privado.hoy())::date;
 begin
   perform privado.solo_admin();
   return jsonb_build_object(
-    'negocios', (select count(*) from public.negocios where estado <> 'eliminado'),
-    'activos_7d', (select count(*) from public.negocios where estado = 'activo' and ultimo_uso > now() - interval '7 days'),
-    'premium', (select count(*) from public.negocios n where estado <> 'eliminado' and privado.estado_plan(n.id) = 'pro'),
-    'en_prueba', (select count(*) from public.negocios n where estado <> 'eliminado' and privado.estado_plan(n.id) = 'prueba'),
-    'free', (select count(*) from public.negocios n where estado <> 'eliminado' and privado.estado_plan(n.id) = 'free'),
-    'suspendidos', (select count(*) from public.negocios where estado = 'suspendido'),
+    'negocios', (select count(*) from public.negocios where de is null and estado <> 'eliminado'),
+    'activos_7d', (select count(*) from public.negocios where de is null and estado = 'activo' and ultimo_uso > now() - interval '7 days'),
+    'premium', (select count(*) from public.negocios n where de is null and estado <> 'eliminado' and privado.estado_plan(n.id) = 'pro'),
+    'en_prueba', (select count(*) from public.negocios n where de is null and estado <> 'eliminado' and privado.estado_plan(n.id) = 'prueba'),
+    'free', (select count(*) from public.negocios n where de is null and estado <> 'eliminado' and privado.estado_plan(n.id) = 'free'),
+    'suspendidos', (select count(*) from public.negocios where de is null and estado = 'suspendido'),
     'ingresos_mes', (select coalesce(sum(monto), 0) from public.solicitudes_pago where estado = 'aprobada' and revisado_at >= greatest(m0, public.cfx_ingresos_desde()))
       + (select coalesce(sum(precio), 0) from public.keys where usada_at >= greatest(m0, public.cfx_ingresos_desde())),
     'pagos_pendientes', (select count(*) from public.solicitudes_pago where estado = 'pendiente'),
-    'quieren_pro', (select count(*) from public.negocios n where estado = 'activo' and quiere_pro_at > now() - interval '30 days' and privado.estado_plan(n.id) <> 'pro'),
-    'nuevos_7d', (select count(*) from public.negocios where creado > now() - interval '7 days'),
-    'nuevos_30d', (select count(*) from public.negocios where creado > now() - interval '30 days'),
-    'mrr', (select count(*) from public.negocios n where estado <> 'eliminado' and privado.estado_plan(n.id) = 'pro') * (select precio_mensual from public.ajustes where id = 1)
-      + (select coalesce(sum(conexiones_extra), 0) from public.negocios n where estado <> 'eliminado' and privado.estado_plan(n.id) = 'pro') * (select precio_paquete from public.ajustes where id = 1),
+    'quieren_pro', (select count(*) from public.negocios n where de is null and estado = 'activo' and quiere_pro_at > now() - interval '30 days' and privado.estado_plan(n.id) <> 'pro'),
+    'nuevos_7d', (select count(*) from public.negocios where de is null and creado > now() - interval '7 days'),
+    'nuevos_30d', (select count(*) from public.negocios where de is null and creado > now() - interval '30 days'),
+    'mrr', (select count(*) from public.negocios n where de is null and estado <> 'eliminado' and privado.estado_plan(n.id) = 'pro') * (select precio_mensual from public.ajustes where id = 1)
+      + (select coalesce(sum(conexiones_extra), 0) from public.negocios n where de is null and estado <> 'eliminado' and privado.estado_plan(n.id) = 'pro') * (select precio_paquete from public.ajustes where id = 1),
     'conexiones', (select count(*) from public.conexiones where estado = 'activa'),
-    'convertidos', (select count(*) from public.negocios where activado),
-    'referidos_30d', (select count(*) from public.negocios where referido_por is not null and creado > now() - interval '30 days'),
+    'convertidos', (select count(*) from public.negocios where de is null and activado),
+    'referidos_30d', (select count(*) from public.negocios where de is null and referido_por is not null and creado > now() - interval '30 days'),
     'anuales', (select count(*) from public.solicitudes_pago where estado = 'aprobada' and meses = 12 and revisado_at > now() - interval '365 days'),
     'registros_dia', coalesce((select jsonb_agg(x order by x.dia) from (select (creado at time zone 'America/Santiago')::date dia, count(*) n
-        from public.negocios where creado > now() - interval '30 days' group by 1) x), '[]'::jsonb),
+        from public.negocios where de is null and creado > now() - interval '30 days' group by 1) x), '[]'::jsonb),
     'soporte_sin_leer', (select count(distinct negocio) from public.soporte where de = 'negocio' and not leido),
     'clientes_total', (select count(*) from public.clientes where estado <> 'borrado'),
     'movimientos_mes', (select coalesce(sum(movimientos + caja), 0) from public.uso_mensual where mes = m0),
@@ -2393,7 +2426,7 @@ begin
     'vencen', coalesce((select jsonb_agg(x order by x.fecha) from (
         select n.id, n.nombre, n.whatsapp, case when privado.estado_plan(n.id) = 'pro' then 'pro' else 'prueba' end tipo,
           case when privado.estado_plan(n.id) = 'pro' then n.premium_hasta else n.prueba_hasta end fecha
-        from public.negocios n where n.estado = 'activo' and privado.estado_plan(n.id) in ('pro', 'prueba')
+        from public.negocios n where de is null and n.estado = 'activo' and privado.estado_plan(n.id) in ('pro', 'prueba')
           and (case when privado.estado_plan(n.id) = 'pro' then n.premium_hasta else n.prueba_hasta end at time zone 'America/Santiago')::date <= privado.hoy() + 1
         limit 50) x), '[]'::jsonb));
 end $$;
@@ -2410,7 +2443,7 @@ begin
       (select coalesce(movimientos + caja, 0) from public.uso_mensual um where um.negocio = n.id and um.mes = date_trunc('month', privado.hoy())::date) movimientos_mes,
       (select count(*) from public.soporte s where s.negocio = n.id and s.de = 'negocio' and not s.leido) soporte
     from public.negocios n join auth.users u on u.id = n.dueno
-    where (coalesce(p_buscar, '') = '' or privado.norm(n.nombre) like '%' || privado.norm(p_buscar) || '%' or lower(u.email) like '%' || lower(p_buscar) || '%')
+    where n.de is null and (coalesce(p_buscar, '') = '' or privado.norm(n.nombre) like '%' || privado.norm(p_buscar) || '%' or lower(u.email) like '%' || lower(p_buscar) || '%')
       and (coalesce(p_filtro, 'todos') = 'todos'
         or (p_filtro in ('premium', 'pro') and privado.estado_plan(n.id) = 'pro' and n.estado <> 'eliminado')
         or (p_filtro = 'prueba' and privado.estado_plan(n.id) = 'prueba' and n.estado <> 'eliminado')
@@ -2428,14 +2461,14 @@ begin
   perform privado.solo_admin();
   return jsonb_build_object(
     'quieren_pro', coalesce((select jsonb_agg(x order by x.fecha desc) from (select n.id, n.nombre, n.whatsapp, u.email, n.quiere_pro_at fecha, privado.estado_plan(n.id) plan
-        from public.negocios n join auth.users u on u.id = n.dueno where n.estado = 'activo' and n.quiere_pro_at > now() - interval '30 days' and privado.estado_plan(n.id) <> 'pro') x), '[]'::jsonb),
+        from public.negocios n join auth.users u on u.id = n.dueno where n.de is null and n.estado = 'activo' and n.quiere_pro_at > now() - interval '30 days' and privado.estado_plan(n.id) <> 'pro') x), '[]'::jsonb),
     'prueba_termina', coalesce((select jsonb_agg(x order by x.fecha) from (select n.id, n.nombre, n.whatsapp, u.email, n.prueba_hasta fecha, n.ultimo_uso
-        from public.negocios n join auth.users u on u.id = n.dueno where n.estado = 'activo' and privado.estado_plan(n.id) = 'prueba' and n.prueba_hasta < now() + interval '3 days') x), '[]'::jsonb),
+        from public.negocios n join auth.users u on u.id = n.dueno where n.de is null and n.estado = 'activo' and privado.estado_plan(n.id) = 'prueba' and n.prueba_hasta < now() + interval '3 days') x), '[]'::jsonb),
     'pro_vence', coalesce((select jsonb_agg(x order by x.fecha) from (select n.id, n.nombre, n.whatsapp, u.email, n.premium_hasta fecha
-        from public.negocios n join auth.users u on u.id = n.dueno where n.estado = 'activo' and privado.estado_plan(n.id) = 'pro' and n.premium_hasta < now() + interval '7 days') x), '[]'::jsonb),
+        from public.negocios n join auth.users u on u.id = n.dueno where n.de is null and n.estado = 'activo' and privado.estado_plan(n.id) = 'pro' and n.premium_hasta < now() + interval '7 days') x), '[]'::jsonb),
     'bloqueados', '[]'::jsonb, -- compatibilidad con el panel v1.3 mientras se actualiza
     'free', coalesce((select jsonb_agg(x order by x.ultimo_uso desc nulls last) from (select n.id, n.nombre, n.whatsapp, u.email, n.ultimo_uso, n.activado
-        from public.negocios n join auth.users u on u.id = n.dueno where n.estado = 'activo' and privado.estado_plan(n.id) = 'free' and n.ultimo_uso > now() - interval '30 days' limit 50) x), '[]'::jsonb));
+        from public.negocios n join auth.users u on u.id = n.dueno where n.de is null and n.estado = 'activo' and privado.estado_plan(n.id) = 'free' and n.ultimo_uso > now() - interval '30 days' limit 50) x), '[]'::jsonb));
 end $$;
 
 create or replace function public.admin_negocio_detalle(p_negocio uuid) returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
@@ -2564,7 +2597,7 @@ begin
   perform privado.solo_admin();
   if v_t is null then perform privado.fallo('Escribe el título'); end if;
   if p_destino not in ('todos', 'pro', 'prueba', 'free', 'vencen', 'negocio', 'premium', 'normal') then perform privado.fallo('Destino inválido'); end if;
-  for r in select n.id from public.negocios n where n.estado = 'activo' and (
+  for r in select n.id from public.negocios n where (n.de is null or p_destino = 'negocio') and n.estado = 'activo' and (
       p_destino = 'todos' or (p_destino = 'negocio' and n.id = p_negocio)
       or (p_destino in ('pro', 'premium') and privado.estado_plan(n.id) = 'pro')
       or (p_destino = 'prueba' and privado.estado_plan(n.id) = 'prueba')
@@ -2585,7 +2618,7 @@ begin
   return (select jsonb_build_object('todos', count(*),
       'pro', count(*) filter (where e = 'pro'), 'prueba', count(*) filter (where e = 'prueba'), 'free', count(*) filter (where e = 'free'),
       'vencen', count(*) filter (where (e = 'pro' and premium_hasta < now() + interval '7 days') or (e = 'prueba' and prueba_hasta < now() + interval '3 days')))
-    from (select privado.estado_plan(n.id) e, n.premium_hasta, n.prueba_hasta from public.negocios n where n.estado = 'activo') x);
+    from (select privado.estado_plan(n.id) e, n.premium_hasta, n.prueba_hasta from public.negocios n where n.de is null and n.estado = 'activo') x);
 end $$;
 
 create or replace function public.admin_cupones() returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
@@ -2750,7 +2783,7 @@ begin  -- plpgsql: cfx_socio_uid (núcleo) se crea más abajo en este archivo
   return public.cfx_socio_uid(p_uid) and (select count(*) from public.negocios n join auth.users u on u.id = n.dueno where n.socio_id = p_uid and u.created_at > now() - interval '1 day') < 30;
 end $$;
 create or replace function public.srv_socio_anotar(p_uid uuid, p_socio uuid) returns void language sql security definer set search_path = public, pg_temp as
-  $$ update public.negocios set socio_id = p_socio where dueno = p_uid $$;
+  $$ update public.negocios set socio_id = p_socio where dueno = p_uid and de is null $$;
 revoke all on function public.srv_socio_puede(uuid), public.srv_socio_anotar(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.srv_socio_puede(uuid), public.srv_socio_anotar(uuid, uuid) to service_role;
 
@@ -2849,13 +2882,13 @@ begin
     end loop;
     for r in select id from public.negocios where estado <> 'eliminado' loop perform privado.aplicar_plan(r.id); end loop;
     perform privado.premiar_referidos();
-    for r in select id, dueno from public.negocios where estado = 'eliminado' and eliminar_desde < now() loop
-      insert into privado.archivos_por_borrar (bucket, ruta) select 'comprobantes', foto_path from public.comprobantes where negocio = r.id and foto_path is not null;
-      insert into privado.archivos_por_borrar (bucket, ruta) select 'comprobantes', foto_path from public.movimientos where negocio = r.id and foto_path is not null;
-      insert into privado.archivos_por_borrar (bucket, ruta) select 'pagos', comprobante_path from public.solicitudes_pago where negocio = r.id and comprobante_path is not null;
+    for r in select id, dueno from public.negocios where de is null and estado = 'eliminado' and eliminar_desde < now() loop
+      insert into privado.archivos_por_borrar (bucket, ruta) select 'comprobantes', foto_path from public.comprobantes where negocio in (select y.id from public.negocios y where y.id = r.id or y.de = r.id) and foto_path is not null;
+      insert into privado.archivos_por_borrar (bucket, ruta) select 'comprobantes', foto_path from public.movimientos where negocio in (select y.id from public.negocios y where y.id = r.id or y.de = r.id) and foto_path is not null;
+      insert into privado.archivos_por_borrar (bucket, ruta) select 'pagos', comprobante_path from public.solicitudes_pago where negocio in (select y.id from public.negocios y where y.id = r.id or y.de = r.id) and comprobante_path is not null;
       -- G226 2/6: la cuenta compartida se borra con él: al otro negocio le queda escrito cuánto se debían.
-      for c in select x.otro, n.nombre, privado.saldo_conexion(x.id, x.otro) saldo from (select id, case when a = r.id then b else a end otro from public.conexiones
-          where r.id in (a, b) and estado in ('activa', 'cerrada')) x join public.negocios n on n.id = r.id loop
+      for c in select x.otro, n.nombre, privado.saldo_conexion(x.id, x.otro) saldo from (select k.id, y.id propia, case when k.a = y.id then k.b else k.a end otro from public.conexiones k
+          join public.negocios y on y.id in (k.a, k.b) and (y.id = r.id or y.de = r.id) where k.estado in ('activa', 'cerrada')) x join public.negocios n on n.id = x.propia loop
         if c.saldo <> 0 then
           perform privado.avisar_negocio(c.otro, c.nombre || ' eliminó su cuenta', case when c.saldo > 0 then 'Te quedó debiendo ' else 'Le quedaste debiendo ' end || privado.pesos(abs(c.saldo)) || '. Anótalo: la cuenta compartida ya no existe.', 'app/#avisos');
         end if;
@@ -2894,7 +2927,7 @@ begin
   -- 2) Resumen de las 09:00 y avisos de plan
   if h >= 9 and not exists (select 1 from privado.tareas_hechas where tarea = 'resumen' and fecha = hoy) then
     insert into privado.tareas_hechas values ('resumen', hoy);
-    for r in select n.id, n.premium_hasta, n.prueba_hasta, privado.estado_plan(n.id) est from public.negocios n where n.estado = 'activo' loop
+    for r in select n.id, n.de, n.premium_hasta, n.prueba_hasta, privado.estado_plan(n.id) est from public.negocios n where n.estado = 'activo' and n.archivada_at is null loop
       if true then
         select count(*) filter (where prox_venc = hoy), count(*) filter (where atrasado), coalesce(sum(saldo) filter (where atrasado), 0),
                count(*) filter (where prox_venc = hoy + 1)
@@ -2906,6 +2939,7 @@ begin
           perform privado.avisar_negocio(r.id, 'Para cobrar hoy', v_txt, 'app/', r.est = 'pro');
         end if;
       end if;
+      if r.de is not null then continue; end if;  -- G239: lo del plan lo avisa solo la principal
       if r.est = 'prueba' then
         dias := (r.prueba_hasta at time zone 'America/Santiago')::date - hoy;
         if dias in (3, 1, 0) then
@@ -2924,7 +2958,7 @@ begin
     end loop;
     -- Alerta diaria al administrador: a quién se le vence el Pro o la prueba hoy o mañana
     select string_agg(n.nombre, ', ' order by n.nombre), count(*) into v_txt, n_hoy from public.negocios n
-     where n.estado = 'activo' and (
+     where n.de is null and n.estado = 'activo' and (
        (privado.estado_plan(n.id) = 'pro' and (n.premium_hasta at time zone 'America/Santiago')::date between hoy and hoy + 1)
        or (privado.estado_plan(n.id) = 'prueba' and (n.prueba_hasta at time zone 'America/Santiago')::date between hoy and hoy + 1));
     if n_hoy > 0 then
@@ -3024,13 +3058,13 @@ create policy lectura on public.miembros for select to authenticated using (nego
 create policy lectura on public.clientes for select to authenticated using (negocio = (select privado.mi_negocio()));
 create policy lectura on public.ventas_cuotas for select to authenticated using (negocio = (select privado.mi_negocio()));
 create policy lectura on public.cuotas for select to authenticated using (exists (select 1 from public.ventas_cuotas v where v.id = venta and v.negocio = (select privado.mi_negocio())));
-create policy lectura on public.movimientos for select to authenticated using (negocio = (select privado.mi_negocio())
+create policy lectura on public.movimientos for select to authenticated using ((negocio = (select privado.mi_negocio()) or privado.veo_en_vivo(negocio))
   and ((select privado.mi_premium()) or fecha > now() - interval '6 months'));
 create policy lectura on public.comprobantes for select to authenticated using (negocio = (select privado.mi_negocio()));
 create policy lectura on public.recordatorios for select to authenticated using (negocio = (select privado.mi_negocio()));
 create policy lectura on public.productos for select to authenticated using (negocio = (select privado.mi_negocio()));
 create policy lectura on public.uso_mensual for select to authenticated using (negocio = (select privado.mi_negocio()) or (select privado.es_admin()));
-create policy lectura on public.notificaciones for select to authenticated using (usuario = auth.uid() or negocio = (select privado.mi_negocio()));
+create policy lectura on public.notificaciones for select to authenticated using (usuario = auth.uid() or negocio = (select privado.mi_negocio()) or privado.veo_en_vivo(negocio));
 create policy lectura on public.solicitudes_pago for select to authenticated using ((negocio = (select privado.mi_negocio()) and (select privado.mi_rol()) = 'dueno') or (select privado.es_admin()));
 create policy lectura on public.caja for select to authenticated using (negocio = (select privado.mi_negocio()));
 create policy lectura on public.categorias for select to authenticated using (negocio = (select privado.mi_negocio()));
@@ -3052,7 +3086,7 @@ grant all on all sequences in schema public to service_role;
 -- Funciones: nadie las puede llamar salvo las que se autorizan abajo
 revoke all on all functions in schema public from public, anon, authenticated;
 revoke all on all functions in schema privado from public, anon, authenticated;
-grant execute on function privado.mi_negocio(), privado.mi_rol(), privado.mi_premium(), privado.es_admin(), privado.es_premium(uuid), privado.estado_plan(uuid) to authenticated;
+grant execute on function privado.mis_negocios(), privado.veo_en_vivo(uuid), privado.mi_negocio(), privado.mi_rol(), privado.mi_premium(), privado.es_admin(), privado.es_premium(uuid), privado.estado_plan(uuid) to authenticated;
 grant execute on function public.ping(), public.config_publica(), public.portal_info(text), public.portal_entrar(text, text), public.portal_ver(text),
   public.portal_confirmar(text, uuid, boolean, text), public.portal_comprobante(text, int, date, text, boolean),
   public.portal_push(text, text, text, text), public.portal_salir(text) to anon, authenticated;
@@ -3105,23 +3139,23 @@ drop policy if exists lc_logos_ver on storage.objects;
 drop policy if exists lc_pagos_subir on storage.objects;
 drop policy if exists lc_pagos_ver on storage.objects;
 create policy lc_comprobantes_ver on storage.objects for select to authenticated
-  using (bucket_id = 'comprobantes' and (storage.foldername(name))[1] = (select privado.mi_negocio())::text);
+  using (bucket_id = 'comprobantes' and (storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x));
 -- El dueño sube la foto del comprobante de un pago que recibió (carpeta <negocio>/pagos/)
 create policy lc_comprobantes_subir on storage.objects for insert to authenticated
-  with check (bucket_id = 'comprobantes' and (storage.foldername(name))[1] = (select privado.mi_negocio())::text and (storage.foldername(name))[2] = 'pagos');
+  with check (bucket_id = 'comprobantes' and (storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x) and (storage.foldername(name))[2] = 'pagos');
 create policy lc_logos_ver on storage.objects for select to authenticated
-  using (bucket_id = 'logos' and (storage.foldername(name))[1] = (select privado.mi_negocio())::text);
+  using (bucket_id = 'logos' and (storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x));
 create policy lc_logos_subir on storage.objects for insert to authenticated
-  with check (bucket_id = 'logos' and (storage.foldername(name))[1] = (select privado.mi_negocio())::text
+  with check (bucket_id = 'logos' and (storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x)
     and (select privado.mi_rol()) = 'dueno' and (select privado.mi_premium()));
 create policy lc_logos_cambiar on storage.objects for update to authenticated
-  using (bucket_id = 'logos' and (storage.foldername(name))[1] = (select privado.mi_negocio())::text and (select privado.mi_rol()) = 'dueno');
+  using (bucket_id = 'logos' and (storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x) and (select privado.mi_rol()) = 'dueno');
 create policy lc_logos_borrar on storage.objects for delete to authenticated
-  using (bucket_id = 'logos' and (storage.foldername(name))[1] = (select privado.mi_negocio())::text and (select privado.mi_rol()) = 'dueno');
+  using (bucket_id = 'logos' and (storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x) and (select privado.mi_rol()) = 'dueno');
 create policy lc_pagos_subir on storage.objects for insert to authenticated
-  with check (bucket_id = 'pagos' and (storage.foldername(name))[1] = (select privado.mi_negocio())::text and (select privado.mi_rol()) = 'dueno');
+  with check (bucket_id = 'pagos' and (storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x) and (select privado.mi_rol()) = 'dueno');
 create policy lc_pagos_ver on storage.objects for select to authenticated
-  using (bucket_id = 'pagos' and ((storage.foldername(name))[1] = (select privado.mi_negocio())::text or (select privado.es_admin())));
+  using (bucket_id = 'pagos' and ((storage.foldername(name))[1] in (select x::text from privado.mis_negocios() x) or (select privado.es_admin())));
 
 -- =====================================================================
 --  TIEMPO REAL Y TAREAS PROGRAMADAS
@@ -3181,7 +3215,7 @@ begin
     'Billeteras', coalesce((select jsonb_agg(x order by x.creada) from (select n.nombre, u.email as correo, n.rubro, n.whatsapp, privado.estado_plan(n.id) as plan,
         n.premium_hasta as pro_hasta, n.prueba_hasta, n.estado, n.ultimo_uso, n.creado as creada,
         (select count(*) from public.clientes c where c.negocio = n.id and c.estado <> 'borrado') as clientes
-      from public.negocios n left join auth.users u on u.id = n.dueno where n.estado <> 'eliminado') x), '[]'::jsonb),
+      from public.negocios n left join auth.users u on u.id = n.dueno where n.de is null and n.estado <> 'eliminado') x), '[]'::jsonb),
     'Pagos de Pro', coalesce((select jsonb_agg(x order by x.fecha) from (select s.creado as fecha, n.nombre as billetera, s.monto, s.estado, s.cupon,
         s.revisado_at as revisado, (s.comprobante_path is not null) as con_comprobante
       from public.solicitudes_pago s left join public.negocios n on n.id = s.negocio) x), '[]'::jsonb),
@@ -3220,7 +3254,7 @@ grant execute on function public.borrar_avisos(bigint), public.soporte_borrar(),
 create or replace function public.cfx_yo() returns jsonb language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce(
     (select jsonb_build_object('id', auth.uid(), 'email', u.email, 'nombre', n.nombre, 'premium_hasta', n.premium_hasta, 'creado', n.creado, 'rol', 'negocio')
-       from public.negocios n join auth.users u on u.id = n.dueno where n.dueno = auth.uid() and n.estado <> 'eliminado' limit 1),
+       from public.negocios n join auth.users u on u.id = n.dueno where n.dueno = auth.uid() and n.de is null and n.estado <> 'eliminado' limit 1),
     (select jsonb_build_object('id', u.id, 'email', u.email, 'nombre', '', 'creado', u.created_at, 'rol', case when privado.es_admin() then 'admin' else 'otro' end)
        from auth.users u where u.id = auth.uid()))
 $$;
@@ -3228,7 +3262,7 @@ create or replace function public.cfx_dar_premium(p_cuenta uuid, p_rol text, p_d
 declare n record;
 begin
   update public.negocios set premium_hasta = greatest(coalesce(premium_hasta, now()), now()) + make_interval(days => p_dias), activado = true, en_prueba = false
-  where dueno = p_cuenta and estado <> 'eliminado' returning id, premium_hasta into n;
+  where dueno = p_cuenta and de is null and estado <> 'eliminado' returning id, premium_hasta into n;
   if n.id is null then raise exception 'La cuenta no tiene billetera'; end if;
   perform privado.aplicar_plan(n.id);
   return n.premium_hasta;
@@ -3253,14 +3287,14 @@ language sql stable security definer set search_path = public, pg_temp as $$
     (select coalesce(jsonb_agg(jsonb_build_object('id', n.dueno, 'email', coalesce(n.correo, ''), 'nombre', n.nombre, 'rol', 'negocio',
         'premium_hasta', case when n.premium_hasta > now() then n.premium_hasta end, 'creado', n.creado, 'suspendido', n.estado = 'suspendido') order by n.creado desc), '[]'::jsonb)
      from (select x.*, u.email::text as correo from public.negocios x left join auth.users u on u.id = x.dueno
-           where x.estado <> 'eliminado' and (coalesce(p_q, '') = '' or x.nombre ilike '%' || p_q || '%' or coalesce(u.email::text, '') ilike '%' || p_q || '%')
+           where x.de is null and x.estado <> 'eliminado' and (coalesce(p_q, '') = '' or x.nombre ilike '%' || p_q || '%' or coalesce(u.email::text, '') ilike '%' || p_q || '%')
            order by x.creado desc limit 300) n) end
 $$;
 create or replace function public.cfx_quitar_premium(p_cuenta uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v uuid;
 begin
-  update public.negocios set premium_hasta = null where dueno = p_cuenta and estado <> 'eliminado' returning id into v;
+  update public.negocios set premium_hasta = null where dueno = p_cuenta and de is null and estado <> 'eliminado' returning id into v;
   if v is not null then perform privado.aplicar_plan(v); end if;
 end $$;
 revoke all on function public.cfx_cuentas_app(text, text), public.cfx_quitar_premium(uuid) from public, anon, authenticated;
@@ -3306,7 +3340,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
     jsonb_build_object('k', 'logo', 't', 'Tu logo', 'd', 'Se ve en los comprobantes que envías.', 'ir', 'app/#ajustes', 'ok', n.logo_url is not null),
     jsonb_build_object('k', 'cliente', 't', 'Tu primer cliente', 'd', 'Anota a quien te debe o te paga en cuotas.', 'ir', 'app/#clientes/nuevo',
       'ok', exists (select 1 from public.clientes c where c.negocio = n.id)))
-  from public.negocios n where n.dueno = auth.uid() and n.estado <> 'eliminado' limit 1), '[]'::jsonb)
+  from public.negocios n where n.dueno = auth.uid() and n.de is null and n.estado <> 'eliminado' limit 1), '[]'::jsonb)
 $$;
 
 -- >>> CFX núcleo (no editar aquí: se copia de saas/nucleo/sql con sincronizar.py)
@@ -17399,7 +17433,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare n record;
 begin
   update public.negocios set prueba_hasta = greatest(coalesce(prueba_hasta, now()), now()) + make_interval(days => p_dias)
-  where dueno = p_cuenta and estado <> 'eliminado' returning id, prueba_hasta into n;
+  where dueno = p_cuenta and de is null and estado <> 'eliminado' returning id, prueba_hasta into n;
   if n.id is null then raise exception 'La cuenta no tiene billetera'; end if;
   insert into privado.pruebas_usadas (email_hash) select privado.sha(lower(u.email)) from auth.users u where u.id = p_cuenta and u.email is not null on conflict do nothing;
   perform privado.aplicar_plan(n.id);
@@ -17416,7 +17450,7 @@ revoke all on function public.cfx_negocio_dueno_app(uuid) from public, anon, aut
 -- Ganchos del núcleo: el negocio es la billetera (dueño o ayudante); Premium = Pro de la billetera.
 create or replace function public.cfx_negocio_de_cuenta(u uuid) returns uuid
 language sql stable security definer set search_path = public, pg_temp as $$
-  select m.negocio from public.miembros m join public.negocios n on n.id = m.negocio where m.usuario = u and m.activo and n.estado <> 'eliminado' limit 1
+  select m.negocio from public.miembros m join public.negocios n on n.id = m.negocio where m.usuario = u and m.activo and n.de is null and n.estado <> 'eliminado' limit 1
 $$;
 create or replace function public.cfx_es_premium(n uuid) returns boolean
 language sql stable security definer set search_path = public, pg_temp as $$ select privado.es_premium(n) $$;
@@ -17561,7 +17595,12 @@ declare n uuid := privado.mi_negocio(); t text;
 begin
   perform privado.modulo_o_error('contador');
   if privado.mi_rol() <> 'dueno' then raise exception 'Solo el dueño'; end if;
-  t := public.cfx_contador_link(p_on);
+  if privado.raiz(n) <> n then  -- G239 👛 billetera extra: su propio link
+    if not public.cfx_modulo_de('contador', n) then raise exception 'El link para el contador es solo de tu billetera principal'; end if;
+    if not coalesce(p_on, false) then delete from public.cfx_contador where negocio = n;
+    else insert into public.cfx_contador (negocio, token) values (n, privado.codigo(24)) on conflict (negocio) do nothing; end if;
+    t := (select c.token from public.cfx_contador c where c.negocio = n);
+  else t := public.cfx_contador_link(p_on); end if;
   update public.negocios set contador_token = t where id = n;
   return t;
 end $$;
@@ -17835,7 +17874,7 @@ declare c record; r record; k int := 0; hoy date := privado.hoy(); ng record;
 begin
   for c in select cl.*, n.nombre neg_nombre from public.clientes cl join public.negocios n on n.id = cl.negocio
     where n.estado = 'activo' and cl.estado not in ('borrado', 'archivado') and cl.saldo > 0 and cl.prox_venc between hoy and hoy + 1
-      and coalesce(cl.aviso_auto, date '2000-01-01') < hoy and public.cfx_modulo_de('aviso_vence', cl.negocio)
+      and coalesce(cl.aviso_auto, date '2000-01-01') < hoy and public.cfx_modulo_de('aviso_vence', privado.raiz(cl.negocio))
       and exists (select 1 from public.push_subs s where s.cliente = cl.id) limit 2000 loop
     select * into r from privado.cobro_permitido(c.id);
     if not r.ok then continue; end if;
@@ -17847,7 +17886,7 @@ begin
   end loop;
   -- Resumen al dueño (1 vez al día): quiénes vencen hoy, para cobrarles con un toque.
   for ng in select n.id, n.dueno, count(*) q, sum(cl.saldo) t from public.negocios n join public.clientes cl on cl.negocio = n.id
-    where n.estado = 'activo' and cl.estado not in ('borrado', 'archivado') and cl.saldo > 0 and cl.prox_venc = hoy and public.cfx_modulo_de('aviso_vence', n.id)
+    where n.estado = 'activo' and cl.estado not in ('borrado', 'archivado') and cl.saldo > 0 and cl.prox_venc = hoy and public.cfx_modulo_de('aviso_vence', privado.raiz(n.id))
       and coalesce(n.aviso_vence_at, date '2000-01-01') < hoy group by n.id, n.dueno loop
     update public.negocios set aviso_vence_at = hoy where id = ng.id;
     perform privado.avisar_usuario(ng.dueno, '🔔 Hoy vencen ' || ng.q || case when ng.q = 1 then ' cuenta' else ' cuentas' end,
@@ -17970,7 +18009,9 @@ revoke all on function public.cfx_arriendos_caja_app(uuid, int, text, text) from
 -- ---------- G195 🧩 MÓDULOS COMERCIALES: las fichas de Billetera en el registro del núcleo (CM → Control → 🧩 Módulos) ----------
 -- Se registran 1 vez (insert … on conflict do nothing: lo que Josué edite en el CM nunca se pisa). Orden = el de la lista.
 -- G233: ninguno viene con el Pro. Módulo nuevo: agregarlo al final de la lista (llega APAGADO, de pago, con el precio general).
-do $$ begin perform public.cfx_modulos_fichas(array['acuerdo', 'contador', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'cierre_caja', 'aviso_vence', 'estudio', 'suscripciones', 'ia', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas']); end $$;  -- G209 f: + 💬 ofertas (llega APAGADO)  -- G209 e: + 📅 arriendos (llega APAGADO)  -- G209 d: + 🛡️ garantias, 📋 ficha, 📏 tallas (llegan APAGADOS) · G208: + 🧠 ia (llega APAGADO) · G209 c: + 📦 encargos (llega APAGADO)
+do $$ begin perform public.cfx_modulos_fichas(array['acuerdo', 'contador', 'escalonado', 'gastos_fijos', 'cuentas_pagar', 'cierre_caja', 'aviso_vence', 'estudio', 'suscripciones', 'ia', 'encargos', 'garantias', 'ficha', 'tallas', 'arriendos', 'ofertas']);
+  -- G239 👛 propio de Billetera (nombre y detalle van aquí; llega APAGADO: se prende en CM → 🧩 Módulos)
+  perform public.cfx_modulo_registrar('{"clave": "billeteras", "nombre": "👛 Varias billeteras", "detalle": "Una para la feria, otra personal, otra para tu negocio: cada una con su caja, clientes y productos. Cambias con un toque.", "orden": 170}'::jsonb); end $$;  -- G209 f: + 💬 ofertas (llega APAGADO)  -- G209 e: + 📅 arriendos (llega APAGADO)  -- G209 d: + 🛡️ garantias, 📋 ficha, 📏 tallas (llegan APAGADOS) · G208: + 🧠 ia (llega APAGADO) · G209 c: + 📦 encargos (llega APAGADO)
 -- G216 🙈 No calzan con cobranza: ocultos de fábrica (no se borran; quien los tiene o los usó los sigue viendo). Josué los muestra en CM → 🧩 Módulos → 👁️ Mostrar.
 do $$ begin perform public.cfx_modulos_ocultos_fabrica(array['ficha', 'tallas', 'ofertas', 'arriendos', 'garantias']); end $$;
 -- G210 🚀 Clasificación de fábrica de esta app (solo PROPUESTA: la aplica Josué con 🧹 en CM → 🧩 Módulos → 🚀 Lanzamientos; nada cambia solo).
@@ -17979,7 +18020,7 @@ create or replace function public.cfx_modulos_plan_app() returns jsonb
 language sql immutable set search_path = '' as $$
   select '{"free": ["acuerdo", "contador"],
           "premio": [],
-          "espera": ["aviso_vence", "cierre_caja", "escalonado", "gastos_fijos", "cuentas_pagar", "suscripciones", "estudio", "garantias", "encargos", "ficha", "ofertas", "arriendos", "tallas", "ia"],
+          "espera": ["billeteras", "aviso_vence", "cierre_caja", "escalonado", "gastos_fijos", "cuentas_pagar", "suscripciones", "estudio", "garantias", "encargos", "ficha", "ofertas", "arriendos", "tallas", "ia"],
           "notas": {"ficha": "Calza poco con cobranza: va al final de la lista.", "ofertas": "Calza poco con cobranza: va al final de la lista.", "arriendos": "Calza poco con cobranza: va al final de la lista.", "tallas": "Calza poco con cobranza: va al final de la lista."}}'::jsonb
 $$;
 revoke all on function public.cfx_modulos_plan_app() from public, anon, authenticated;
@@ -18062,12 +18103,12 @@ revoke all on function public.cfx_ref_dias_app(int) from public, anon, authentic
 create or replace function public.cfx_dominio_negocio_app() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('negocio', n.id::text, 'ruta', 'app/', 'nombre', n.nombre)
-  from public.negocios n where n.dueno = auth.uid() and n.estado = 'activo' $$;
+  from public.negocios n where n.dueno = auth.uid() and n.de is null and n.estado = 'activo' $$;
 revoke all on function public.cfx_dominio_negocio_app() from public, anon, authenticated;
 
 -- ---------- G218 🧠 Asistente (núcleo sql/ia.sql): números en vivo para responder y predecir ----------
 -- ventas = ingresos de la Caja · fiado y abonos aparte (así cuadra con la pantalla de Caja). Lo anulado no cuenta. Ven los números el dueño y sus ayudantes, igual que en Caja.
-create or replace function public.cfx_ia_datos_app(n uuid, u uuid)  returns jsonb
+create or replace function privado.ia_datos(n uuid, u uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('palabra', 'ingresos',
     'dias', coalesce((select jsonb_agg(jsonb_build_object('f', d.f, 'm', d.m, 'n', d.n, 'gasto', d.g, 'fiado', d.fi, 'abono', d.ab) order by d.f) from (
@@ -18091,7 +18132,11 @@ language sql stable security definer set search_path = '' as $$
     'deuda_total', (select coalesce(sum(saldo), 0) from public.clientes where negocio = $1 and estado <> 'borrado' and saldo > 0))
   where exists (select 1 from public.miembros m where m.usuario = $2 and m.negocio = $1 and m.activo)
 $$;
-revoke all on function public.cfx_ia_datos_app(uuid, uuid) from public, anon, authenticated;
+-- G239 👛 La persona que pregunta ve los números de la billetera que tiene abierta; el análisis de la noche, los de la principal.
+create or replace function public.cfx_ia_datos_app(n uuid, u uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select privado.ia_datos(case when $2 = auth.uid() then coalesce(privado.mi_negocio(), $1) else $1 end, $2) $$;
+revoke all on function public.cfx_ia_datos_app(uuid, uuid), privado.ia_datos(uuid, uuid) from public, anon, authenticated;
 create or replace function public.cfx_nota_aviso_app(u uuid, texto text) returns void
 language sql security definer set search_path = '' as $$ select privado.avisar_usuario($1, '⏰ Recordatorio', left($2, 240), 'app/#inicio', true) $$;
 revoke all on function public.cfx_nota_aviso_app(uuid, text) from public, anon, authenticated;
@@ -18099,3 +18144,79 @@ revoke all on function public.cfx_nota_aviso_app(uuid, text) from public, anon, 
 -- G229 · 3 combos: 🌱 Básico · ⭐ Normal · 💎 Pro (antes 💎 Completo; trae todos los módulos + el plan pagado, mismo precio). Solo si sigue el nombre de fábrica.
 update public.cfx_config set valor = jsonb_set(jsonb_set(valor, '{packs,completo,nombre}', '"💎 Pro"'), '{packs,completo,detalle}', '"Todos los módulos, también los nuevos, y el plan Pro"')
 where clave = 'modulos_venta' and valor #>> '{packs,completo,nombre}' = '💎 Completo';
+
+-- ---------- G239 👛 VARIAS BILLETERAS (módulo 'billeteras'; js/app.js vBilleteras) ----------
+-- Cada una es un negocio completo (caja, clientes, productos, categorías, cierres…). El plan y los módulos se pagan una vez, en la principal.
+-- Crear exige el módulo; abrir, cambiar el nombre y archivar las que ya existen, no (nada se pierde si el módulo vence).
+-- Plan y estado de la principal → sus extras.
+create or replace function privado.billeteras_igualar_t() returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  update public.negocios set premium_hasta = new.premium_hasta, prueba_hasta = new.prueba_hasta, en_prueba = new.en_prueba, activado = new.activado,
+    estado = new.estado, motivo_suspension = new.motivo_suspension, eliminar_desde = new.eliminar_desde where de = new.id;
+  return null;
+end $$;
+drop trigger if exists billeteras_igualar on public.negocios;
+create trigger billeteras_igualar after update of premium_hasta, prueba_hasta, en_prueba, activado, estado, motivo_suspension, eliminar_desde on public.negocios
+  for each row when (new.de is null) execute function privado.billeteras_igualar_t();
+
+-- La principal de quien llama, solo si es el dueño.
+create or replace function privado.mi_principal() returns uuid language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v uuid;
+begin
+  if auth.uid() is null then perform privado.fallo('Tu sesión terminó. Ingresa de nuevo.', 'SESION'); end if;
+  select id into v from public.negocios where dueno = auth.uid() and de is null and estado = 'activo';
+  if v is null then perform privado.fallo('Solo el dueño puede manejar las billeteras.'); end if;
+  return v;
+end $$;
+
+create or replace function public.mis_billeteras() returns jsonb language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare p uuid := privado.mi_principal(); m0 timestamptz := (date_trunc('month', privado.hoy())::timestamp) at time zone 'America/Santiago';
+begin
+  return jsonb_build_object('puede', public.cfx_modulo_de('billeteras', p), 'max', 10, 'lista', (
+    select jsonb_agg(jsonb_build_object('id', n.id, 'nombre', n.nombre, 'rubro', n.rubro, 'color', n.color, 'principal', n.de is null, 'archivada', n.archivada_at is not null,
+      'entro', (select coalesce(sum(k.monto), 0) from public.caja k where k.negocio = n.id and k.tipo = 'ingreso' and k.anulado_at is null and k.fecha >= m0)
+             + (select coalesce(sum(v.monto), 0) from public.movimientos v where v.negocio = n.id and v.tipo = 'abono' and v.anulado_at is null and v.fecha >= m0),
+      'salio', (select coalesce(sum(k.monto), 0) from public.caja k where k.negocio = n.id and k.tipo = 'gasto' and k.anulado_at is null and k.fecha >= m0))
+      order by n.de is not null, n.creado) from public.negocios n where n.id = p or n.de = p));
+end $$;
+
+create or replace function public.billetera_crear(p_nombre text, p_rubro text default 'otro') returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
+declare p uuid := privado.mi_principal(); b public.negocios; v uuid; q int; v_nom text := privado.limpio(p_nombre, 50);
+begin
+  select * into b from public.negocios where id = p for update;  -- dos toques a la vez no pasan el máximo
+  if not public.cfx_modulo_de('billeteras', p) then perform privado.fallo('Activa el módulo 👛 Varias billeteras en Más → 🛒 Adquirir módulos'); end if;
+  if v_nom is null or char_length(v_nom) < 2 then perform privado.fallo('Ponle un nombre de 2 a 50 letras'); end if;
+  if coalesce(p_rubro, 'otro') not in ('almacen','feria','catalogo','emprendimiento','servicios','educacion','club','personal','otro') then perform privado.fallo('Rubro inválido'); end if;
+  if exists (select 1 from public.negocios where (id = p or de = p) and archivada_at is null and privado.norm(nombre) = privado.norm(v_nom)) then perform privado.fallo('Ya tienes una billetera con ese nombre'); end if;
+  select count(*) into q from public.negocios where de = p;
+  if q >= 9 then perform privado.fallo('El máximo es 10 billeteras (cuentan las archivadas)'); end if;
+  perform privado.limitar('billetera:' || p, 10, 3600);
+  insert into public.negocios (dueno, de, nombre, rubro, color, whatsapp, banco, venc_defecto, link_pago, links_pago, premium_hasta, prueba_hasta, en_prueba, activado, plan_aplicado, estado)
+  values (b.dueno, p, v_nom, coalesce(p_rubro, 'otro'), (array['#0d9488','#7c3aed','#ea580c','#2563eb','#db2777','#65a30d','#0891b2','#b45309','#4f46e5'])[q + 1],
+    b.whatsapp, b.banco, b.venc_defecto, b.link_pago, b.links_pago, b.premium_hasta, b.prueba_hasta, b.en_prueba, b.activado, b.plan_aplicado, 'activo') returning id into v;
+  insert into public.miembros (negocio, usuario, rol, nombre) values (v, b.dueno, 'dueno', v_nom);
+  perform privado.auditar(v, 'billetera_crear', null);
+  return v;
+end $$;
+
+create or replace function public.billetera_nombre(p_id uuid, p_nombre text) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare p uuid := privado.mi_principal(); v_nom text := privado.limpio(p_nombre, 50);
+begin
+  if v_nom is null or char_length(v_nom) < 2 then perform privado.fallo('Ponle un nombre de 2 a 50 letras'); end if;
+  update public.negocios set nombre = v_nom where id = p_id and (id = p or de = p);
+  if not found then perform privado.fallo('Billetera no encontrada'); end if;
+  update public.miembros set nombre = v_nom where negocio = p_id and rol = 'dueno';
+end $$;
+
+-- Archivar = deja de verse y de recibir avisos; no se borra nada y se puede volver a abrir.
+create or replace function public.billetera_archivar(p_id uuid, p_si boolean) returns void language plpgsql security definer set search_path = public, pg_temp as $$
+declare p uuid := privado.mi_principal();
+begin
+  if p_id = p then perform privado.fallo('La billetera principal no se archiva'); end if;
+  update public.negocios set archivada_at = case when p_si then coalesce(archivada_at, now()) end where id = p_id and de = p;
+  if not found then perform privado.fallo('Billetera no encontrada'); end if;
+  perform privado.auditar(p_id, case when p_si then 'billetera_archivar' else 'billetera_abrir' end, null);
+end $$;
+revoke all on function public.mis_billeteras(), public.billetera_crear(text, text), public.billetera_nombre(uuid, text), public.billetera_archivar(uuid, boolean),
+  privado.mi_principal(), privado.billeteras_igualar_t() from public, anon, authenticated;
+grant execute on function public.mis_billeteras(), public.billetera_crear(text, text), public.billetera_nombre(uuid, text), public.billetera_archivar(uuid, boolean) to authenticated;

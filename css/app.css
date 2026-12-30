@@ -423,3 +423,10 @@ label:not(.check) > input[type=checkbox] { vertical-align: -4px; }
 @media (max-width: 360px) { html.grande .item { font-size: .82em; } }
 /* G228 parte 6: el margen lateral iba dos veces (.app y main): las tarjetas quedaban más angostas que en las otras 5. */
 @media (max-width: 360px) { html .app > main#vista { padding-inline: 0 !important; } }  /* !important: el núcleo (tema.css) lo pone así */
+
+/* G239 👛 Varias billeteras: nombre de arriba que abre el cambio, y la fila de cada una. La clase tit-marca evita que la cabecera del núcleo esconda el botón (cfx-cab-extra). */
+.tit-bill { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; padding: 0 12px; font: inherit; color: inherit; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 999px; cursor: pointer; }
+.punto-bill { width: 10px; height: 10px; border-radius: 50%; background: var(--marca); flex: none; }
+.fila-bill { display: flex; align-items: center; gap: 12px; padding: 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; }
+.fila-bill:disabled { cursor: default; opacity: 1; }
+.fila-bill .nom, .fila-bill .sub { display: block; }
