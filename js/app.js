@@ -1995,7 +1995,8 @@
   }
 
   // G240: días que la persona abrió o cerró a mano en el mes a la vista (al anular o editar, la lista se repinta y no se le cierran).
-  let cjTocados = { de: '', dias: {} };
+  // También guarda el chip elegido (rango: '7' · 'mes' · 'dia') y el día de "Elegir día".
+  let cjTocados = { de: '', dias: {}, rango: '', dia: '' };
   // Una fila plegable de Caja: el detalle se arma recién al abrirla. clave = lo que se recuerda en cjTocados.
   function plegable(clase, clave, abre, resumen, detalle, datos) {
     const cuerpo = el('div', { class: 'cuerpo' }), abierto = clave in cjTocados.dias ? cjTocados.dias[clave] : abre;
@@ -2046,7 +2047,8 @@
     const maxG = Math.max(1, ...gastos.map((x) => x.monto)), maxI = Math.max(1, ...ingresos.map((x) => x.monto), rc.cobros);
     const esMesActual = m0 === mesISO(hoyISO());
     const movs = el('div', { class: 'lista', id: 'cjMovs' }), barraCj = el('div');
-    const deCj = S.k + ' ' + m0; if (cjTocados.de !== deCj) cjTocados = { de: deCj, dias: {} };
+    const deCj = S.k + ' ' + m0; if (cjTocados.de !== deCj) cjTocados = { de: deCj, dias: {}, rango: esMesActual ? '7' : 'mes', dia: '' };
+    if (!esMesActual && cjTocados.rango === '7') cjTocados.rango = 'mes';  // cambió el mes con la app abierta
     const pend = cola().filter((x) => x.k === 'caja');
     // QA 1.8.30: barra universal (modo datos) sobre los movimientos del mes: tipo, categoría (todas), medio y orden.
     const [[catG, catI], cerr] = await Promise.all([Promise.all([categoriasDe('gasto'), categoriasDe('ingreso')]).catch(() => [[], []]), filas.length ? diasCerrados() : null]);
@@ -2062,9 +2064,30 @@
     else if (!filasV.length) movs.append(el('div', { class: 'vacio' }, 'Ningún movimiento coincide.'));
     pend.forEach((k) => movs.append(el('div', { class: 'item', style: 'cursor:default' }, el('div', { class: 'crece' }, el('div', { class: 'nom' }, k.categoria), el('div', { class: 'sub' }, '⏳ Por subir')),
       el('div', { class: 'monto ' + (k.tipo === 'ingreso' ? 'verde' : 'rojo') }, (k.tipo === 'ingreso' ? '+' : '−') + pesos(k.monto)))));
-    // G240: agrupados por día; el más reciente parte abierto.
-    porDias(filasV).forEach((x, i) => movs.append(filaDia(x, i === 0, cerr && cerr[x.dia])));
+    // G240: agrupados por día, solo los del chip elegido; el más reciente parte abierto.
+    const dias = porDias(filasV).filter((x) => enRango(x.dia));
+    dias.forEach((x, i) => movs.append(filaDia(x, i === 0, cerr && cerr[x.dia])));
+    if (filasV.length && !dias.length) movs.append(el('div', { class: 'vacio', id: 'cjSinRango' }, el('span', { class: 'ico' }, '📆'),
+      cjTocados.rango === '7' ? 'Sin movimientos en los últimos 7 días.' : 'Sin movimientos este día.',
+      el('div', { class: 'mt' }, el('button', { class: 'btn chico', type: 'button', onclick: () => elegirRango('mes') }, 'Ver todo el mes'))));
     };
+    // G240: qué días se ven. "7 días" cuenta hoy y no se sale del mes a la vista; "Elegir día" parte en el último con movimientos.
+    const hoyCj = hoyISO(), desde7 = sumarDias(hoyCj, -6), finMes = sumarDias(mesMas(m0, 1), -1), topeCj = finMes < hoyCj ? finMes : hoyCj;
+    const enRango = (d) => (cjTocados.rango === '7' ? d >= desde7 : cjTocados.rango === 'dia' ? d === cjTocados.dia : true);
+    const elegirDia = (d) => { cjTocados.dia = d; delete cjTocados.dias[d]; };  // el día elegido se muestra abierto aunque antes se haya cerrado a mano
+    const diaCj = el('input', { id: 'cjElige', type: 'date', min: m0, max: topeCj, 'aria-label': 'Elegir día', onchange: () => {
+      const d = diaCj.value;
+      if (!esDia(d) || d < m0 || d > topeCj) { diaCj.value = cjTocados.dia; if (d) toast('Elige un día de ' + mesTexto(m0).toLowerCase() + (topeCj === hoyCj ? ', hasta hoy' : '')); return; }
+      elegirDia(d); pintarCj(); } });
+    const cajaDiaCj = el('div', { class: 'mb' }, diaCj);
+    const chipsRango = [['7', '7 días'], ['mes', 'Todo el mes'], ['dia', 'Elegir día']].filter(([v]) => v !== '7' || esMesActual)
+      .map(([v, t]) => el('button', { class: 'chip', type: 'button', 'data-rango': v, onclick: () => elegirRango(v) }, t));
+    const marcarRango = () => {
+      chipsRango.forEach((b) => { const si = b.dataset.rango === cjTocados.rango; b.classList.toggle('activo', si); b.setAttribute('aria-pressed', String(si)); });
+      cajaDiaCj.hidden = cjTocados.rango !== 'dia'; diaCj.value = cjTocados.dia;
+    };
+    const elegirRango = (v) => { cjTocados.rango = v; if (v === 'dia') elegirDia(cjTocados.dia || porDias(filas)[0].dia); marcarRango(); pintarCj(); };
+    marcarRango();
     if (window.CFX_FILTRO) fxCj = CFX_FILTRO.montar(barraCj, { buscar: 'Buscar movimiento…', clave: 'bil-caja',
       grupos: [{ k: 'tipo', t: 'Tipo', op: [['ingreso', 'Ingreso'], ['gasto', 'Gasto'], ['cobro', 'Cobro de deuda']] }, { k: 'cat', t: 'Categoría', todos: 'Todas', op: opCat, auto: true },
         { k: 'medio', t: 'Medio', op: [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['otro', 'Otro']], auto: true }],
@@ -2104,6 +2127,7 @@
           !ingresos.length && !rc.cobros ? el('p', { class: 'sutil' }, 'Sin ingresos este mes.') : null,
           rc.fiado ? el('p', { class: 'sutil mt' }, 'Además fiaste ' + pesos(rc.fiado) + ' este mes (plata por cobrar).') : null)),
       el('div', { class: 'fila entre mt' }, el('h3', { style: 'margin:0' }, 'Movimientos'), el('button', { class: 'btn chico', type: 'button', onclick: gestionarCategorias }, '🏷️ Categorías')),
+      filas.length ? el('div', { class: 'mt' }, el('div', { class: 'chips', id: 'cjRango', role: 'group', 'aria-label': 'Qué días ver' }, chipsRango), cajaDiaCj) : null,
       el('div', { class: 'mt' }, barraCj, movs));
   }
 
