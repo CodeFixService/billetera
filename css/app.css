@@ -96,6 +96,13 @@ small, .sutil { color: var(--texto-2); font-size: .85em; }
 .item .nom { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item .sub { font-size: .82em; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .item .monto { font-weight: 800; text-align: right; white-space: nowrap; }
+/* G240: Caja del mes, movimientos plegados por día */
+.dia-mov > summary, .dia-anul > summary { list-style: none; }
+.dia-mov > summary::-webkit-details-marker, .dia-anul > summary::-webkit-details-marker { display: none; }
+.dia-mov > summary::before, .dia-anul > summary::before { content: '▸'; color: var(--texto-2); }
+.dia-mov[open] > summary::before, .dia-anul[open] > summary::before { content: '▾'; }
+.dia-mov[open] > .cuerpo { border-bottom: 1px solid var(--borde); }
+.dia-mov:last-child:not([open]) > summary, .dia-mov:last-child > .cuerpo { border-bottom: 0; }
 .vacio { text-align: center; padding: 28px 16px; color: var(--texto-2); }
 .vacio .ico { font-size: 2.2em; display: block; margin-bottom: 6px; }
 

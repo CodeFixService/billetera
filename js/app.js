@@ -1994,6 +1994,38 @@
     return x ? Object.fromEntries((x.historial || []).map((h) => [h.dia, h])) : null;
   }
 
+  // G240: días que la persona abrió o cerró a mano en el mes a la vista (al anular o editar, la lista se repinta y no se le cierran).
+  let cjTocados = { de: '', dias: {} };
+  // Una fila plegable de Caja: el detalle se arma recién al abrirla. clave = lo que se recuerda en cjTocados.
+  function plegable(clase, clave, abre, resumen, detalle, datos) {
+    const cuerpo = el('div', { class: 'cuerpo' }), abierto = clave in cjTocados.dias ? cjTocados.dias[clave] : abre;
+    const llenar = () => { if (!cuerpo.childNodes.length) cuerpo.append(...detalle()); };
+    const d = el('details', { class: clase, open: abierto, ...datos, ontoggle: () => { if (d.open) llenar(); } },
+      el('summary', { class: 'item', onclick: () => { cjTocados.dias[clave] = !d.open; } }, resumen), cuerpo);
+    if (abierto) llenar();
+    return d;
+  }
+  // Un día del mes: fecha, cuántos movimientos y total (entró menos salió, sin anulados). Los anulados van al final, plegados.
+  function filaDia(x, abre, cerrado) {
+    const total = x.entra - x.sale, n = x.vivos.length;
+    return plegable('dia-mov', x.dia, abre, [
+      el('div', { class: 'crece' }, el('div', { class: 'nom' }, diaCorto(x.dia)), el('div', { class: 'sub' }, n + (n === 1 ? ' movimiento' : ' movimientos'))),
+      cerrado ? el('span', { class: 'tag verde', title: 'Día cerrado' }, '🔒') : null,
+      el('div', { class: 'monto ' + (total >= 0 ? 'verde' : 'rojo') }, pesos(total))],
+    () => [...x.vivos.map((k) => filaCaja(k, true)),
+      x.anulados.length ? plegable('dia-anul', x.dia + ' anulados', false, el('div', { class: 'crece sutil' }, 'Anulados (' + x.anulados.length + ')'), () => x.anulados.map((k) => filaCaja(k, true))) : null,
+      el('a', { class: 'btn texto ancho', href: '#caja/' + x.dia, style: 'text-decoration:none' }, 'Ver día ›')].filter(Boolean),
+    { 'data-dia': x.dia });
+  }
+  // Agrupa por día, del más reciente al más antiguo. Un día que solo tiene anulados también aparece (total $0).
+  function porDias(filas) {
+    const g = {};
+    filas.forEach((k) => { const d = fechaISO(k.fecha), x = g[d] || (g[d] = { dia: d, entra: 0, sale: 0, vivos: [], anulados: [] });
+      if (k.anulado_at) { x.anulados.push(k); return; }
+      if (k.cobro || k.tipo === 'ingreso') x.entra += k.monto; else x.sale += k.monto; x.vivos.push(k); });
+    return Object.values(g).sort((x, y) => (x.dia < y.dia ? 1 : -1));
+  }
+
   async function vCaja(mes) {
     if (esDia(mes)) return vCajaDia(mes);
     if (!mes && local.get('lc-caja-modo', 'mes') === 'dia') return vCajaDia(hoyISO());
@@ -2013,10 +2045,12 @@
     const gastos = rc.por_categoria.filter((x) => x.tipo === 'gasto'), ingresos = rc.por_categoria.filter((x) => x.tipo === 'ingreso');
     const maxG = Math.max(1, ...gastos.map((x) => x.monto)), maxI = Math.max(1, ...ingresos.map((x) => x.monto), rc.cobros);
     const esMesActual = m0 === mesISO(hoyISO());
-    const movs = el('div', { class: 'lista' }), barraCj = el('div');
+    const movs = el('div', { class: 'lista', id: 'cjMovs' }), barraCj = el('div');
+    const deCj = S.k + ' ' + m0; if (cjTocados.de !== deCj) cjTocados = { de: deCj, dias: {} };
     const pend = cola().filter((x) => x.k === 'caja');
     // QA 1.8.30: barra universal (modo datos) sobre los movimientos del mes: tipo, categoría (todas), medio y orden.
-    const [catG, catI] = await Promise.all([categoriasDe('gasto'), categoriasDe('ingreso')]).catch(() => [[], []]);
+    const [[catG, catI], cerr] = await Promise.all([Promise.all([categoriasDe('gasto'), categoriasDe('ingreso')]).catch(() => [[], []]), filas.length ? diasCerrados() : null]);
+    if (!aqui()) return;
     const opCat = [...new Set([...catI, ...catG].map((x) => x.nombre))].map((n) => [n, n]);
     const accCj = { texto: (k) => [k.categoria, k.descripcion, k.medio, k.cobro && (cliente(k.cliente) || {}).nombre].filter(Boolean).join(' '), nombre: (k) => k.categoria || k.descripcion || '',
       fecha: (k) => k.fecha, tipo: (k) => (k.cobro ? 'cobro' : k.tipo), cat: (k) => (k.cobro ? '' : k.categoria), medio: (k) => k.medio || 'efectivo', monto: (k) => k.monto };
@@ -2028,8 +2062,8 @@
     else if (!filasV.length) movs.append(el('div', { class: 'vacio' }, 'Ningún movimiento coincide.'));
     pend.forEach((k) => movs.append(el('div', { class: 'item', style: 'cursor:default' }, el('div', { class: 'crece' }, el('div', { class: 'nom' }, k.categoria), el('div', { class: 'sub' }, '⏳ Por subir')),
       el('div', { class: 'monto ' + (k.tipo === 'ingreso' ? 'verde' : 'rojo') }, (k.tipo === 'ingreso' ? '+' : '−') + pesos(k.monto)))));
-    filasV.slice(0, 500).forEach((k) => movs.append(filaCaja(k)));
-    if (filasV.length > 500) movs.append(el('div', { class: 'vacio' }, 'Mostrando 500 de ' + filasV.length + '. Usa el buscador o la vista por día.'));
+    // G240: agrupados por día; el más reciente parte abierto.
+    porDias(filasV).forEach((x, i) => movs.append(filaDia(x, i === 0, cerr && cerr[x.dia])));
     };
     if (window.CFX_FILTRO) fxCj = CFX_FILTRO.montar(barraCj, { buscar: 'Buscar movimiento…', clave: 'bil-caja',
       grupos: [{ k: 'tipo', t: 'Tipo', op: [['ingreso', 'Ingreso'], ['gasto', 'Gasto'], ['cobro', 'Cobro de deuda']] }, { k: 'cat', t: 'Categoría', todos: 'Todas', op: opCat, auto: true },
@@ -2037,20 +2071,6 @@
       orden: [['', 'Recientes'], ['antiguo', 'Antiguos'], ['monto', 'Mayor monto']], alCambiar: () => { if (listoCj) pintarCj(); } });
     listoCj = true;
     pintarCj();
-    // G191: resumen por día del mes (lo que entró y salió cada día), tocar = ver y cerrar ese día.
-    const porDia = {};
-    filas.filter((k) => !k.anulado_at).forEach((k) => { const d = fechaISO(k.fecha), x = porDia[d] || (porDia[d] = { dia: d, entra: 0, sale: 0, n: 0 });
-      if (k.cobro || k.tipo === 'ingreso') x.entra += k.monto; else x.sale += k.monto; x.n++; });
-    const dias = Object.values(porDia).sort((x, y) => (x.dia < y.dia ? 1 : -1));
-    const cerr = dias.length ? await diasCerrados() : null;
-    if (!aqui()) return;
-    const listaDias = dias.length ? el('details', { class: 'tarjeta mb', id: 'cjDias', open: local.get('lc-caja-dias', true) || null, ontoggle: (e) => local.set('lc-caja-dias', e.target.open) },
-      el('summary', { style: 'cursor:pointer' }, el('strong', null, '📆 Día por día (' + dias.length + (dias.length === 1 ? ' día' : ' días') + ')')),
-      el('div', { class: 'lista mt' }, dias.map((x) => el('a', { class: 'item', href: '#caja/' + x.dia, style: 'color:inherit;text-decoration:none', 'data-dia': x.dia },
-        el('div', { class: 'crece' }, el('div', { class: 'nom' }, diaCorto(x.dia)),
-          el('div', { class: 'sub' }, 'Entró ' + pesos(x.entra) + ' · Salió ' + pesos(x.sale) + ' · ' + x.n + (x.n === 1 ? ' movimiento' : ' movimientos'))),
-        cerr && cerr[x.dia] ? el('span', { class: 'tag verde', title: 'Día cerrado' }, '🔒') : null,
-        el('div', { class: 'monto ' + (x.entra - x.sale >= 0 ? 'verde' : 'rojo') }, pesos(x.entra - x.sale)))))) : null;
     const barraCat = (x, max, ing) => el('div', { class: 'cat-barra' + (ing ? ' ing' : '') }, el('span', { class: 'cortar' }, x.categoria), el('strong', null, pesos(x.monto)),
       el('div', { class: 'barra' }, el('i', { style: 'width:' + Math.round(x.monto * 100 / max) + '%' })));
     pintar(
@@ -2076,7 +2096,6 @@
       // G156: el cierre de caja también directo aquí (antes solo desde Más).
       esMesActual && mod('cierre_caja') ? el('a', { class: 'btn ancho mb', href: '#cierre', style: 'text-decoration:none' }, '💵 Cierre de caja') : null,
       tarjetaMetas(rc),
-      listaDias,
       el('div', { class: 'dos-col' },
         el('div', { class: 'tarjeta' }, el('h2', null, '¿En qué se fue la plata?'),
           gastos.length ? gastos.map((x) => barraCat(x, maxG)) : el('p', { class: 'sutil' }, 'Sin gastos este mes.')),
