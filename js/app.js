@@ -2013,8 +2013,7 @@
   function filaDia(x, abre, cerrado, memo) {
     const total = x.entra - x.sale, n = x.vivos.length;
     return plegable('dia-mov', x.dia, abre, [
-      el('div', { class: 'crece' }, el('div', { class: 'nom' }, diaCorto(x.dia)), el('div', { class: 'sub' }, n + (n === 1 ? ' movimiento' : ' movimientos'))),
-      cerrado ? el('span', { class: 'tag verde', title: 'Día cerrado' }, '🔒') : null,
+      el('div', { class: 'crece' }, el('div', { class: 'nom' }, diaCorto(x.dia), cerrado ? [' ', el('span', { class: 'tag verde', title: 'Día cerrado' }, '🔒')] : null), el('div', { class: 'sub' }, n + (n === 1 ? ' movimiento' : ' movimientos'))),
       el('div', { class: 'monto ' + (total >= 0 ? 'verde' : 'rojo') }, pesos(total))],
     () => [...x.vivos.map((k) => filaCaja(k, true)),
       x.anulados.length ? filaAnulados(x.dia, !!memo && !n, x.anulados, true, memo) : null,
@@ -2106,7 +2105,7 @@
       cajaDiaCj.hidden = cjTocados.rango !== 'dia'; diaCj.disabled = filtra; diaCj.value = cjTocados.dia;
     };
     const elegirRango = (v) => { cjTocados.rango = v; if (v === 'dia') elegirDia(cjTocados.dia || porDias(filas)[0].dia); pintarCj(); };
-    if (window.CFX_FILTRO) fxCj = CFX_FILTRO.montar(barraCj, { buscar: 'Buscar movimiento…', clave: 'bil-caja',
+    if (window.CFX_FILTRO) fxCj = CFX_FILTRO.montar(barraCj, { buscar: 'Buscar…', clave: 'bil-caja',
       grupos: [{ k: 'tipo', t: 'Tipo', op: [['ingreso', 'Ingreso'], ['gasto', 'Gasto'], ['cobro', 'Cobro de deuda']] }, { k: 'cat', t: 'Categoría', todos: 'Todas', op: opCat, auto: true },
         { k: 'medio', t: 'Medio', op: [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['tarjeta', 'Tarjeta'], ['otro', 'Otro']], auto: true }],
       orden: [['', 'Recientes'], ['antiguo', 'Antiguos'], ['monto', 'Mayor monto']], alCambiar: () => { if (listoCj) pintarCj(); } });

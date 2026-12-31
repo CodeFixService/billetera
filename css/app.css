@@ -101,6 +101,8 @@ small, .sutil { color: var(--texto-2); font-size: .85em; }
 .dia-mov > summary::-webkit-details-marker, .dia-anul > summary::-webkit-details-marker { display: none; }
 .dia-mov > summary::before, .dia-anul > summary::before { content: '▸'; color: var(--texto-2); }
 .dia-mov[open] > summary::before, .dia-anul[open] > summary::before { content: '▾'; }
+.dia-mov > summary .monto { margin-left: auto; }
+.dia-mov[open] > summary { background: var(--fondo); }
 .dia-mov[open] > .cuerpo { border-bottom: 1px solid var(--borde); }
 .dia-mov:last-child:not([open]) > summary, .dia-mov:last-child > .cuerpo { border-bottom: 0; }
 .vacio { text-align: center; padding: 28px 16px; color: var(--texto-2); }
@@ -112,7 +114,7 @@ small, .sutil { color: var(--texto-2); font-size: .85em; }
 .chip { border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); border-radius: 20px; padding: 7px 13px; font: inherit; font-size: .85em; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .chip.activo { background: var(--marca); border-color: var(--marca); color: #fff; }
 #cjRango .chip:disabled { cursor: default; }
-#cjRango .chip:disabled:not(.activo) { opacity: .5; }
+#cjRango .chip:disabled:not(.activo), #cjElige:disabled { opacity: .5; }
 .tag { display: inline-block; font-size: .72em; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--fondo); color: var(--texto-2); vertical-align: middle; }
 .tag.rojo { background: var(--deuda-suave); color: var(--deuda); } .tag.verde { background: var(--ok-suave); color: var(--ok); }
 .tag.naranjo { background: var(--aviso-suave); color: var(--aviso); } .tag.marca { background: var(--marca-suave); color: var(--marca); }
