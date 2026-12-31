@@ -111,6 +111,8 @@ small, .sutil { color: var(--texto-2); font-size: .85em; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { border: 1px solid var(--borde); background: var(--tarjeta); color: var(--texto); border-radius: 20px; padding: 7px 13px; font: inherit; font-size: .85em; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .chip.activo { background: var(--marca); border-color: var(--marca); color: #fff; }
+#cjRango .chip:disabled { cursor: default; }
+#cjRango .chip:disabled:not(.activo) { opacity: .5; }
 .tag { display: inline-block; font-size: .72em; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--fondo); color: var(--texto-2); vertical-align: middle; }
 .tag.rojo { background: var(--deuda-suave); color: var(--deuda); } .tag.verde { background: var(--ok-suave); color: var(--ok); }
 .tag.naranjo { background: var(--aviso-suave); color: var(--aviso); } .tag.marca { background: var(--marca-suave); color: var(--marca); }
