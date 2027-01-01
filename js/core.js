@@ -1,7 +1,7 @@
 /* Billetera · herramientas comunes (todas las pantallas). Requiere js/config.js y vendor/supabase.js. */
 (function (global) {
   'use strict';
-  const VERSION = '1.21.221';
+  const VERSION = '1.21.222';
   const BD = 100; // versión de la base de datos que necesita esta versión de la app
   const C = global.LC_CONFIG;
   const RAIZ = new URL('../', document.currentScript.src).href; // carpeta raíz de la app (termina en /)
@@ -59,7 +59,9 @@
   const hora = (d) => new Date(d).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA });
   const fechaHora = (d) => fechaCorta(d) + ' ' + hora(d);
   const hoyISO = () => new Date().toLocaleDateString('en-CA', { timeZone: ZONA });
-  const fechaISO = (d) => new Date(d).toLocaleDateString('en-CA', { timeZone: ZONA });
+  // G242 ⚡ un solo formateador: Caja lo usa por cada movimiento del mes y armarlo de nuevo cada vez era lo que más pesaba en el teléfono.
+  const FMT_ISO = new Intl.DateTimeFormat('en-CA', { timeZone: ZONA });
+  const fechaISO = (d) => { const f = new Date(d); return isNaN(f) ? 'Invalid Date' : FMT_ISO.format(f); };
   const sumarDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
   // Fecha del pago k (0 = el primero) de un acuerdo. G226: partiendo un 29, 30 o 31, el mes corto cae en su último día (saltaba al mes siguiente).
   function fechaPago(primera, k, cada) {

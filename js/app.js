@@ -36,12 +36,15 @@
     S.clientes = local.get('lc-clientes-' + S.k, []);
     S.st = local.get('lc-estado-' + S.k, null);
     if (S.st) aplicarEstado();
+    // G242 ⚡ billetera extra: el adelanto del <head> (CFX_PIDE) no sirve para ella (va sin su cabecera) y todo salía en fila. Aquí sale junto con mi_estado.
+    const ade = LC.billetera ? { cx: rpc('cfx_pago_estado').catch(() => null), mod: rpc('mis_modulos').catch(() => ({})), cli: cargarClientes().catch(() => {}), prod: cargarProductos().catch(() => {}) } : null;
+    if (ade && /^#?(inicio)?$/.test(location.hash)) S.ade = { tablero: rpc('tablero').catch(() => null), caja: rpc('resumen_caja', { p_mes: null }).catch(() => null) };
     try { await refrescarEstado(); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); if (!S.st) { error(e); return; } }
     if (!S.st.negocio && LC.billetera) { local.del('lc-billetera-' + S.uid); location.reload(); return; }  // G239: archivada desde otro teléfono → vuelve a la principal
     if (!S.st.negocio) { location.replace('../#app'); return; }
     // Términos: los pide el núcleo (CFX_LEGAL, ayuda.js) con versión; ya no hay ventana propia.
     // Núcleo (pagos.js): billetera nueva que debe su primer pago → pantalla de activación.
-    S.cx = await rpc('cfx_pago_estado').catch(() => null);
+    S.cx = await (ade ? ade.cx : rpc('cfx_pago_estado').catch(() => null));
     // Núcleo (premium.js): con Pro la billetera se ve dorada y la primera vez saluda.
     // Núcleo (ayuda.js): cabecera común [campana][FREE/PRO][foto], menú de la cuenta, ayuda y sensación Premium.
     window.CFX_AYUDA_PEND = { rpc: (f, x) => LC.rpc(f, x), app: 'billetera', admin: !!S.st.es_admin, premium: S.st.plan.estado === 'pro', pro: S.st.plan.estado !== 'free', id: S.uid, hasta: S.st.plan.hasta,
@@ -52,11 +55,12 @@
     window.addEventListener('online', () => { red(); sincronizar(); });
     window.addEventListener('offline', red);
     red();
-    await Promise.all([cargarClientes().catch(() => {}), cargarProductos().catch(() => {}), cargarModulos()]);
+    await Promise.all([ade ? ade.cli : cargarClientes().catch(() => {}), ade ? ade.prod : cargarProductos().catch(() => {}), cargarModulos(ade && ade.mod)]);
     tiempoReal();
     sincronizar();
     window.addEventListener('hashchange', router);
     router();
+    S.ade = null;
     const msg = local.get('lc-msg', null); if (msg) { local.del('lc-msg'); toast(msg, { ms: 5000 }); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { refrescarEstado().catch(() => {}); cargarClientes().then(refrescarVista).catch(() => {}); } });
   }
@@ -64,10 +68,10 @@
   // G94 · 🧩 Módulos de la billetera ({ acuerdo, contador, escalonado, gastos_fijos } → true/false). Base vieja: ninguno.
   S.mod = {};
   const mod = (k) => !!(S.mod && S.mod[k]);
-  async function cargarModulos() {
-    S.mod = await rpc('mis_modulos').catch(() => ({})) || {};
+  async function cargarModulos(pedido) {
+    S.mod = await (pedido || rpc('mis_modulos').catch(() => ({}))) || {};
     if (S.neg) tituloBilletera();  // G239: el ▾ aparece con el módulo
-    if (mod('gastos_fijos') && esDueno()) { const n = await rpc('gastos_fijos_aplicar').catch(() => 0); if (n > 0) toast('🔁 ' + n + (n === 1 ? ' gasto fijo anotado' : ' gastos fijos anotados') + ' en tu caja'); }
+    if (mod('gastos_fijos') && esDueno()) { const n = await rpc('gastos_fijos_aplicar').catch(() => 0); if (n > 0) S.ade = null; if (n > 0) toast('🔁 ' + n + (n === 1 ? ' gasto fijo anotado' : ' gastos fijos anotados') + ' en tu caja'); }
   }
   // G215 🔒: en el ☰ Más, el módulo sin encender no sale (G229): si se vende está en 🛒 Adquirir módulos; al encenderlo aparece solo en su categoría.
   const enc = (k) => (mod(k) ? { dato: '' } : { dato: '🔒', apagado: true });
@@ -174,7 +178,7 @@
   function tiempoReal() {
     const id = S.neg.id;
     sb.channel('lc-' + id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'movimientos', filter: 'negocio=eq.' + id }, () => { cargarClientes().then(refrescarVista).catch(() => {}); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'movimientos', filter: 'negocio=eq.' + id }, () => { olvidarCaja(); cargarClientes().then(refrescarVista).catch(() => {}); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notificaciones', filter: 'negocio=eq.' + id }, (p) => {
         if (window.CFX_ANIM) window.CFX_ANIM.emergente({ titulo: p.new.titulo, cuerpo: p.new.cuerpo }); else toast('🔔 ' + p.new.titulo); refrescarEstado().catch(() => {}); refrescarVista();
       })
@@ -211,7 +215,7 @@
   async function escribir(nombre, params, etiqueta) {
     const C = COLA(); if (!C) return rpc(nombre, params);
     const id = uuid(); directos.add(id);
-    let r; try { r = await C.poner(nombre, params || {}, { op_id: id, etiqueta: etiqueta || nombre.replace(/_/g, ' ') }); } finally { directos.delete(id); }
+    let r; try { r = await C.poner(nombre, params || {}, { op_id: id, etiqueta: etiqueta || nombre.replace(/_/g, ' ') }); } finally { directos.delete(id); olvidarCaja(); }
     if (r.estado === 'hecho') return r.resultado;
     if (r.estado === 'pendiente') throw new LC.ErrorApp('Guardado sin internet ⏳ Se subirá solo.', 'COLA');
     await C.descartar(r.op_id, true);
@@ -237,7 +241,7 @@
       S.opsTodas = (u.ops || []).filter((o) => o.app === 'billetera' && String(o.uid || '').startsWith(S.uid));
       S.opsTodas.forEach((o) => LC.opsBilletera.set(o.op_id, o.uid.slice(S.uid.length + 1) || null));
       const n = S.ops.filter((o) => o.estado === 'pendiente' && !directos.has(o.op_id)).length;
-      if (n < antes && navigator.onLine) { toast('✓ Se subió lo anotado sin internet'); cargarClientes().then(refrescarVista).catch(() => {}); refrescarEstado().catch(() => {}); }
+      if (n < antes && navigator.onLine) { olvidarCaja(); toast('✓ Se subió lo anotado sin internet'); cargarClientes().then(refrescarVista).catch(() => {}); refrescarEstado().catch(() => {}); }
       antes = n;
       if (S.neg) red();
       if (S.vista === 'pendientes') vPendientes();
@@ -379,8 +383,9 @@
     if (!S.cargado) pintar(el('div', { class: 'vacio' }, el('div', { class: 'spinner', style: 'margin:30px auto' })));
     let t;
     // G227 🚀 el resumen de la caja y las cuentas por pagar salen a la vez que el tablero (gastos_fijos_aplicar ya terminó: va antes, en cargarModulos)
-    const pCaja = rpc('resumen_caja', { p_mes: null }).catch(() => null), pPagar = mod('cuentas_pagar') && esDueno() ? rpc('cpp_pronto').catch(() => null) : null;
-    try { t = await rpc('tablero'); local.set('lc-tablero-' + S.k, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); t = local.get('lc-tablero-' + S.k, null); if (!t) throw e; }
+    const ade = S.ade || {}; S.ade = null;  // G242: lo pedido al arrancar sirve una sola vez
+    const pedirCaja = () => rpc('resumen_caja', { p_mes: null }).catch(() => null), pCaja = ade.caja ? ade.caja.then((x) => x || pedirCaja()) : pedirCaja(), pPagar = mod('cuentas_pagar') && esDueno() ? rpc('cpp_pronto').catch(() => null) : null;
+    try { t = (await ade.tablero) || await rpc('tablero'); local.set('lc-tablero-' + S.k, t); } catch (e) { window.CFX_ERRORES && CFX_ERRORES.falla(e, 'app'); t = local.get('lc-tablero-' + S.k, null); if (!t) throw e; }
     if (!aqui()) return;
     const dif = t.recuperado_mes - t.recuperado_mes_pasado;
     const nodos = [];
@@ -2029,20 +2034,38 @@
     return Object.values(g).sort((x, y) => (x.dia < y.dia ? 1 : -1));
   }
 
+  // G242 ⚡ Lo ya visto en Caja queda en memoria: al volver (Por mes / Por día, otro mes) se dibuja al tiro y se revisa por detrás; solo se redibuja si algo cambió.
+  // Anotar, anular o subir algo la borra (olvidarCaja): nunca muestra un total viejo después de un cambio.
+  const cjMemo = new Map(); let cjGen = 0;
+  function olvidarCaja() { cjMemo.clear(); cjGen++; }
+  async function conMemo(clave, traer, dibujar) {
+    const k = S.k + ' ' + clave, aqui = sigueAqui(), gen = cjGen, antes = cjMemo.get(k);
+    if (antes) dibujar(antes.datos);
+    const datos = await (antes ? traer() : conCarga(traer)), txt = JSON.stringify(datos);
+    if (gen === cjGen) { if (cjMemo.size > 15) cjMemo.clear(); cjMemo.set(k, { datos, txt }); }
+    if (aqui() && !(antes && antes.txt === txt)) dibujar(datos);
+  }
+
   async function vCaja(mes) {
     if (esDia(mes)) return vCajaDia(mes);
     if (!mes && local.get('lc-caja-modo', 'mes') === 'dia') return vCajaDia(hoyISO());
     const m0 = mes && /^\d{4}-\d{2}$/.test(mes) ? mes + '-01' : mesISO(hoyISO());
     const t0 = new Date(m0 + 'T00:00:00').toISOString(), t1 = new Date(mesMas(m0, 1) + 'T00:00:00').toISOString();
     LC.sinRed();
-    const aqui = sigueAqui();
     // G226: todo el mes (con más de 500 movimientos, el "Día por día" mostraba los primeros días con menos plata).
-    const [rc, lista, cobrosMes] = await Promise.all([rpc('resumen_caja', { p_mes: m0 }),
+    // G242: todo sale junto (las categorías y los días cerrados esperaban a que llegara lo demás).
+    return conMemo('mes ' + m0, async () => {
+    const [rc, lista, cobrosMes, catG, catI, cerr] = await Promise.all([rpc('resumen_caja', { p_mes: m0 }),
       LC.todas(() => sb.from('caja').select('*').gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).order('id')),
-      LC.todas(() => sb.from('movimientos').select('id,cliente,monto,medio,fecha,descripcion').eq('tipo', 'abono').is('anulado_at', null).gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).order('id'))]);
+      LC.todas(() => sb.from('movimientos').select('id,cliente,monto,medio,fecha,descripcion').eq('tipo', 'abono').is('anulado_at', null).gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).order('id')),
+      categoriasDe('gasto').catch(() => []), categoriasDe('ingreso').catch(() => []), diasCerrados()]);
     if (lista.error || cobrosMes.error) throw LC.traducir(lista.error || cobrosMes.error);
+    return [rc, lista.data, cobrosMes.data || [], catG, catI, cerr];
+    }, (datos) => dibujarMes(m0, datos));
+  }
+  function dibujarMes(m0, [rc, lista, cobrosMes, catG, catI, cerr]) {
     // G175: los cobros de deudas (Me deben) suman arriba → también se ven en la lista, para que cuadre.
-    const filas = [...lista.data, ...(cobrosMes.data || []).map((m) => ({ ...m, cobro: true }))].sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
+    const filas = [...lista, ...cobrosMes.map((m) => ({ ...m, cobro: true }))].sort((x, y) => (x.fecha < y.fecha ? 1 : -1));
     const entra = rc.ingresos + rc.cobros, bal = entra - rc.gastos;
     const varG = rc.gastos_ant ? Math.round((rc.gastos - rc.gastos_ant) * 100 / rc.gastos_ant) : null;
     const gastos = rc.por_categoria.filter((x) => x.tipo === 'gasto'), ingresos = rc.por_categoria.filter((x) => x.tipo === 'ingreso');
@@ -2053,8 +2076,6 @@
     if (!esMesActual && cjTocados.rango === '7') cjTocados.rango = 'mes';  // cambió el mes con la app abierta
     const pend = cola().filter((x) => x.k === 'caja');
     // QA 1.8.30: barra universal (modo datos) sobre los movimientos del mes: tipo, categoría (todas), medio y orden.
-    const [[catG, catI], cerr] = await Promise.all([Promise.all([categoriasDe('gasto'), categoriasDe('ingreso')]).catch(() => [[], []]), filas.length ? diasCerrados() : null]);
-    if (!aqui()) return;
     const opCat = [...new Set([...catI, ...catG].map((x) => x.nombre))].map((n) => [n, n]);
     const accCj = { texto: (k) => [k.categoria, k.descripcion, k.medio, k.cobro && (cliente(k.cliente) || {}).nombre].filter(Boolean).join(' '), nombre: (k) => k.categoria || k.descripcion || '',
       fecha: (k) => k.fecha, tipo: (k) => (k.cobro ? 'cobro' : k.tipo), cat: (k) => (k.cobro ? '' : k.categoria), medio: (k) => k.medio || 'efectivo', monto: (k) => k.monto };
@@ -2151,20 +2172,24 @@
   // ================= G191 · 📆 CAJA DEL DÍA =================
   // Todo lo de un día (ingresos, gastos y cobros de deudas) con su balance, y el botón para cerrarlo. Pensado para jornadas sueltas (ferias).
   async function vCajaDia(dia) {
-    const hoy = hoyISO(), d = esDia(dia) && dia <= hoy ? dia : hoy, esHoy = d === hoy;
+    const hoy = hoyISO(), d = esDia(dia) && dia <= hoy ? dia : hoy;
     const t0 = new Date(d + 'T00:00:00').toISOString(), t1 = new Date(sumarDias(d, 1) + 'T00:00:00').toISOString();
     const verCierre = mod('cierre_caja') && diasEntre(d, hoy) <= 62;
     LC.sinRed();
-    const aqui = sigueAqui();
-    const [lista, movsCli, cie] = await conCarga(() => Promise.all([
+    return conMemo('dia ' + d, async () => {
+    const [lista, movsCli, cie] = await Promise.all([
       sb.from('caja').select('*').gte('fecha', t0).lt('fecha', t1).order('fecha', { ascending: false }).limit(500),
       sb.from('movimientos').select('id,cliente,tipo,monto,medio,fecha,descripcion').in('tipo', ['abono', 'cargo']).is('anulado_at', null).gte('fecha', t0).lt('fecha', t1).limit(500),
-      verCierre ? rpc('cierre_ver', { p_dia: d }).catch(() => null) : null]));
+      verCierre ? rpc('cierre_ver', { p_dia: d }).catch(() => null) : null]);
     if (lista.error || movsCli.error) throw LC.traducir(lista.error || movsCli.error);  // G226: sin los cobros el balance salía menor
-    if (!aqui()) return;
-    const cobros = (movsCli.data || []).filter((m) => m.tipo === 'abono').map((m) => ({ ...m, cobro: true }));
-    const fiado = (movsCli.data || []).filter((m) => m.tipo === 'cargo').reduce((a, m) => a + m.monto, 0);
-    const filas = [...lista.data, ...cobros].sort((x, y) => (x.fecha < y.fecha ? 1 : -1)), vivas = filas.filter((k) => !k.anulado_at);
+    return [lista.data, movsCli.data || [], cie];
+    }, (datos) => dibujarDia(d, verCierre, datos));
+  }
+  function dibujarDia(d, verCierre, [lista, movsCli, cie]) {
+    const hoy = hoyISO(), esHoy = d === hoy;
+    const cobros = movsCli.filter((m) => m.tipo === 'abono').map((m) => ({ ...m, cobro: true }));
+    const fiado = movsCli.filter((m) => m.tipo === 'cargo').reduce((a, m) => a + m.monto, 0);
+    const filas = [...lista, ...cobros].sort((x, y) => (x.fecha < y.fecha ? 1 : -1)), vivas = filas.filter((k) => !k.anulado_at);
     const pend = cola().filter((x) => x.k === 'caja' && fechaISO(x.fecha) === d);
     const suma = (f) => vivas.filter(f).reduce((a, k) => a + k.monto, 0);
     const ventas = suma((k) => !k.cobro && k.tipo === 'ingreso'), cobrado = suma((k) => k.cobro), gastos = suma((k) => !k.cobro && k.tipo === 'gasto');
